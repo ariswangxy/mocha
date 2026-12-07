@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { KeyboardAvoidingView, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
+import * as Haptics from 'expo-haptics';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { Body, Caption, Label, Serif } from '@/components/Type';
+import { Notice } from '@/components/Chat';
+import { api } from '@/lib/api';
+import { dayLabel, hmLabel, today } from '@/lib/dates';
+import { useData } from '@/lib/store';
+import type { Task } from '@/lib/types';
+import { colors, fonts, space } from '@/theme';
+
+export default function TasksScreen() {
+  const { versions, bump } = useData();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [showDone, setShowDone] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setTasks(await api.listTasks());
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load, versions.tasks]);
+
+  const { todayList, upcoming, done } = useMemo(() => {
+    const t = today();
+    const open = tasks.filter((x) => !x.completed);
+    return {
+      // Today: overdue, due today, or undated (undated last).
+      todayList: open.filter((x) => !x.due_date || x.due_date <= t),
+      upcoming: open.filter((x) => x.due_date && x.due_date > t),
+      done: tasks.filter((x) => x.completed),
+    };
+  }, [tasks]);
+
+  const toggle = async (task: Task) => {
+    Haptics.impactAsync(task.completed ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setTasks((ts) => ts.map((x) => (x.id === task.id ? { ...x, completed: !x.completed } : x)));
+    try {
+      await (task.completed ? api.uncompleteTask(task.id) : api.completeTask(task.id));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    bump(['tasks']);
+  };
+
+  const quickAdd = async () => {
+    const title = draft.trim();
+    if (!title) return;
+    setDraft('');
+    try {
+      await api.createTask({ title });
+      Haptics.selectionAsync();
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      bump(['tasks']);
+    } catch (e) {
+      setDraft(title);
+      setError((e as Error).message);
+    }
+  };
+
+  const openCount = todayList.length + upcoming.length;
+
+  return (
+    <View style={styles.screen}>
+      <ScreenHeader title="Tasks" subtitle={openCount ? `${openCount} open` : 'All clear'} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: space.xxl }}
+          refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+        >
+          <View style={styles.addRow}>
+            <Feather name="plus" size={18} color={colors.muted} />
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              onSubmitEditing={quickAdd}
+              placeholder="Add a task"
+              placeholderTextColor={colors.muted}
+              returnKeyType="done"
+              style={styles.addInput}
+            />
+            {draft.trim() ? (
+              <Pressable hitSlop={8} onPress={() => router.push({ pathname: '/task', params: { title: draft.trim() } })}>
+                <Caption style={{ color: colors.accentText }}>Details</Caption>
+              </Pressable>
+            ) : null}
+          </View>
+
+          {error ? <Notice text={error} tone="error" /> : null}
+
+          <TaskSection title="Today" tasks={todayList} onToggle={toggle} empty="Nothing for today." />
+          {upcoming.length ? <TaskSection title="Upcoming" tasks={upcoming} onToggle={toggle} /> : null}
+
+          {done.length ? (
+            <View style={styles.section}>
+              <Pressable
+                style={styles.doneToggle}
+                onPress={() => {
+                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  setShowDone((v) => !v);
+                }}
+              >
+                <Label>Completed · {done.length}</Label>
+                <Feather name={showDone ? 'chevron-up' : 'chevron-down'} size={14} color={colors.muted} />
+              </Pressable>
+              {showDone ? done.slice(0, 50).map((t) => <TaskRow key={t.id} task={t} onToggle={toggle} />) : null}
+            </View>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+function TaskSection({ title, tasks, onToggle, empty }: { title: string; tasks: Task[]; onToggle: (t: Task) => void; empty?: string }) {
+  return (
+    <View style={styles.section}>
+      <Label style={styles.sectionTitle}>{title}</Label>
+      {tasks.length === 0 && empty ? <Serif style={styles.empty}>{empty}</Serif> : null}
+      {tasks.map((t) => (
+        <TaskRow key={t.id} task={t} onToggle={onToggle} />
+      ))}
+    </View>
+  );
+}
+
+function TaskRow({ task, onToggle }: { task: Task; onToggle: (t: Task) => void }) {
+  const overdue = !task.completed && task.due_date && task.due_date < today();
+  const meta = [
+    task.due_date ? dayLabel(task.due_date) : null,
+    task.due_time ? hmLabel(task.due_time) : null,
+    task.recurrence !== 'none' ? `Repeats ${task.recurrence}` : null,
+  ].filter(Boolean).join(' · ');
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/task', params: { id: String(task.id) } })}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+    >
+      <Pressable
+        hitSlop={10}
+        onPress={() => onToggle(task)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: task.completed }}
+        accessibilityLabel={task.title}
+        style={[styles.check, task.completed && styles.checkOn]}
+      >
+        {task.completed ? <Feather name="check" size={13} color={colors.onAccent} /> : null}
+      </Pressable>
+      <View style={{ flex: 1 }}>
+        <Body style={task.completed ? styles.doneText : undefined}>{task.title}</Body>
+        {meta ? <Caption style={overdue ? { color: colors.danger } : undefined}>{meta}</Caption> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: space.lg,
+    paddingVertical: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.hairline,
+  },
+  addInput: { flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 10 },
+  section: { marginTop: space.lg },
+  sectionTitle: { marginHorizontal: space.lg, marginBottom: 4 },
+  empty: { marginHorizontal: space.lg, color: colors.muted, fontFamily: fonts.serifItalic, marginVertical: space.sm },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: space.lg, paddingVertical: 11 },
+  check: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.25,
+    borderColor: colors.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  doneText: { color: colors.muted, textDecorationLine: 'line-through' },
+  doneToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.lg, paddingVertical: 4 },
+});
