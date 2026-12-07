@@ -296,7 +296,7 @@ function SettingsSection({ name, setName, onError, onReset }: {
         />
       </Row>
       <View style={styles.serverRow}>
-        <Caption style={{ color: colors.muted }}>{serverStatus ?? ''}</Caption>
+        <Caption style={{ color: colors.ink2 }}>{serverStatus ?? ''}</Caption>
         <TextButton label="Test connection" onPress={testServer} />
       </View>
       <View style={styles.reset}>
@@ -310,9 +310,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   notes: { textAlign: 'left', marginHorizontal: space.lg, marginTop: space.sm, minHeight: 60, textAlignVertical: 'top' },
-  memoryEmpty: { marginHorizontal: space.lg, color: colors.muted },
+  memoryEmpty: { marginHorizontal: space.lg, color: colors.ink2 },
   memory: { marginHorizontal: space.lg, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  memoryLabel: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.muted, marginBottom: 2 },
+  memoryLabel: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.ink2, marginBottom: 2 },
   memoryInput: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 23, color: colors.ink, paddingVertical: 4 },
   memoryActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
   memoryAdd: { marginHorizontal: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
@@ -320,6 +320,6 @@ const styles = StyleSheet.create({
   serverRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: space.lg, marginTop: space.sm },
   reset: { alignItems: 'center', marginTop: space.xl },
   footer: { alignItems: 'center', marginTop: space.xxl },
-  tagline: { fontFamily: fonts.serifItalic, color: colors.muted, fontSize: 16 },
+  tagline: { fontFamily: fonts.displayItalic, color: colors.ink2, fontSize: 16 },
 });
 

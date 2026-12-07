@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: space.sm },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, marginVertical: 4 },
   noticeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accent },
-  noticeText: { flex: 1, fontFamily: fonts.sans, color: colors.muted },
+  noticeText: { flex: 1, fontFamily: fonts.sans, color: colors.ink2 },
   card: {
     marginHorizontal: space.lg,
     marginVertical: space.sm,
@@ -181,8 +181,8 @@ const styles = StyleSheet.create({
   cardItem: { flexDirection: 'row', gap: 12, paddingVertical: 12 },
   cardItemBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   catDot: { width: 7, height: 7, borderRadius: 4, marginTop: 7 },
-  verb: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: colors.muted },
-  cardTitle: { fontFamily: fonts.serif, fontSize: 18, lineHeight: 24, color: colors.ink, marginVertical: 1 },
+  verb: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: colors.ink2 },
+  cardTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: colors.ink, marginVertical: 1 },
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -192,11 +192,11 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.hairline,
   },
-  statusLine: { fontFamily: fonts.sansMedium, color: colors.muted },
+  statusLine: { fontFamily: fonts.sansMedium, color: colors.ink2 },
   typing: { flexDirection: 'row', gap: 6, paddingVertical: 12 },
   typingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
   welcome: { paddingHorizontal: space.lg, paddingTop: space.xl },
-  welcomeTitle: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 39, color: colors.ink, letterSpacing: -0.3, marginBottom: space.lg },
+  welcomeTitle: { fontFamily: fonts.display, fontSize: 32, lineHeight: 39, color: colors.ink, letterSpacing: -0.3, marginBottom: space.lg },
   welcomeBody: { color: colors.ink2 },
   quickReplies: { marginTop: space.lg, gap: 10, alignItems: 'flex-start' },
   quickReply: {

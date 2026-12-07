@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   addInput: { flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 10 },
   section: { marginTop: space.lg },
   sectionTitle: { marginHorizontal: space.lg, marginBottom: 4 },
-  empty: { marginHorizontal: space.lg, color: colors.muted, fontFamily: fonts.serifItalic, marginVertical: space.sm },
+  empty: { marginHorizontal: space.lg, color: colors.ink2, fontFamily: fonts.displayItalic, marginVertical: space.sm },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: space.lg, paddingVertical: 11 },
   check: {
     width: 22,
@@ -195,6 +195,6 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  doneText: { color: colors.muted, textDecorationLine: 'line-through' },
+  doneText: { color: colors.ink2, textDecorationLine: 'line-through' },
   doneToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.lg, paddingVertical: 4 },
 });

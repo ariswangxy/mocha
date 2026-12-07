@@ -64,5 +64,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
-  initial: { fontFamily: fonts.serifMedium, fontSize: 17, color: colors.accentText, marginTop: -1 },
+  initial: { fontFamily: fonts.sansBold, fontSize: 17, color: colors.accentText, marginTop: -1 },
 });

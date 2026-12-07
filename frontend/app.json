@@ -17,7 +17,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFFCF8",
+        "backgroundColor": "#FFFBEF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -38,12 +38,12 @@
         "expo-notifications",
         {
           "enableRemoteNotifications": false,
-          "color": "#FF8A3D"
+          "color": "#FFC531"
         }
       ]
     ],
     "scheme": "mocha",
-    "backgroundColor": "#FFFCF8",
+    "backgroundColor": "#FFFBEF",
     "experiments": {
       "typedRoutes": true
     }

@@ -80,7 +80,7 @@ export const MonthGrid = memo(function MonthGrid({
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 14 },
   week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.sansMedium, fontSize: 11, color: colors.muted, letterSpacing: 1, paddingBottom: 6 },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.sansMedium, fontSize: 11, color: colors.ink2, letterSpacing: 1, paddingBottom: 6 },
   cell: { flex: 1, alignItems: 'center', paddingVertical: 2 },
   circle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   circleSel: { backgroundColor: colors.accentSoft },

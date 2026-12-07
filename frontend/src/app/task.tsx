@@ -140,9 +140,9 @@ export default function TaskSheet() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontFamily: fonts.serif, fontSize: 26, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm },
+  title: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  hint: { marginHorizontal: space.lg, marginTop: space.sm, color: colors.muted },
+  hint: { marginHorizontal: space.lg, marginTop: space.sm, color: colors.ink2 },
   notes: { textAlign: 'left', marginHorizontal: space.lg, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
   delete: { alignItems: 'center', marginTop: space.xl },
 });

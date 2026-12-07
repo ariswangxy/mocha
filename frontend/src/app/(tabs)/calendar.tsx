@@ -104,7 +104,7 @@ export default function CalendarScreen() {
                     .filter(Boolean)
                     .join(' · ')}
                 </Caption>
-                {o.notes ? <Caption numberOfLines={2} style={{ marginTop: 2, color: colors.muted }}>{o.notes}</Caption> : null}
+                {o.notes ? <Caption numberOfLines={2} style={{ marginTop: 2, color: colors.ink2 }}>{o.notes}</Caption> : null}
               </View>
             </Pressable>
           ))}
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.lg, paddingBottom: space.sm },
   agenda: { marginTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, paddingTop: space.lg },
   agendaTitle: { marginHorizontal: space.lg, marginBottom: space.sm },
-  empty: { marginHorizontal: space.lg, color: colors.muted, fontFamily: fonts.serifItalic, marginVertical: space.sm },
+  empty: { marginHorizontal: space.lg, color: colors.ink2, fontFamily: fonts.displayItalic, marginVertical: space.sm },
   item: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.lg, paddingVertical: 12, gap: 12 },
   timeCol: { width: 64, paddingTop: 4 },
   time: { color: colors.ink2 },

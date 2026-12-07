@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { colors, space } from '@/theme';
+import { colors, fonts, space } from '@/theme';
 import { TextButton } from './Form';
 import { Serif } from './Type';
 
@@ -34,5 +34,5 @@ const styles = StyleSheet.create({
     paddingBottom: space.md,
   },
   side: { width: 80 },
-  title: { flex: 1, textAlign: 'center', fontSize: 19 },
+  title: { flex: 1, textAlign: 'center', fontSize: 19, fontFamily: fonts.display },
 });

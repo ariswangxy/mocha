@@ -4,11 +4,11 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 // Per-weight imports keep unused font files out of the bundle.
-import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular';
-import { Newsreader_400Regular_Italic } from '@expo-google-fonts/newsreader/400Regular_Italic';
-import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
-import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
-import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
+import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces/600SemiBold';
+import { Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces/400Regular_Italic';
+import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { colors } from '@/theme';
 import { DataProvider, useData } from '@/lib/store';
 import { loadServerUrl } from '@/lib/api';
@@ -16,11 +16,11 @@ import { syncNotifications } from '@/lib/notifications';
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Newsreader_400Regular,
-    Newsreader_400Regular_Italic,
-    Newsreader_500Medium,
-    DMSans_400Regular,
-    DMSans_500Medium,
+    Fraunces_600SemiBold,
+    Fraunces_400Regular_Italic,
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
   });
   const [serverReady, setServerReady] = useState(false);
   useEffect(() => {

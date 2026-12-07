@@ -23,7 +23,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
         const focused = state.index === index;
         const { options } = descriptors[route.key];
         const label = (options.title ?? route.name) as string;
-        const color = focused ? colors.accentText : colors.muted;
+        const color = focused ? colors.accentText : colors.ink2;
         return (
           <Pressable
             key={route.key}
