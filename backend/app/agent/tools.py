@@ -277,12 +277,12 @@ def _search_history(a: SearchArgs) -> str:
     like = " OR ".join(["lower(text) LIKE ?"] * len(words))
     params = tuple(f"%{w}%" for w in words)
     feed = db.query(
-        f"SELECT kind, text, created_at FROM feed WHERE kind IN ('user','assistant') AND ({like}) "
+        f"SELECT kind, text, created_at FROM feed WHERE user_id = ? AND kind IN ('user','assistant') AND ({like}) "
         "ORDER BY id DESC LIMIT 12",
-        params,
+        (db.uid(), *params),
     )
     mem_like = like.replace("text", "content")
-    mems = db.query(f"SELECT id, content FROM memories WHERE {mem_like} LIMIT 10", params)
+    mems = db.query(f"SELECT id, content FROM memories WHERE user_id = ? AND ({mem_like}) LIMIT 10", (db.uid(), *params))
     out = []
     for m in mems:
         out.append(f"[memory {m['id']}] {m['content']}")

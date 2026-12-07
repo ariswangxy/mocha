@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SheetHeader } from '@/components/SheetHeader';
 import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
 import { Caption } from '@/components/Type';
 import { api } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
 import { fromHm, fromYmd, hm, RECURRENCES, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Recurrence } from '@/lib/types';
@@ -72,22 +73,15 @@ export default function TaskSheet() {
   };
 
   const remove = () => {
-    Alert.alert('Delete this task?', undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.deleteTask(Number(params.id));
-            bump(['tasks']);
-            router.back();
-          } catch (e) {
-            setError((e as Error).message);
-          }
-        },
-      },
-    ]);
+    confirmAction('Delete this task?', undefined, 'Delete', async () => {
+      try {
+        await api.deleteTask(Number(params.id));
+        bump(['tasks']);
+        router.back();
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    });
   };
 
   return (

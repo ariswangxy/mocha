@@ -12,6 +12,8 @@ import type { Pet } from './types';
  * changes or the app returns to the foreground. iOS allows 64 pending; we cap at 60.
  */
 
+export const remindersSupported = true;
+
 const HORIZON_DAYS = 14;
 const MAX_PENDING = 60;
 
@@ -32,6 +34,11 @@ export async function ensurePermission(ask: boolean): Promise<boolean> {
     ios: { allowAlert: true, allowBadge: false, allowSound: true },
   });
   return res.granted;
+}
+
+/** On sign-out: the next person on this phone shouldn't get the last one's reminders. */
+export async function clearNotifications(): Promise<void> {
+  await Notifications.cancelAllScheduledNotificationsAsync();
 }
 
 let syncing: Promise<void> | null = null;

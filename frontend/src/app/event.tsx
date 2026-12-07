@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SheetHeader } from '@/components/SheetHeader';
 import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
 import { api } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
 import { fromYmd, fromYmdhm, RECURRENCES, REMINDERS, ymd, ymdhm } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { EventCategory, Recurrence } from '@/lib/types';
@@ -80,22 +81,15 @@ export default function EventSheet() {
   };
 
   const remove = () => {
-    Alert.alert('Delete this event?', recurrence !== 'none' ? 'All repeats of it will be removed.' : undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.deleteEvent(Number(id));
-            bump(['events']);
-            router.back();
-          } catch (e) {
-            setError((e as Error).message);
-          }
-        },
-      },
-    ]);
+    confirmAction('Delete this event?', recurrence !== 'none' ? 'All repeats of it will be removed.' : undefined, 'Delete', async () => {
+      try {
+        await api.deleteEvent(Number(id));
+        bump(['events']);
+        router.back();
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    });
   };
 
   return (

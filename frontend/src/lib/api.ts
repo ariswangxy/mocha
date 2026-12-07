@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { getCalendars } from 'expo-localization';
 import type {
   CalEvent,
@@ -15,14 +16,22 @@ import type {
 const SERVER_KEY = 'mocha.serverUrl';
 
 /**
- * Where the backend lives. In development the phone loads the JS bundle from your
- * computer, so the same host (port 8000) is the natural default. Override with
- * EXPO_PUBLIC_API_URL or in Profile → Settings.
+ * Where the backend lives:
+ * - EXPO_PUBLIC_API_URL, when set at build time (e.g. https://your-app.vercel.app/api).
+ * - The deployed web app: /api on its own domain.
+ * - Development only: the computer serving the JS bundle, port 8000 (local uvicorn).
+ * It can also be overridden in Profile → Settings. Production builds never fall back to a
+ * local address.
  */
 export function defaultServerUrl(): string {
-  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
-  const host = Constants.expoConfig?.hostUri?.split(':')[0];
-  return host ? `http://${host}:8000` : 'http://localhost:8000';
+  const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  if (Platform.OS === 'web' && !__DEV__) return '/api';
+  if (__DEV__) {
+    const host = Constants.expoConfig?.hostUri?.split(':')[0];
+    return host ? `http://${host}:8000` : 'http://localhost:8000';
+  }
+  return '';
 }
 
 let baseUrl = defaultServerUrl();
@@ -46,6 +55,15 @@ export async function setServerUrl(url: string | null) {
 
 export const getServerUrl = () => baseUrl;
 
+let authToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+/** Set by the auth provider: the bearer token, and what to do when the server rejects it. */
+export function setAuth(token: string | null, unauthorized: (() => void) | null = onUnauthorized) {
+  authToken = token;
+  onUnauthorized = unauthorized;
+}
+
 export function deviceTimezone(): string {
   return getCalendars()[0]?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
 }
@@ -57,21 +75,31 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown, timeoutMs = 30000): Promise<T> {
+  if (!baseUrl) throw new ApiError("This build doesn't know where Mocha's server is. Set EXPO_PUBLIC_API_URL.", 0);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
   let res: Response;
   try {
     res = await fetch(`${baseUrl}${path}`, {
       method,
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
   } catch {
-    throw new ApiError(`Can't reach Mocha's server at ${baseUrl}. Is the backend running on the same Wi-Fi?`, 0);
+    throw new ApiError(
+      __DEV__
+        ? `Can't reach Mocha's server at ${baseUrl}. Is the backend running on the same Wi-Fi?`
+        : "Can't reach Mocha's server. Check your connection and try again.",
+      0,
+    );
   } finally {
     clearTimeout(timer);
   }
+  if (res.status === 401 && authToken) onUnauthorized?.();
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
@@ -85,7 +113,14 @@ async function request<T>(method: string, path: string, body?: unknown, timeoutM
 const AGENT_TIMEOUT = 180000; // a turn can include several model calls
 
 export const api = {
-  health: () => request<{ ok: boolean; model: string }>('GET', '/health', undefined, 5000),
+  health: () =>
+    request<{ ok: boolean; model: string; database: string; signup: 'open' | 'invite' | 'closed' }>('GET', '/health', undefined, 8000),
+
+  signup: (username: string, password: string, invite_code?: string) =>
+    request<{ token: string; username: string }>('POST', '/auth/signup', { username, password, invite_code: invite_code || null }),
+  login: (username: string, password: string) =>
+    request<{ token: string; username: string }>('POST', '/auth/login', { username, password }),
+  logout: () => request<void>('POST', '/auth/logout', undefined, 5000),
 
   getPet: () => request<Pet>('GET', '/pet'),
   updatePet: (patch: Partial<Pet>) => request<Pet>('PATCH', '/pet', patch),

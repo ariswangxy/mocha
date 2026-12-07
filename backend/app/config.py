@@ -16,6 +16,11 @@ MODEL = os.getenv("MOCHA_MODEL", "gpt-5.4-mini").strip()
 # Leave empty for non-reasoning models (e.g. gpt-4.1-mini).
 REASONING_EFFORT = os.getenv("MOCHA_REASONING_EFFORT", "low").strip()
 
+# Running as a Vercel Function (Vercel sets VERCEL=1 in every deployment).
+ON_VERCEL = bool(os.getenv("VERCEL"))
+
+# Postgres (Neon via the Vercel Marketplace) when set; otherwise a local SQLite file.
+DATABASE_URL = (os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or "").strip()
 DB_PATH = Path(os.getenv("MOCHA_DB_PATH", str(ROOT / "mocha.db")))
 
 # A conversation session rotates (and is summarized) after this much inactivity
@@ -25,3 +30,19 @@ SESSION_MAX_ITEMS = int(os.getenv("MOCHA_SESSION_MAX_ITEMS", "150"))
 
 # Upper bound on model calls for one user turn (tool round-trips).
 MAX_AGENT_STEPS = 8
+
+# ---------- accounts ----------
+
+# Sign-up needs this code when it is set. On Vercel, sign-up stays closed until it is set,
+# so a public deployment never lets strangers create accounts (and spend OpenAI credit).
+SIGNUP_CODE = os.getenv("MOCHA_SIGNUP_CODE", "").strip()
+TOKEN_DAYS = int(os.getenv("MOCHA_TOKEN_DAYS", "180"))
+
+# ---------- rate limits (0 turns a limit off) ----------
+
+CHAT_PER_10MIN = int(os.getenv("MOCHA_CHAT_PER_10MIN", "20"))  # model turns per user
+CHAT_PER_DAY = int(os.getenv("MOCHA_CHAT_PER_DAY", "200"))  # model turns per user
+GLOBAL_CHAT_PER_DAY = int(os.getenv("MOCHA_GLOBAL_CHAT_PER_DAY", "1000"))  # all users together
+API_PER_MINUTE = int(os.getenv("MOCHA_API_PER_MINUTE", "120"))  # any signed-in request, per user
+LOGIN_PER_15MIN = int(os.getenv("MOCHA_LOGIN_PER_15MIN", "10"))  # per IP and per username
+SIGNUP_PER_HOUR = int(os.getenv("MOCHA_SIGNUP_PER_HOUR", "5"))  # per IP

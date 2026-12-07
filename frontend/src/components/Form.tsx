@@ -1,7 +1,5 @@
 import { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { format } from 'date-fns';
+import { Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { colors, fonts, radius, space } from '@/theme';
 import { Body, Label } from './Type';
@@ -76,32 +74,7 @@ export function Chips<T extends string | number | null>({
   );
 }
 
-/** Native date/time picker: iOS compact inline control, Android dialog. */
-export function DateTimeField({ value, mode, onChange }: { value: Date; mode: 'date' | 'time'; onChange: (d: Date) => void }) {
-  if (Platform.OS === 'ios') {
-    return (
-      <DateTimePicker
-        value={value}
-        mode={mode}
-        display="compact"
-        accentColor={colors.accent}
-        themeVariant="light"
-        minuteInterval={5}
-        onChange={(_, d) => d && onChange(d)}
-      />
-    );
-  }
-  return (
-    <Pressable
-      onPress={() =>
-        DateTimePickerAndroid.open({ value, mode, onChange: (e, d) => e.type === 'set' && d && onChange(d) })
-      }
-      style={styles.androidPicker}
-    >
-      <Body>{mode === 'date' ? format(value, 'EEE, MMM d') : format(value, 'h:mm a')}</Body>
-    </Pressable>
-  );
-}
+export { DateTimeField } from './DateTimeField';
 
 export function TextButton({ label, onPress, color = colors.accentText, disabled }: { label: string; onPress: () => void; color?: string; disabled?: boolean }) {
   return (
@@ -148,7 +121,6 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
   chipText: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink2 },
   chipTextOn: { color: colors.accentText, fontFamily: fonts.sansMedium },
-  androidPicker: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.surface },
   textButton: { fontFamily: fonts.sansMedium, fontSize: 16 },
   pill: { backgroundColor: colors.accent, paddingHorizontal: 18, paddingVertical: 9, borderRadius: radius.pill },
   pillText: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.onAccent },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SheetHeader } from '@/components/SheetHeader';
@@ -8,7 +8,9 @@ import { Notice } from '@/components/Chat';
 import { Body, Caption, Serif } from '@/components/Type';
 import { api, defaultServerUrl, getServerUrl, setServerUrl } from '@/lib/api';
 import { fromYmd, ymd } from '@/lib/dates';
-import { ensurePermission, syncNotifications } from '@/lib/notifications';
+import { useAuth } from '@/lib/auth';
+import { confirmAction, notify } from '@/lib/confirm';
+import { ensurePermission, remindersSupported, syncNotifications } from '@/lib/notifications';
 import { useData } from '@/lib/store';
 import { STAGES, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
 import { colors, fonts, space } from '@/theme';
@@ -141,23 +143,16 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
   };
 
   const remove = (m: Memory) =>
-    Alert.alert('Forget this?', m.content, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Forget',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.deleteMemory(m.id);
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            setEditing(null);
-            onChanged();
-          } catch (e) {
-            onError((e as Error).message);
-          }
-        },
-      },
-    ]);
+    confirmAction('Forget this?', m.content, 'Forget', async () => {
+      try {
+        await api.deleteMemory(m.id);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        setEditing(null);
+        onChanged();
+      } catch (e) {
+        onError((e as Error).message);
+      }
+    });
 
   const add = async () => {
     const content = adding.trim();
@@ -218,6 +213,9 @@ function SettingsSection({ name, setName, onError, onReset }: {
   onError: (e: string) => void;
   onReset: () => void;
 }) {
+  const auth = useAuth();
+  // The deployed web app always talks to its own /api; the address is only worth editing on a phone or in development.
+  const showServer = Platform.OS !== 'web' || __DEV__;
   const [notifOn, setNotifOn] = useState<boolean | null>(null);
   const [server, setServer] = useState(getServerUrl());
   const [serverStatus, setServerStatus] = useState<string | null>(null);
@@ -247,22 +245,15 @@ function SettingsSection({ name, setName, onError, onReset }: {
   };
 
   const reset = () =>
-    Alert.alert('Start a fresh conversation?', 'The chat history will be cleared. Your cat’s profile and everything Mocha remembers will stay.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Start fresh',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.resetChat();
-            onReset();
-            router.back();
-          } catch (e) {
-            onError((e as Error).message);
-          }
-        },
-      },
-    ]);
+    confirmAction('Start a fresh conversation?', 'The chat history will be cleared. Your cat’s profile and everything Mocha remembers will stay.', 'Start fresh', async () => {
+      try {
+        await api.resetChat();
+        onReset();
+        router.back();
+      } catch (e) {
+        onError((e as Error).message);
+      }
+    });
 
   return (
     <Section title="Settings">
@@ -270,7 +261,9 @@ function SettingsSection({ name, setName, onError, onReset }: {
         <Input value={name} onChangeText={setName} onBlur={saveName} placeholder="Optional" />
       </Row>
       <Row label="Reminders">
-        {notifOn ? (
+        {!remindersSupported ? (
+          <Caption>In the phone app</Caption>
+        ) : notifOn ? (
           <Caption>On</Caption>
         ) : (
           <TextButton
@@ -279,11 +272,13 @@ function SettingsSection({ name, setName, onError, onReset }: {
               const ok = await ensurePermission(true);
               setNotifOn(ok);
               if (ok) syncNotifications();
-              else Alert.alert('Reminders are off', 'You can allow notifications for Expo Go (or Mocha) in iOS Settings.');
+              else notify('Reminders are off', 'You can allow notifications for Expo Go (or Mocha) in iOS Settings.');
             }}
           />
         )}
       </Row>
+      {showServer ? (
+      <>
       <Row label="Server" last>
         <Input
           value={server}
@@ -299,6 +294,14 @@ function SettingsSection({ name, setName, onError, onReset }: {
         <Caption style={{ color: colors.ink2 }}>{serverStatus ?? ''}</Caption>
         <TextButton label="Test connection" onPress={testServer} />
       </View>
+      </>
+      ) : null}
+      <Row label="Account" last>
+        <View style={styles.inline}>
+          <Caption>{auth.state.status === 'signedIn' ? auth.state.username : ''}</Caption>
+          <TextButton label="Sign out" color={colors.ink2} onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut())} />
+        </View>
+      </Row>
       <View style={styles.reset}>
         <TextButton label="Start a fresh conversation" color={colors.danger} onPress={reset} />
       </View>

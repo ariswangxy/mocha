@@ -15,12 +15,16 @@ Flow for one user message:
 Nothing about a turn is written to the transcript unless the turn succeeds, so a failed
 API call never leaves the history in a state the next request can't use (every
 function_call in the transcript always has its function_call_output).
+
+Everything here is scoped to the signed-in user (db.uid()). One turn runs at a time per
+user, claimed in the database so the rule holds across serverless instances too.
 """
 
 import hashlib
 import json
 import logging
-import threading
+import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 from .. import config, db, repo
@@ -30,28 +34,51 @@ from . import llm, prompts
 from .tools import TOOL_DEFS, TOOLS, ToolError, validate
 
 log = logging.getLogger("mocha.agent")
-_turn_lock = threading.Lock()  # one turn at a time (single user; guards against double taps)
+TURN_LOCK_SECONDS = 180  # longer than any function can run, so a crashed turn frees itself
 
 
 class ChatError(Exception):
     """A user-facing failure (bad action id, model unavailable)."""
 
 
+class Busy(ChatError):
+    """Another turn for this user is still running (a double tap, or a second device)."""
+
+
+@contextmanager
+def _turn():
+    """Claim this user's single turn slot for the duration of the block."""
+    now = int(time.time())
+    with db.tx() as conn:
+        claimed = conn.execute(
+            "UPDATE users SET turn_lock_until = ? WHERE id = ? AND (turn_lock_until IS NULL OR turn_lock_until < ?)",
+            (now + TURN_LOCK_SECONDS, db.uid(), now),
+        ).rowcount
+    if not claimed:
+        raise Busy("Mocha is still working on your last message.")
+    try:
+        yield
+    finally:
+        with db.tx() as conn:
+            conn.execute("UPDATE users SET turn_lock_until = NULL WHERE id = ?", (db.uid(),))
+
+
 # ---------------- small DB helpers ----------------
 
 
 def _feed_add(conn, kind: str, text: str, data: dict | None = None) -> int:
-    cur = conn.execute(
-        "INSERT INTO feed (kind, text, data, created_at) VALUES (?, ?, ?, ?)",
-        (kind, text, json.dumps(data) if data is not None else None, db.now_iso()),
+    return conn.insert(
+        "INSERT INTO feed (user_id, kind, text, data, created_at) VALUES (?, ?, ?, ?, ?)",
+        (db.uid(), kind, text, json.dumps(data) if data is not None else None, db.now_iso()),
     )
-    return cur.lastrowid
 
 
 def _feed_items(ids: list[int]) -> list[FeedItem]:
     if not ids:
         return []
-    rows = db.query(f"SELECT * FROM feed WHERE id IN ({','.join('?' * len(ids))}) ORDER BY id", tuple(ids))
+    rows = db.query(
+        f"SELECT * FROM feed WHERE user_id = ? AND id IN ({','.join('?' * len(ids))}) ORDER BY id", (db.uid(), *ids)
+    )
     return [_feed_item(r) for r in rows]
 
 
@@ -62,14 +89,18 @@ def _feed_item(r) -> FeedItem:
 
 def list_feed(before_id: int | None, limit: int) -> list[FeedItem]:
     if before_id:
-        rows = db.query("SELECT * FROM feed WHERE id < ? ORDER BY id DESC LIMIT ?", (before_id, limit))
+        rows = db.query("SELECT * FROM feed WHERE user_id = ? AND id < ? ORDER BY id DESC LIMIT ?", (db.uid(), before_id, limit))
     else:
-        rows = db.query("SELECT * FROM feed ORDER BY id DESC LIMIT ?", (limit,))
+        rows = db.query("SELECT * FROM feed WHERE user_id = ? ORDER BY id DESC LIMIT ?", (db.uid(), limit))
     return [_feed_item(r) for r in reversed(rows)]
 
 
 def _transcript(session_id: int) -> list[dict]:
-    rows = db.query("SELECT item FROM api_items WHERE session_id = ? ORDER BY id", (session_id,))
+    rows = db.query(
+        """SELECT a.item FROM api_items a JOIN sessions s ON s.id = a.session_id
+           WHERE a.session_id = ? AND s.user_id = ? ORDER BY a.id""",
+        (session_id, db.uid()),
+    )
     return [json.loads(r["item"]) for r in rows]
 
 
@@ -80,17 +111,17 @@ def _append(conn, session_id: int, items: list[dict]) -> None:
             "INSERT INTO api_items (session_id, item, created_at) VALUES (?, ?, ?)",
             (session_id, json.dumps(item, ensure_ascii=False), ts),
         )
-    conn.execute("UPDATE sessions SET last_active_at = ? WHERE id = ?", (ts, session_id))
+    conn.execute("UPDATE sessions SET last_active_at = ? WHERE id = ? AND user_id = ?", (ts, session_id, db.uid()))
 
 
 def _set_proposal_status(conn, feed_id: int, status: str, outcomes: list[dict] | None = None) -> None:
-    row = conn.execute("SELECT data FROM feed WHERE id = ?", (feed_id,)).fetchone()
+    row = conn.execute("SELECT data FROM feed WHERE id = ? AND user_id = ?", (feed_id, db.uid())).fetchone()
     data = json.loads(row["data"]) if row and row["data"] else {}
     data["status"] = status
     if outcomes is not None:
         for item, out in zip(data.get("items", []), outcomes):
             item.update(out)
-    conn.execute("UPDATE feed SET data = ? WHERE id = ?", (json.dumps(data), feed_id))
+    conn.execute("UPDATE feed SET data = ? WHERE id = ? AND user_id = ?", (json.dumps(data), feed_id, db.uid()))
 
 
 def _snapshot() -> tuple[str, str]:
@@ -126,13 +157,15 @@ def _output(call_id: str, text: str) -> dict:
 
 
 def _open_session():
-    return db.query_one("SELECT * FROM sessions WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1")
+    return db.query_one(
+        "SELECT * FROM sessions WHERE user_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1", (db.uid(),)
+    )
 
 
 def _pending(session_id: int):
     return db.query_one(
-        "SELECT * FROM pending_actions WHERE session_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1",
-        (session_id,),
+        "SELECT * FROM pending_actions WHERE session_id = ? AND user_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1",
+        (session_id, db.uid()),
     )
 
 
@@ -159,28 +192,31 @@ def _close_session(session) -> None:
             log.warning("could not summarize session %s: %s", session["id"], e)
     with db.tx() as conn:
         for p in conn.execute(
-            "SELECT * FROM pending_actions WHERE session_id = ? AND status = 'pending'", (session["id"],)
+            "SELECT * FROM pending_actions WHERE session_id = ? AND user_id = ? AND status = 'pending'",
+            (session["id"], db.uid()),
         ).fetchall():
-            conn.execute("UPDATE pending_actions SET status = 'expired' WHERE id = ?", (p["id"],))
+            conn.execute("UPDATE pending_actions SET status = 'expired' WHERE id = ? AND user_id = ?", (p["id"], db.uid()))
             _set_proposal_status(conn, p["feed_id"], "expired")
         conn.execute(
-            "UPDATE sessions SET summary = ?, closed_at = ? WHERE id = ?", (summary or None, db.now_iso(), session["id"])
+            "UPDATE sessions SET summary = ?, closed_at = ? WHERE id = ? AND user_id = ?",
+            (summary or None, db.now_iso(), session["id"], db.uid()),
         )
 
 
 def _new_session():
     snap, digest = _snapshot()
     rows = db.query(
-        "SELECT started_at, summary FROM sessions WHERE summary IS NOT NULL ORDER BY id DESC LIMIT 5"
+        "SELECT started_at, summary FROM sessions WHERE user_id = ? AND summary IS NOT NULL ORDER BY id DESC LIMIT 5",
+        (db.uid(),),
     )
     summaries = [(datetime.fromisoformat(r["started_at"]).strftime("%b %-d, %Y"), r["summary"]) for r in reversed(rows)]
     ts = db.now_iso()
     with db.tx() as conn:
-        cur = conn.execute(
-            "INSERT INTO sessions (system_prompt, context_hash, started_at, last_active_at) VALUES (?, ?, ?, ?)",
-            (prompts.session_context(snap, summaries), digest, ts, ts),
+        new_id = conn.insert(
+            "INSERT INTO sessions (user_id, system_prompt, context_hash, started_at, last_active_at) VALUES (?, ?, ?, ?, ?)",
+            (db.uid(), prompts.session_context(snap, summaries), digest, ts, ts),
         )
-    return db.query_one("SELECT * FROM sessions WHERE id = ?", (cur.lastrowid,))
+    return db.query_one("SELECT * FROM sessions WHERE id = ? AND user_id = ?", (new_id, db.uid()))
 
 
 def _current_session():
@@ -282,17 +318,19 @@ def _commit(turn: _Turn) -> ChatResponse:
         if turn.pending:
             cards = [dict(r["card"], status="pending") for r in turn.pending["calls"] if r["kind"] == "confirm"]
             feed_id = _feed_add(conn, "proposal", "", {"status": "pending", "items": cards})
-            cur = conn.execute(
-                "INSERT INTO pending_actions (session_id, feed_id, calls, created_at) VALUES (?, ?, ?, ?)",
-                (turn.session["id"], feed_id, json.dumps(turn.pending["calls"]), db.now_iso()),
+            action_id = conn.insert(
+                "INSERT INTO pending_actions (user_id, session_id, feed_id, calls, created_at) VALUES (?, ?, ?, ?, ?)",
+                (db.uid(), turn.session["id"], feed_id, json.dumps(turn.pending["calls"]), db.now_iso()),
             )
-            data = json.loads(conn.execute("SELECT data FROM feed WHERE id = ?", (feed_id,)).fetchone()["data"])
-            data["action_id"] = cur.lastrowid
-            conn.execute("UPDATE feed SET data = ? WHERE id = ?", (json.dumps(data), feed_id))
+            row = conn.execute("SELECT data FROM feed WHERE id = ? AND user_id = ?", (feed_id, db.uid())).fetchone()
+            data = json.loads(row["data"])
+            data["action_id"] = action_id
+            conn.execute("UPDATE feed SET data = ? WHERE id = ? AND user_id = ?", (json.dumps(data), feed_id, db.uid()))
             feed_ids.append(feed_id)
         if turn.changed & {"memories", "pet"}:
             # The model saw its own changes in tool outputs; no need to resend the snapshot.
-            conn.execute("UPDATE sessions SET context_hash = ? WHERE id = ?", (_snapshot()[1], turn.session["id"]))
+            conn.execute("UPDATE sessions SET context_hash = ? WHERE id = ? AND user_id = ?",
+                         (_snapshot()[1], turn.session["id"], db.uid()))
     return ChatResponse(items=_feed_items(feed_ids), changed=sorted(turn.changed))
 
 
@@ -314,7 +352,7 @@ def _outputs_for_held(calls: list[dict], outcome_for_confirm) -> tuple[list[dict
 
 
 def handle_message(text: str, tz: str | None) -> ChatResponse:
-    with _turn_lock:
+    with _turn():
         repo.set_timezone(tz)
         session = _current_session()
         turn = _Turn(session)
@@ -337,7 +375,7 @@ def handle_message(text: str, tz: str | None) -> ChatResponse:
         turn.new_items.append({"role": "developer", "content": note})
         if refreshed:
             with db.tx() as conn:
-                conn.execute("UPDATE sessions SET context_hash = ? WHERE id = ?", (digest, session["id"]))
+                conn.execute("UPDATE sessions SET context_hash = ? WHERE id = ? AND user_id = ?", (digest, session["id"], db.uid()))
 
         turn.feed.append(("user", text, None))
         try:
@@ -345,25 +383,26 @@ def handle_message(text: str, tz: str | None) -> ChatResponse:
         except (llm.LLMUnavailable, ChatError) as e:
             if refreshed:  # the note never reached the model
                 with db.tx() as conn:
-                    conn.execute("UPDATE sessions SET context_hash = ? WHERE id = ?", (session["context_hash"], session["id"]))
+                    conn.execute("UPDATE sessions SET context_hash = ? WHERE id = ? AND user_id = ?",
+                                 (session["context_hash"], session["id"], db.uid()))
             raise ChatError(str(e)) from e
 
         if pending:
             with db.tx() as conn:
-                conn.execute("UPDATE pending_actions SET status = 'dismissed' WHERE id = ?", (pending["id"],))
+                conn.execute("UPDATE pending_actions SET status = 'dismissed' WHERE id = ? AND user_id = ?", (pending["id"], db.uid()))
                 _set_proposal_status(conn, pending["feed_id"], "dismissed")
         return _commit(turn)
 
 
 def handle_decision(action_id: int, approve: bool, tz: str | None) -> ChatResponse:
-    with _turn_lock:
+    with _turn():
         repo.set_timezone(tz)
-        pending = db.query_one("SELECT * FROM pending_actions WHERE id = ?", (action_id,))
+        pending = db.query_one("SELECT * FROM pending_actions WHERE id = ? AND user_id = ?", (action_id, db.uid()))
         if pending is None:
             raise ChatError("That suggestion no longer exists.")
         if pending["status"] != "pending":
             raise ChatError("That suggestion was already handled.")
-        session = db.query_one("SELECT * FROM sessions WHERE id = ?", (pending["session_id"],))
+        session = db.query_one("SELECT * FROM sessions WHERE id = ? AND user_id = ?", (pending["session_id"], db.uid()))
         calls = json.loads(pending["calls"])
 
         if not approve:
@@ -372,7 +411,7 @@ def handle_decision(action_id: int, approve: bool, tz: str | None) -> ChatRespon
             )
             with db.tx() as conn:
                 _append(conn, session["id"], outputs)
-                conn.execute("UPDATE pending_actions SET status = 'declined' WHERE id = ?", (action_id,))
+                conn.execute("UPDATE pending_actions SET status = 'declined' WHERE id = ? AND user_id = ?", (action_id, db.uid()))
                 _set_proposal_status(conn, pending["feed_id"], "declined", outcomes)
             return ChatResponse(items=_feed_items([pending["feed_id"]]), changed=[])
 
@@ -386,7 +425,7 @@ def handle_decision(action_id: int, approve: bool, tz: str | None) -> ChatRespon
 
         outputs, outcomes, changed = _outputs_for_held(calls, execute)
         with db.tx() as conn:
-            conn.execute("UPDATE pending_actions SET status = 'confirmed' WHERE id = ?", (action_id,))
+            conn.execute("UPDATE pending_actions SET status = 'confirmed' WHERE id = ? AND user_id = ?", (action_id, db.uid()))
             failed = any(o["status"] == "failed" for o in outcomes)
             _set_proposal_status(conn, pending["feed_id"], "partly_done" if failed else "done", outcomes)
 
@@ -409,8 +448,9 @@ def handle_decision(action_id: int, approve: bool, tz: str | None) -> ChatRespon
 
 def reset_conversation() -> None:
     """Start fresh: clears the chat and all conversation context. Memories and the profile stay."""
-    with _turn_lock, db.tx() as conn:
-        conn.execute("DELETE FROM pending_actions")
-        conn.execute("DELETE FROM api_items")
-        conn.execute("DELETE FROM sessions")
-        conn.execute("DELETE FROM feed")
+    with _turn(), db.tx() as conn:
+        u = db.uid()
+        conn.execute("DELETE FROM pending_actions WHERE user_id = ?", (u,))
+        conn.execute("DELETE FROM api_items WHERE session_id IN (SELECT id FROM sessions WHERE user_id = ?)", (u,))
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (u,))
+        conn.execute("DELETE FROM feed WHERE user_id = ?", (u,))

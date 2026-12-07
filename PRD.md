@@ -85,7 +85,9 @@ Example prompts: *"Why does Mocha sleep next to me?"* · *"She doesn't like her 
 The event and task editors open as sheets from their own tabs. There are no other screens.
 
 ## 6. Non-goals (version 1)
-No authentication, subscriptions, social features, multiple pets, dogs or other species, cloud sync, analytics, server push notifications, photo or vision analysis, or voice. No dashboards or progress tracking. No LangChain, LangGraph, vector databases or multi-agent frameworks.
+No subscriptions, social features, multiple pets, dogs or other species, analytics, server push notifications, photo or vision analysis, or voice. No dashboards or progress tracking. No LangChain, LangGraph, vector databases or multi-agent frameworks.
+
+**Added for cloud deployment:** minimal accounts (username + password, invite code to sign up), per-user data isolation, and rate limits. Deployed on Vercel (web app + Python function) with Neon Postgres. No password reset, email or social sign-in.
 
 ## 7. Architecture summary
 
@@ -93,7 +95,7 @@ No authentication, subscriptions, social features, multiple pets, dogs or other 
 iPhone (Expo Go)                       Mac (same Wi-Fi)
 ┌──────────────────────────┐  REST   ┌──────────────────────────────────┐
 │ React Native + Expo       │ ──────▶ │ FastAPI + Pydantic                │
-│ Expo Router (3 tabs)      │         │ SQLite (mocha.db)                 │
+│ Expo Router (3 tabs)      │         │ SQLite locally · Neon Postgres    │
 │ Expo Notifications (local)│ ◀────── │ Agent loop ──▶ OpenAI API (tools) │
 └──────────────────────────┘         └──────────────────────────────────┘
 ```
@@ -105,7 +107,7 @@ Key decisions (more detail in README.md → Architecture decisions):
 4. **Session-based context.** Within a session the transcript is append-only, which keeps the prompt cache warm and the model's preserved reasoning valid. Sessions rotate after inactivity or length, and the old session is summarized into the next one.
 5. **Local wall-clock times.** Event times are stored as local times (e.g. `2026-12-11T14:00`) in the user's single time zone, so "every day at 8 PM" stays 8 PM across daylight-saving changes.
 6. **Notifications are scheduled on the device.** The app reschedules the next 14 days of reminders whenever data changes or the app returns to the foreground. This stays well under the iOS limit of 64 pending notifications.
-7. **SQLite through the standard library.** There is no ORM and no migration framework. The schema is small and created at startup.
+7. **Plain SQL on SQLite or Postgres.** SQLite locally, Neon Postgres in the cloud, through one small module and no ORM. The schema is small and created at startup.
 
 ## 8. Success criteria for the MVP
 - On first launch, the user taps "My foster cat is already here". The agent asks the cat's name and a few basics, and saves them to the profile without a form.

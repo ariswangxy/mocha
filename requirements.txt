@@ -1,0 +1,8 @@
+# Runtime dependencies of the backend. Vercel installs these for the /api function;
+# backend/requirements.txt adds the local dev server on top.
+openai>=3.65,<4
+fastapi>=0.115
+pydantic>=2.7
+python-dotenv>=1.0
+python-dateutil>=2.9
+psycopg[binary]>=3.2,<4

@@ -1,6 +1,2 @@
-openai>=3.65,<4
-fastapi>=0.115
+-r ../requirements.txt
 uvicorn[standard]>=0.30
-pydantic>=2.7
-python-dotenv>=1.0
-python-dateutil>=2.9

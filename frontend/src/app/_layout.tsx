@@ -10,6 +10,8 @@ import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
 import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
 import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { colors } from '@/theme';
+import { SignIn } from '@/components/SignIn';
+import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
 import { loadServerUrl } from '@/lib/api';
 import { syncNotifications } from '@/lib/notifications';
@@ -30,8 +32,20 @@ export default function RootLayout() {
   if (!fontsLoaded || !serverReady) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
   return (
-    <DataProvider>
+    <AuthProvider>
       <StatusBar style="dark" />
+      <Gate />
+    </AuthProvider>
+  );
+}
+
+/** The app itself, once someone is signed in. Each account gets fresh client state. */
+function Gate() {
+  const { state } = useAuth();
+  if (state.status === 'loading') return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  if (state.status === 'signedOut') return <SignIn />;
+  return (
+    <DataProvider key={state.username}>
       <NotificationSync />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />

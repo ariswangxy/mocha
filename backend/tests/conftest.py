@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -8,21 +9,48 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import db  # noqa: E402
+from app import auth, config, db  # noqa: E402
 from app.agent import llm  # noqa: E402
+
+# Set MOCHA_TEST_DATABASE_URL=postgresql://... to run the whole suite against Postgres
+# (the database is wiped). Otherwise each test gets a fresh SQLite file.
+PG_URL = os.getenv("MOCHA_TEST_DATABASE_URL", "")
 
 
 @pytest.fixture(autouse=True)
-def fresh_db(tmp_path):
-    db.reset_for_tests(tmp_path / "test.db")
+def fresh_db(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "ON_VERCEL", False)
+    monkeypatch.setattr(config, "SIGNUP_CODE", "")
+    db.reset_for_tests(PG_URL or tmp_path / "test.db")
     yield
+    db.close()
+
+
+@pytest.fixture(autouse=True)
+def account(fresh_db):
+    """Every test runs as a signed-in user ("alex"). Direct repo calls act as them too."""
+    user_id = auth.create_user("alex", "correct horse battery", None)
+    token = auth.issue_token(user_id)
+    ctx = db.set_user(user_id)
+    yield {"id": user_id, "token": token}
+    db._user.reset(ctx)
+
+
+def make_client(token: str | None = None) -> TestClient:
+    from app.main import app
+
+    return TestClient(app, headers={"Authorization": f"Bearer {token}"} if token else {})
 
 
 @pytest.fixture
-def client():
-    from app.main import app
+def client(account):
+    with make_client(account["token"]) as c:
+        yield c
 
-    with TestClient(app) as c:
+
+@pytest.fixture
+def anon():
+    with make_client() as c:
         yield c
 
 
