@@ -96,7 +96,7 @@ function Caption({ text }: { text: string }) {
  */
 export function HeaderAction({ label, onPress, disabled, quiet }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean }) {
   return (
-    <Button variant="ghost" size="sm" className="-mx-3 px-3" onPress={onPress} disabled={disabled}>
+    <Button variant="ghost" size="sm" className={cn('-mx-3 px-3', Platform.select({ web: 'md:-mx-2.5 md:px-2.5' }))} onPress={onPress} disabled={disabled}>
       <Text className={quiet ? 'text-muted-foreground' : undefined}>{label}</Text>
     </Button>
   );

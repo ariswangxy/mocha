@@ -190,7 +190,7 @@ export default function TasksScreen() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="-mx-3 mb-1 gap-1.5 self-start px-3"
+                className={cn('-mx-3 mb-1 gap-1.5 self-start px-3', Platform.select({ web: 'md:-mx-2.5 md:px-2.5' }))}
                 aria-expanded={showDone}
                 accessibilityState={{ expanded: showDone }}
                 onPress={() => {

@@ -309,6 +309,8 @@ Brick, sage, the category dots and the caramel (now a small dot on Mocha's sugge
 - **Cocoa is for meaning:** Mocha, the current place's icon in the rail, the prompts' icons, focus rings and the composer's focus. Never large fills, body text or backgrounds.
 - **Suggested prompts:** 36px chips, each with a Lucide icon in cocoa that says what it's about (eye-off for hiding, bell-plus for a reminder, stethoscope for the vet; house and cat for the onboarding replies) and its short label in `secondary`. On hover the chip **stays still**: the border warms to cocoa at 30%, a soft shadow (`shadow.lift`) comes up and the icon leans in (-6deg, 1.1x), over 200ms; pressing settles it to 0.98.
 - **Mocha's suggestions** are marked with a small caramel sparkle and "Mocha suggests" in `magnet-ink`.
+- **Ghost text buttons line up with the text around them:** a quiet action (Close and Edit in a sheet header, Exit demo, Start a fresh conversation, the Completed toggle) pulls back by exactly its own padding, so its label sits on the column edge rather than its hover tint. On desktop the small size pads 10px, so the pull is `md:-mx-2.5`; phones keep 12px.
+- **Profile, said once:** under the cat's name, one line of details and one of the days together ("Day 4 together"); the stage lives only in its row. Row values are all `body-sm` (a quiet status like "In the phone app" in `ink-2`). The Account row is just "Exit demo" in the demo, or the name and "Sign out". "Start a fresh conversation" stands alone; its dialog says what stays.
 
 ## Mocha, the character
 
