@@ -29,6 +29,9 @@ export const colors = {
   success: '#5E7D58', // sage: the check on something that landed
   magnet: '#C47A3D', // caramel: Mocha's suggestions, and only those
   magnetInk: '#95561F', // caramel text on white (5.4:1)
+  mocha: '#5B4334', // Mocha the cat: dark cocoa coat
+  mochaCream: '#FAF1E4', // her muzzle, bib, socks and eyes
+  mochaRose: '#DE958B', // nose, inner ears, the blush when she's pleased
   rail: '#F8F7F5', // desktop navigation rail
   railRaised: '#F0EEEB', // hover and the selected item on the rail
   onRail: '#242424', // text on the rail
@@ -145,6 +148,7 @@ export function coatColors(coat: string | null | undefined): [string, string, st
   if (/black and white|tuxedo/.test(c)) return ['#1F1B19', '#F7F3EC', '#1F1B19'];
   if (/white|cream/.test(c)) return ['#F7F1E6', '#E6D8C2', '#F7F1E6'];
   if (/black/.test(c)) return ['#1F1B19', '#3A322E', '#1F1B19'];
+  if (/tabby|brown/.test(c)) return ['#A47450', '#EAD3B4', '#5A3B26'];
   return ['#5B3A24', '#C9935E', '#8A5A35'];
 }
 

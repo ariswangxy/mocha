@@ -41,7 +41,12 @@ function Checkbox({
       hitSlop={HIT_SLOP}
       {...props}>
       <CheckboxPrimitive.Indicator
-        className={cn('bg-primary h-full w-full items-center justify-center rounded-full', indicatorClassName)}>
+        className={cn(
+          'bg-primary h-full w-full items-center justify-center rounded-full',
+          // Ticking lands like a stamp.
+          Platform.select({ web: 'animate-in zoom-in-50 fade-in-0 duration-200 ease-out motion-reduce:animate-none' }),
+          indicatorClassName
+        )}>
         <Icon
           as={Check}
           size={12}

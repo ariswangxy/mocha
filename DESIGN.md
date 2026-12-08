@@ -26,6 +26,9 @@ colors:
   on-rail: "#2E211A"
   on-rail-2: "#6B5749"
   backdrop: "#F3ECE2"
+  mocha: "#5B4334"
+  mocha-cream: "#FAF1E4"
+  mocha-rose: "#DE958B"
   scrim: "rgba(46, 33, 26, 0.32)"
   category-vet: "#3F6E8C"
   category-medication: "#A14F6D"
@@ -289,26 +292,75 @@ Brick, sage, the category dots and the caramel (now a small dot on Mocha's sugge
 
 **Density:** on desktop web (768px and wider) buttons are 36px (32px small), fields 36px, menu rows 36px; phones keep 44px touch targets.
 
-**App shell:** a flat 232px rail on `rail` with a 1px `border` on its right, flush to the window. From the top: the wordmark (a 24px cocoa square with a white "M", then "Mocha" in 15/600); the cat as a compact row (28px avatar, name 14/600, and one short line in `ink-2`, the days together) that opens her profile; the three places as 32px items (16px Lucide icons, 14px labels; the current one on `well` in `ink` at 500, the rest `ink-2` with a `hover` tint); the rescue's latest instruction as a small white card ("From the rescue" with a cocoa pin icon, then up to three lines); and at the foot a 36px "Profile" row with who is signed in ("Demo" in the demo). Pages sit in the white workspace beside it.
+**App shell:** a flat 232px rail on `rail` with a 1px `border` on its right, flush to the window. From the top: the wordmark (Mocha's head at 26px, then "Mocha" in 15/600); the cat as a compact row (28px avatar, name 14/600, and one short line in `ink-2`, the days together) that opens her profile; the three places as 32px items (16px Lucide icons, 14px labels; the current one on `well` in `ink` at 500, the rest `ink-2` with a `hover` tint); the rescue's latest instruction as a cocoa pin icon and up to two lines of `meta` text, with no label or card; and at the foot a 36px row with a single label: who is signed in ("Demo" in the demo), or "Profile". Pages sit in the white workspace beside it.
 
 **Page header:** one 56px bar across the full workspace with a 1px `border` below: the title (18/24 600), a short caption beside it in `secondary` `ink-2` ("4 memories", "3 open", the year) (wrapping under the title when there isn't room), and an action at the end (the cat's avatar on phones). Sheets use the same bar with Cancel · Title · Save. Each screen then centres its own column (`PageColumn`): 720px for reading, wider for the calendar.
 
 **Chat:** the first tab is now "Chat" (the wordmark already says Mocha).
-- **Empty conversation:** centred horizontally and vertically, and nothing more than: the brand mark, a greeting, "How's Biscuit doing today?" in 26/32 Hanken 600, the composer directly beneath (640px column), then up to three short prompts in one row. No explanatory line, no avatar, no badge; "Demo" shows only at the foot of the rail.
-- **Prompts:** two or three words on the chip ("Still hiding", "Dewormer reminder", "Vet visit questions"; "Preparing for a foster", "My foster is here" on a new account), each sending its full question. Announced by the short label, with the full question as the hint.
+- **Empty conversation:** centred horizontally and vertically, and nothing more than: Mocha at 124px, "How's Biscuit doing today?" in 26/32 Hanken 600, the composer directly beneath (640px column), then up to three short prompts in one row. No explanatory line, no avatar, no badge; "Demo" shows only at the foot of the rail.
+- **Prompts:** two or three words on the chip ("Still hiding", "Dewormer reminder", "Vet questions"; "Getting ready", "Already here" on a new account), each sending its full question. Announced by the short label, with the full question as the hint.
 - **Once anything is sent**, even a send that fails, the welcome and its prompts are gone: the conversation starts with the person's own words, in a 720px reading column with the composer at the foot.
-- **Failed send:** under the faded bubble, one line ("Not sent." in brick, then the reason in `ink-2`), one row of ghost actions (Retry, Edit, and Call rescue or Rescue contact), and the safety line in cocoa-black 500: "If Biscuit seems unwell, call your rescue or a vet now." No divider.
+- **Failed send:** under the faded bubble, one line ("Not sent." in brick, then the reason in `ink-2`), one row of ghost actions (Retry, Edit), and the safety line in cocoa-black 500: "If Biscuit seems unwell, call your rescue or a vet now." The whole line is the rescue link (underlined "call your rescue" dials the number; "contact your rescue" opens Profile when there is no phone). No divider.
 - **Messages:** Mocha unboxed at 15/24; the person in a `well` bubble with 12px corners, max 80% wide.
 - **Suggestions from Mocha:** a white card with a 1px `border`, 8px corners and a soft drop, marked "Mocha suggests" beside a small caramel dot; the action is a small near-black button, "Not now" a ghost.
 - **Composer:** a white field, 56px tall at rest, with 12px corners, a 1px `border` and a soft layered drop (`shadow.composer`). While you type, the border turns cocoa at 40% and a faint 4px cocoa halo appears (`shadow.composerFocus`), easing in over 200ms. The send button is a 32px rounded square: cocoa with a white arrow when there's text (90% on hover, a 0.95 press), `well` with a `faint` arrow when not.
 
 **Personality, kept quiet:**
-- **Brand mark** (`components/BrandMark.tsx`): a white Lucide paw print on a cocoa tile (corners about 28% of its size) with a faint top light (`shadow.brand`). 24px beside "Mocha" in the rail; 44px at the top of the welcome with a 6px cocoa halo at 8% (`shadow.brandHalo`). It is the only filled cocoa shape on a screen, apart from the send button.
-- **Cocoa is for meaning:** the mark, the current place's icon in the rail, the welcome's greeting, the prompts' icons, focus rings and the composer's focus. Never large fills, body text or backgrounds.
-- **Welcome:** above the question (there is no line under it), a greeting by the device's clock ("Good morning", "Good afternoon", "Good evening", "Up late") in `secondary` 500 cocoa.
-- **Suggested prompts:** 36px chips, each with a Lucide icon in cocoa that says what it's about (eye-off for hiding, bell-plus for a reminder, stethoscope for the vet; house and cat for the onboarding replies) and its short label in `secondary`. On hover the border warms to cocoa at 30% and the chip lifts 1px with a soft shadow (`shadow.lift`), over 150ms; pressing settles it to 0.98.
+- **Cocoa is for meaning:** Mocha, the current place's icon in the rail, the prompts' icons, focus rings and the composer's focus. Never large fills, body text or backgrounds.
+- **Suggested prompts:** 36px chips, each with a Lucide icon in cocoa that says what it's about (eye-off for hiding, bell-plus for a reminder, stethoscope for the vet; house and cat for the onboarding replies) and its short label in `secondary`. On hover the chip **stays still**: the border warms to cocoa at 30%, a soft shadow (`shadow.lift`) comes up and the icon leans in (-6deg, 1.1x), over 200ms; pressing settles it to 0.98.
 - **Mocha's suggestions** are marked with a small caramel sparkle and "Mocha suggests" in `magnet-ink`.
-- **Motion** stays small: colour, border and 1px lifts over 100 to 200ms, ease-out. No gradients, glass or large animation.
+
+## Mocha, the character
+
+Mocha is a small cocoa cat drawn in lightweight SVG (`components/MochaCat.tsx`): a round head with tall pointed ears on a soft rounded body in cocoa (`mocha`); a cream muzzle, bib, paws and tail tip (`mocha-cream`); rose inner ears, nose and, when happy, blush (`mocha-rose`); big dark eyes with a single highlight and faint cream whisker marks; a tail that curls up on the right. Flat colour, no outlines, no gradients. It is the brand: the same drawing, cropped to the head, is the mark beside the wordmark (`BrandMark`, `crop="head" still`). There is no paw tile or halo any more.
+
+**Personality:** playful, not childish; warm, not beige; minimal, not lifeless. Mocha is attentive rather than cute: it watches, listens and is quietly pleased when something gets done. It never speaks in pictures, never mugs for attention, and never appears in more than one place on a screen.
+
+**Moods** (`mood`), the only four:
+- **idle:** eyes front, an occasional blink, a lazy tail swish now and then, a rare ear flick. The welcome.
+- **listen:** the head tilts 4deg and the eyes look up toward the composer while you type.
+- **think:** the head tilts the other way (-8deg), the eyes look up and aside, the tail flicks. Shown with the typing dots.
+- **happy:** closed smiling eyes, blush, tail up, a single small hop. Shown when a suggestion is accepted and when the day's tasks are done.
+
+**Nap** (`MochaNap`): Mocha as a sleeping loaf with a drifting "z". The empty state for a quiet day (Calendar) and nothing due (Tasks).
+
+**Where Mocha appears:** the welcome (124px, `greet`: one slow blink on arrival); the thinking row (40px head, think); a success receipt (36px head, happy, only when the receipt is fresh); Tasks' "All done for today" (64px, happy) and "Nothing for today" (nap); Calendar's "A quiet day" (nap); Profile's empty memories (44px head, listen, still); the rail's mark (26px head, still). Nowhere else.
+
+**Related details:** the foster cat's own avatar (`PetAvatar`) is an SVG face in its coat colours (`coatColors`: brown tabby, ginger, black, grey and so on), with a cream muzzle, tabby stripes where the coat has them, amber eyes and slit pupils, so Biscuit never looks like Mocha. In the month grid, today wears two small cat ears above its disc (`accent` when selected, `accentSoft` otherwise).
+
+**Rules:** don't redraw, recolour or add moods to Mocha; don't give it speech bubbles, props or costumes; don't use it as decoration where it has nothing to say; Mocha's pronoun in copy is "Mocha" (and the foster cat's gender is never assumed).
+
+## Motion language
+
+Motion says that something arrived, moved or was done. It is soft, short and settles without bouncing. Inspiration: Magic UI's refined microinteractions, not its spectacle.
+
+**Curves and times:**
+- **Settle** `cubic-bezier(0.22, 1, 0.36, 1)` (`motion.outQuint`): almost every entrance, mood change and view transition.
+- **Leave** `cubic-bezier(0.4, 0, 1, 1)`: exits, 150ms.
+- **Stamp** `cubic-bezier(0.34, 1.56, 0.64, 1)`: one tiny overshoot, kept for the success stamp alone.
+- Hover and press 150 to 200ms; entrances 240 to 480ms; places changing 360 to 520ms. Nothing over 650ms except the character's idle loops.
+
+**Mocha moving** (`MochaCat`): layered transforms only (tail, body, head, one ear, eyes, pupils); nothing reflows. Moods ease over the settle curve. Breathing is a 1.02 scale on the body. The idle tail swishes, then rests for about 4s; the ear flicks every 6s or so; blinks are irregular. The happy hop is 3px up and settles in 420ms, with no overshoot. Loops are slow and small enough to ignore.
+
+**Welcome entrance** (`WELCOME_BEATS` in `Chat.tsx`): Mocha fades up 14px over 620ms; the question at 140ms; the composer at 220ms; the prompts from 300ms, 60ms apart, each rising 6px. Fades only, never scale.
+
+**Welcome to conversation:** the first send runs as a view transition (`withViewTransition` in `lib/motion.web.ts`). Mocha (`view-transition-name: mocha`) and the composer (`composer`) glide from the centre to their places over 520ms; the rest cross-fades over 200ms. The thinking row's Mocha head carries the same name, so the welcome Mocha appears to shrink into it.
+
+**Messages:** only messages that arrive in this session animate (history appears at once). The person's message rises 10px over 300ms; Mocha's reply rises 6px over 440ms and comes into focus from a 4px blur (web); a suggestion card follows 160ms later, rising 10px. The thinking row fades in over 240ms. A failed send's notice rises 4px over 260ms.
+
+**Done and saved:**
+- **Accepting a suggestion:** the sage check stamps in (0.4 to 1 scale, 360ms, the stamp curve) and Mocha's happy head appears beside the receipt.
+- **Memory saved:** the bookmark drops 3px and scales 0.5 to 1.08 to 1 over 420ms, after 360ms; its text fades in.
+- **Ticking a task:** the checkbox's check zooms from 50% (200ms); one soft ring spreads from the box (`.mocha-ripple`, 2.4x, 560ms); the title greys and strikes through (200ms); the row stays 650ms so the tick is seen, then the list closes up as a view transition (each row, heading and group is named, so they glide rather than jump). Unticking, adding a task and opening Completed glide the same way.
+- **Header caption** ("3 open", "4 memories"): when it changes, the new text rises 5px and fades in over 360ms. Not on first render.
+
+**Navigation:** changing tab is an instant cut; only the rail's colour changes ease. Tabs stay mounted behind the active one (inert), so a page cross-fade showed both at once, and their named elements are kept out of every view transition (`[inert] { view-transition-name: none }`).
+
+**Dialogs:** in, the paper fades, scales from 0.97 and rises 4px over 200ms ease-out while the scrim fades; out, a view transition sinks and fades it (150ms, the leave curve).
+
+**Reduced motion:** Mocha stands still (no breathing, tail, ear, blinks or hop; moods change instantly); `MochaNap`'s "z" is hidden; entrances become a 160ms opacity fade with no movement or delay; view transitions are skipped (instant change); the ripple is hidden; the dialog keeps only its fade; the stamp and memory mark simply appear. Checked with `prefers-reduced-motion` on the web and `AccessibilityInfo` (`useReduceMotion`) everywhere.
+
+**Don't:** bounce or spring anything but the stamp; animate layout properties; move a chip or row on hover; loop anything except Mocha's idle life; animate history, skeleton-to-content swaps or first renders of a caption. Every view transition falls back to an instant change when the API is missing or the tab is hidden.
 
 Source of truth: [`frontend/src/theme.ts`](frontend/src/theme.ts) (React Native, every platform). Tailwind (NativeWind) reads it directly, so class names and `StyleSheet` code share one set of values; see [Implementation](#implementation). CSS mirror: [`frontend/design/tokens.css`](frontend/design/tokens.css), maintained by hand for plain web surfaces outside the app. If this file and `theme.ts` ever disagree, `theme.ts` wins and this file is stale. The app shell (`components/TabBar.tsx`, `ScreenHeader.tsx`, `PetAvatar.tsx`, `RescuePin.tsx`) is built on the shared component library in `components/ui/`. Screen content is still built from the hand-written components (`components/Chat.tsx`, `Form.tsx`, `Type.tsx`, `States.tsx`, `SignIn.tsx`, `MonthGrid.tsx`) and moves to the library screen by screen.
 

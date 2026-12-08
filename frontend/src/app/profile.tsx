@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SheetHeader } from '@/components/ScreenHeader';
 import { PetAvatar } from '@/components/PetAvatar';
+import { MochaCat } from '@/components/MochaCat';
 import { petSubtitle } from '@/lib/pet';
 import { DateTimeField, GrowingInput, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Button } from '@/components/ui/button';
@@ -148,7 +149,7 @@ export default function ProfileSheet() {
 
         {/* Who she is, compact: her avatar, her name, one line of details, where you are together. */}
         <View className="mx-6 mt-2 flex-row items-center gap-4">
-          <PetAvatar size={56} />
+          <PetAvatar size={64} />
           <View className="min-w-0 flex-1">
             <Text className={cn('font-voice-semibold text-pet-name', !text('name') && 'text-ink-2')} numberOfLines={1}>
               {text('name') || 'Your foster cat'}
@@ -334,7 +335,10 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
   return (
     <Section title="Memories">
       {memories.length === 0 ? (
-        <Text className="text-body-sm text-ink-2 my-4">Nothing yet. As you chat, the things that matter about your cat will collect here.</Text>
+        <View className="my-3 flex-row items-center gap-3">
+          <MochaCat size={44} crop="head" mood="listen" still />
+          <Text className="text-body-sm text-ink-2 flex-1">Nothing yet. As you chat, what matters about your cat collects here.</Text>
+        </View>
       ) : null}
       {visible.map((m, i) => {
         const open = editing === m.id;

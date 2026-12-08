@@ -42,7 +42,7 @@ function DialogOverlay({
           // A cocoa scrim, never black: the door dims rather than going dark.
           'absolute bottom-0 left-0 right-0 top-0 flex items-center justify-center bg-scrim p-4',
           Platform.select({
-            web: 'animate-in fade-in-0 fixed cursor-default [&>*]:cursor-auto',
+            web: 'animate-in fade-in-0 duration-200 ease-out fixed cursor-default [&>*]:cursor-auto',
           }),
           className
         )}
@@ -79,7 +79,8 @@ function DialogContent({
             // Paper on the dimmed door: 16px corners, a hairline edge and a soft cocoa drop.
             'bg-card border-hairline relative z-50 mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 rounded-xl border p-5 shadow-xl shadow-foreground/10 sm:max-w-[440px]',
             Platform.select({
-              web: 'animate-in fade-in-0 zoom-in-95 duration-200',
+              // Rises a few pixels as it comes into focus; reduced motion keeps only the fade.
+              web: 'animate-in fade-in-0 zoom-in-[0.97] slide-in-from-bottom-1 duration-200 ease-out motion-reduce:zoom-in-100 motion-reduce:slide-in-from-bottom-0',
             }),
             className
           )}

@@ -10,11 +10,13 @@ import { cn, focusRing } from '@/lib/utils';
 import * as Haptics from 'expo-haptics';
 import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
 import { Notice } from '@/components/Chat';
+import { MochaCat, MochaNap } from '@/components/MochaCat';
 import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, hmLabel, today } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import { usePet } from '@/lib/pet';
+import { transitionName, withViewTransition } from '@/lib/motion';
 import type { Task } from '@/lib/types';
 import { colors, space } from '@/theme';
 
@@ -28,6 +30,8 @@ export default function TasksScreen() {
   const [draft, setDraft] = useState('');
   const [showDone, setShowDone] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  // Just ticked: the row stays a moment, checked, so the tick is seen; then the list closes up.
+  const [settling, setSettling] = useState<Set<number>>(() => new Set());
 
   const load = useCallback(async () => {
     try {
@@ -46,22 +50,38 @@ export default function TasksScreen() {
   const pet = usePet();
   const { todayList, upcoming, done, doneToday } = useMemo(() => {
     const t = today();
-    const open = tasks.filter((x) => !x.completed);
+    const open = tasks.filter((x) => !x.completed || settling.has(x.id));
     return {
       // Today: overdue, due today, or undated (undated last).
       todayList: open.filter((x) => !x.due_date || x.due_date <= t),
       upcoming: open.filter((x) => x.due_date && x.due_date > t),
-      done: tasks.filter((x) => x.completed),
+      done: tasks.filter((x) => x.completed && !settling.has(x.id)),
       // Something was ticked off today (completed_at is the server's local time).
       doneToday: tasks.some((x) => x.completed && x.completed_at?.slice(0, 10) === t),
     };
-  }, [tasks]);
+  }, [tasks, settling]);
 
   const toggle = async (task: Task) => {
     Haptics.impactAsync(task.completed ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setTasks((ts) => ts.map((x) => (x.id === task.id ? { ...x, completed: !x.completed } : x)));
     setActionError(null);
+    const flip = () => setTasks((ts) => ts.map((x) => (x.id === task.id ? { ...x, completed: !x.completed } : x)));
+    if (task.completed) {
+      // Back into the open list: the rows make room for it.
+      withViewTransition(flip);
+    } else {
+      flip();
+      setSettling((s) => new Set(s).add(task.id));
+      setTimeout(() => {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        withViewTransition(() =>
+          setSettling((s) => {
+            const next = new Set(s);
+            next.delete(task.id);
+            return next;
+          })
+        );
+      }, 650);
+    }
     try {
       await (task.completed ? api.uncompleteTask(task.id) : api.completeTask(task.id));
     } catch (e) {
@@ -76,9 +96,11 @@ export default function TasksScreen() {
     setDraft('');
     setActionError(null);
     try {
-      await api.createTask({ title });
+      const created = await api.createTask({ title });
       Haptics.selectionAsync();
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      // The new row slides in and the rest make room.
+      withViewTransition(() => setTasks((ts) => [...ts, created]));
       bump(['tasks']);
     } catch (e) {
       setDraft(title);
@@ -134,9 +156,23 @@ export default function TasksScreen() {
             <>
               <TaskGroup title="Today" count={todayList.length}>
                 {todayList.length === 0 ? (
-                  <Text className="text-body-sm text-ink-2 my-4 max-w-[520px]">
-                    {doneToday ? 'All done for today.' : `Nothing for today. Tell Mocha about ${pet?.name ? `${pet.name}’s` : 'your cat’s'} routine and it will suggest what to add.`}
-                  </Text>
+                  <View className="my-3 flex-row items-center gap-4">
+                    {doneToday ? (
+                      <View className="w-[84px] items-center">
+                        <MochaCat size={64} mood="happy" />
+                      </View>
+                    ) : (
+                      <MochaNap width={84} />
+                    )}
+                    <View className="flex-1">
+                      <Text className="text-body-sm font-medium">{doneToday ? 'All done for today' : 'Nothing for today'}</Text>
+                      <Text className="text-meta text-ink-2">
+                        {doneToday
+                          ? `${pet?.name ? `${pet.name}’s` : 'Your cat’s'} all set.`
+                          : `Tell Mocha about ${pet?.name ? `${pet.name}’s` : 'your cat’s'} routine.`}
+                      </Text>
+                    </View>
+                  </View>
                 ) : (
                   todayList.map((t, i) => <TaskRow key={t.id} task={t} onToggle={toggle} first={i === 0} />)
                 )}
@@ -150,7 +186,7 @@ export default function TasksScreen() {
           )}
 
           {done.length ? (
-            <View className="mx-6 mt-8">
+            <View ref={transitionName('group-completed')} className="mx-6 mt-8">
               <Button
                 variant="ghost"
                 size="sm"
@@ -159,7 +195,7 @@ export default function TasksScreen() {
                 accessibilityState={{ expanded: showDone }}
                 onPress={() => {
                   LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                  setShowDone((v) => !v);
+                  withViewTransition(() => setShowDone((v) => !v));
                 }}
               >
                 <Text className="text-section font-semibold">Completed</Text>
@@ -182,13 +218,15 @@ export default function TasksScreen() {
 
 /** A titled group of tasks between hairlines, with its count beside the title. */
 function TaskGroup({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+  // Named so heading and rules travel with the rows when the list reflows.
+  const slug = title.toLowerCase();
   return (
     <View className="mx-6 mt-8">
-      <View className="mb-2 flex-row items-baseline gap-2">
+      <View ref={transitionName(`head-${slug}`)} className="mb-2 flex-row items-baseline gap-2">
         <Text role="heading" aria-level={2} className="text-section font-semibold">{title}</Text>
         {count ? <Text className="text-meta text-ink-2">{count}</Text> : null}
       </View>
-      <View className="border-hairline border-y">{children}</View>
+      <View ref={transitionName(`list-${slug}`)} className="border-hairline border-y">{children}</View>
     </View>
   );
 }
@@ -204,10 +242,12 @@ function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) =>
     task.due_time ? hmLabel(task.due_time) : null,
     task.recurrence !== 'none' ? `Repeats ${task.recurrence}` : null,
   ].filter(Boolean).join(' · ');
+  // A tick sends one soft ring out from the checkbox; the key restarts it on each tick.
+  const [ripple, setRipple] = useState(0);
   // The divider sits on a plain wrapper so it stays straight; the row's hover tint is rounded.
   // The checkbox is a sibling laid over the row, not inside it: two buttons can't nest.
   return (
-    <View className={cn('relative', !first && 'border-hairline border-t')}>
+    <View ref={transitionName(`task-${task.id}`)} className={cn('relative', !first && 'border-hairline border-t')}>
       <Pressable
         onPress={() => router.push({ pathname: '/task', params: { id: String(task.id) } })}
         accessibilityRole="button"
@@ -218,13 +258,23 @@ function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) =>
           focusRing
         )}
       >
-        <Text className={cn(task.completed && 'text-ink-2 line-through')}>{task.title}</Text>
+        <Text className={cn(Platform.select({ web: 'transition-colors duration-200' }), task.completed && 'text-ink-2 line-through')}>{task.title}</Text>
         {meta ? (
           <Text className={cn('text-meta', overdue ? 'text-foreground font-medium' : 'text-ink-2')}>{overdue ? `Still open · ${meta}` : meta}</Text>
         ) : null}
       </Pressable>
       <View className="absolute left-0 top-[13px]">
-        <Checkbox checked={task.completed} onCheckedChange={() => onToggle(task)} accessibilityLabel={task.title} />
+        {ripple && Platform.OS === 'web' ? (
+          <View key={ripple} pointerEvents="none" className="mocha-ripple border-primary absolute left-0 top-0 size-5 rounded-full border-[1.5px]" />
+        ) : null}
+        <Checkbox
+          checked={task.completed}
+          onCheckedChange={() => {
+            if (!task.completed) setRipple((r) => r + 1);
+            onToggle(task);
+          }}
+          accessibilityLabel={task.title}
+        />
       </View>
     </View>
   );

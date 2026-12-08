@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -8,7 +8,8 @@ import { Text } from '@/components/ui/text';
 import { usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
-import { layout } from '@/theme';
+import { layout, motion } from '@/theme';
+import { useReduceMotion } from './MochaCat';
 import { PetAvatar } from './PetAvatar';
 
 type ScreenHeaderProps = {
@@ -56,11 +57,36 @@ export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'pa
           <Text role="heading" aria-level={1} className="text-heading font-semibold" numberOfLines={1}>
             {title}
           </Text>
-          {subtitle ? <Text className="text-meta text-ink-2">{subtitle}</Text> : null}
+          {subtitle ? <Caption text={subtitle} /> : null}
         </View>
         {end}
       </View>
     </View>
+  );
+}
+
+/**
+ * The page's quiet caption. When it changes ("4 memories" to "5", "3 open" to "2") the new value
+ * rises into place, so the count reads as having moved. Reduced motion: a plain fade.
+ */
+function Caption({ text }: { text: string }) {
+  const [v] = useState(() => new Animated.Value(1));
+  const reduce = useReduceMotion();
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    v.setValue(0);
+    const a = Animated.timing(v, { toValue: 1, duration: reduce ? 160 : 360, easing: Easing.bezier(...motion.outQuint), useNativeDriver: Platform.OS !== 'web' });
+    a.start();
+    return () => a.stop();
+  }, [text, v, reduce]);
+  return (
+    <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : 5, 0] }) }] }}>
+      <Text className="text-meta text-ink-2">{text}</Text>
+    </Animated.View>
   );
 }
 
