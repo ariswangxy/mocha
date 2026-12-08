@@ -4,26 +4,43 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 // Per-weight imports keep unused font files out of the bundle.
-import { InterTight_500Medium } from '@expo-google-fonts/inter-tight/500Medium';
-import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight/600SemiBold';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { HankenGrotesk_400Regular } from '@expo-google-fonts/hanken-grotesk/400Regular';
+import { HankenGrotesk_500Medium } from '@expo-google-fonts/hanken-grotesk/500Medium';
+import { HankenGrotesk_600SemiBold } from '@expo-google-fonts/hanken-grotesk/600SemiBold';
+import { Literata_400Regular } from '@expo-google-fonts/literata/400Regular';
+import { Literata_600SemiBold } from '@expo-google-fonts/literata/600SemiBold';
 import { colors } from '@/theme';
 import { useWide } from '@/lib/useWide';
 import { SignIn } from '@/components/SignIn';
+import { RouteError } from '@/components/States';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
 import { loadServerUrl } from '@/lib/api';
 import { syncNotifications } from '@/lib/notifications';
 
+// Web only: the browser's own surfaces (text selection, the caret, scrollbars) in the app's colours.
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const css = document.createElement('style');
+  css.textContent = [
+    `::selection { background: ${colors.accentSoft}; color: ${colors.ink}; }`,
+    `* { caret-color: ${colors.ink}; scrollbar-width: thin; scrollbar-color: rgba(46, 33, 26, 0.2) transparent; }`,
+    `::-webkit-scrollbar { width: 10px; height: 10px; }`,
+    `::-webkit-scrollbar-track { background: transparent; }`,
+    `::-webkit-scrollbar-thumb { background: rgba(46, 33, 26, 0.2); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }`,
+  ].join('\n');
+  document.head.appendChild(css);
+}
+
+/** Anything that fails to render below here gets a calm retry screen, not a blank page. */
+export const ErrorBoundary = RouteError;
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    InterTight_500Medium,
-    InterTight_600SemiBold,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    Literata_400Regular,
+    Literata_600SemiBold,
   });
   const [serverReady, setServerReady] = useState(false);
   useEffect(() => {

@@ -1,143 +1,105 @@
 /**
- * Mocha's design tokens. The visual language follows lovable.dev's design system, measured from
- * the live site (see DESIGN.md for the extraction and the source value of each token): warm
- * off-white surfaces, near-black ink and pill buttons, hairline rings instead of borders, soft
- * layered shadows, and one signature glow (blue → pink → rose → orange) used sparingly.
+ * Mocha's design tokens: "the fridge door" of a foster home. A cream door with white paper
+ * notes and cocoa ink; a cocoa enamel rail on desktop; one caramel magnet that belongs to
+ * Mocha's suggestions and nothing else. Hierarchy comes from type and hairlines, not boxes:
+ * only notes and the composer are raised paper. See DESIGN.md for the full system.
  *
- * Lovable's typeface (Camera Plain) is commercial, so Inter Tight (display) and Inter (UI) stand
- * in: open grotesques with the same proportions. Brand, content and behaviour are Mocha's own.
+ * Every text colour here clears 4.5:1 on both the cream ground and white paper.
  */
 
 export const colors = {
-  bg: '#FBFAF8', // page: --surface-raised oklch(0.9853 0.0029 84.56)
-  surface: '#FFFFFF', // raised: cards, composer, inputs (--bg-secondary)
-  well: '#F7F6F1', // recessed: feature cards, sidebar (--surface-well)
-  ink: '#1B1B1B', // headings and text (oklch 0.2221)
-  ink2: '#636363', // secondary text (--fg-tertiary)
-  muted: '#9B9B9B', // placeholders, icons at rest (--fg-quaternary)
-  faint: '#C9C9C9', // out-of-range text, disabled (--border-base)
-  hairline: 'rgba(27, 27, 27, 0.08)', // dividers and rings (1px, ink at 8%)
-  accent: '#171717', // primary action: near-black pill (--bg-inverse over the page)
-  onAccent: '#FAFAFA', // text on the primary action (--fg-inverse)
-  accentText: '#1B1B1B', // links and selected text: ink, carried by weight not colour
-  accentSoft: '#EEEDEA', // selected / pressed fill (ink at 6% on the page)
-  hover: 'rgba(0, 0, 0, 0.04)', // --glow-neutral-hover
-  pressed: 'rgba(0, 0, 0, 0.08)', // --glow-neutral-pressed
-  focus: '#1F55F1', // focus ring (--border-focus) and the one blue accent
-  danger: '#E12429', // --bg-destructive
-  backdrop: '#F7F6F1', // web surround of the phone-width column; the sidebar
+  bg: '#FAF6F0', // the cream door: every screen's ground
+  surface: '#FFFDF9', // paper: notes, the composer, inputs, sheets' raised parts
+  well: '#F3ECE2', // a step below the ground: hover fills, the web surround
+  ink: '#2E211A', // cocoa ink: text, icons, the primary action (14.5:1 on bg)
+  ink2: '#6B5749', // secondary text (6.3:1)
+  muted: '#7A6658', // placeholders, resting icons (5.0:1)
+  faint: '#9C8A7C', // de-emphasised but still tappable: days outside the month (3.1:1)
+  hairline: 'rgba(46, 33, 26, 0.12)', // dividers and rings
+  accent: '#2E211A', // primary buttons: a cocoa pill
+  onAccent: '#FAF6F0',
+  accentText: '#2E211A',
+  accentSoft: '#EFE3D4', // the person's own messages, selected fills
+  hover: 'rgba(46, 33, 26, 0.05)',
+  pressed: 'rgba(46, 33, 26, 0.09)',
+  focus: '#2E211A', // focus rings are cocoa, 2px, never the magnet colour
+  danger: '#B3412E', // brick: destructive actions and failures only
+  success: '#5E7D58', // sage: the check on something that landed
+  magnet: '#C47A3D', // caramel: Mocha's suggestions, and only those
+  magnetInk: '#95561F', // caramel text on cream or paper (5.4:1)
+  rail: '#2E211A', // desktop sidebar: cocoa enamel
+  railRaised: '#3B2B22', // a pinned note on the rail
+  onRail: '#F6EDE2', // text on the rail (13.4:1)
+  onRail2: '#CDBBA8', // secondary text on the rail (8.4:1)
+  backdrop: '#F3ECE2', // web surround of the phone-width column
 } as const;
-
-/** The signature glow, from the hero artwork's gradient stops. */
-export const glow = {
-  blue: '#417FFF',
-  pink: '#FF85E5',
-  rose: '#FE1766',
-  orange: '#FF6E1D',
-  /** Focus underglow of the prompt box: linear-gradient(90deg, …) on the live site. */
-  line: 'linear-gradient(90deg, #5E89F2 0%, #FF66F4 50%, #FE7B02 100%)',
-} as const;
-
-/**
- * The glow as one layered background: a white bloom at the top, a blue band, a pink core, and
- * rose/orange at the base. Built from radial and linear gradients so it renders natively too.
- */
-export const glowBackground = [
-  // white bloom above the middle (the hero's bright "V")
-  'radial-gradient(ellipse 46% 34% at 50% 30%, rgba(251, 250, 248, 0.95) 0%, rgba(251, 250, 248, 0.55) 50%, rgba(251, 250, 248, 0) 100%)',
-  // pink core
-  'radial-gradient(ellipse 60% 26% at 50% 64%, rgba(255, 133, 229, 0.9) 0%, rgba(255, 133, 229, 0) 100%)',
-  // rose at the lower corners, orange along the base
-  'radial-gradient(ellipse 50% 30% at 0% 88%, rgba(254, 23, 102, 0.75) 0%, rgba(254, 23, 102, 0) 100%)',
-  'radial-gradient(ellipse 50% 30% at 100% 88%, rgba(254, 23, 102, 0.75) 0%, rgba(254, 23, 102, 0) 100%)',
-  'radial-gradient(ellipse 80% 22% at 50% 104%, rgba(255, 110, 29, 0.9) 0%, rgba(255, 110, 29, 0) 100%)',
-  // top fade into the page
-  'linear-gradient(180deg, rgba(251, 250, 248, 1) 0%, rgba(251, 250, 248, 0.5) 16%, rgba(251, 250, 248, 0) 32%)',
-  // base bands: blue → violet → pink → rose
-  'linear-gradient(180deg, #DCE6FF 6%, #6E9BFF 30%, #417FFF 40%, #9A8CF4 52%, #F08BE4 64%, #F2689F 84%, #F0603F 100%)',
-].join(', ');
 
 export const fonts = {
-  display: 'InterTight_600SemiBold', // headings (Lovable: 600, tight tracking)
-  displayMedium: 'InterTight_500Medium', // quieter headings (Lovable's form titles: 480)
-  displayItalic: 'Inter_400Regular', // quiet empty states (no italics in the reference)
-  voice: 'Inter_400Regular', // Mocha's replies
-  sans: 'Inter_400Regular',
-  sansMedium: 'Inter_500Medium', // labels, buttons (Lovable: 480)
-  sansBold: 'Inter_600SemiBold',
+  // Interface: Hanken Grotesk, a warm, open grotesque that stays legible small.
+  sans: 'HankenGrotesk_400Regular',
+  sansMedium: 'HankenGrotesk_500Medium',
+  sansBold: 'HankenGrotesk_600SemiBold',
+  display: 'HankenGrotesk_600SemiBold', // screen titles
+  // Mocha's voice: Literata, a reading serif, for replies, the cat's name and notes' titles.
+  voice: 'Literata_400Regular',
+  voiceBold: 'Literata_600SemiBold',
 } as const;
 
-/** Type scale (Lovable's --text-*-lmk tokens). Letter spacing in px, from the em values. */
+/** Type scale. Letter spacing in px. */
 export const type = {
-  display: { fontSize: 52, lineHeight: 52, letterSpacing: -2.08 }, // -0.04em
-  headingXl: { fontSize: 44, lineHeight: 53, letterSpacing: -1.76 },
-  headingLg: { fontSize: 36, lineHeight: 42, letterSpacing: -1.08 },
-  displaySm: { fontSize: 32, lineHeight: 34, letterSpacing: -1.28 },
-  headingMd: { fontSize: 30, lineHeight: 35, letterSpacing: -0.9 },
-  headingSm: { fontSize: 24, lineHeight: 27, letterSpacing: -0.72 },
-  title: { fontSize: 18, lineHeight: 22 },
+  hero: { fontSize: 34, lineHeight: 40, letterSpacing: -0.6 }, // the welcome line, in Mocha's voice
+  display: { fontSize: 30, lineHeight: 36, letterSpacing: -0.75 }, // screen titles
+  headingSm: { fontSize: 22, lineHeight: 28, letterSpacing: -0.3 }, // the cat's name, editor titles
+  title: { fontSize: 19, lineHeight: 25, letterSpacing: -0.1 }, // a note's title
+  voice: { fontSize: 17, lineHeight: 27 }, // Mocha's replies
   body: { fontSize: 16, lineHeight: 24 },
-  ui: { fontSize: 16, lineHeight: 20 },
-  uiSm: { fontSize: 14, lineHeight: 21 },
+  ui: { fontSize: 15, lineHeight: 20 },
+  uiSm: { fontSize: 14, lineHeight: 20 },
   caption: { fontSize: 13, lineHeight: 18 },
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
-/** Lovable's --radius-*-lmk tokens. */
-export const radius = { sm: 14, md: 18, row: 16, lg: 26, composer: 28, pill: 999 } as const;
+/** Paper notes are almost square-cornered; controls are soft; buttons and chips are pills. */
+export const radius = { note: 8, sm: 12, md: 16, composer: 22, pill: 999 } as const;
 
-/** Layered shadows, as on the live site (box-shadow; rendered natively on the new architecture). */
 export const shadow = {
-  /** --shadow-surface-xxs: the half-pixel ring plus a 1px lift on cards. */
-  surface: '0px 0px 0px 0.5px rgba(119, 119, 113, 0.28), 0px 1px 1px 0px rgba(0, 0, 0, 0.04)',
-  /** Small floating surfaces (menus, the sign-in card). */
-  floating: '0px 0px 0px 0.5px rgba(119, 119, 113, 0.28), 0px 4px 6px -2px rgba(0, 0, 0, 0.02), 0px 2px 3px -1px rgba(0, 0, 0, 0.03), 0px 12px 24px -8px rgba(0, 0, 0, 0.06)',
-  /** The prompt box: ring-1 ring-black/8 + shadow-2xl. */
-  composer: '0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 25px 50px -12px rgba(0, 0, 0, 0.25)',
-  /** The quieter in-app composer: the ring with a softer lift. */
-  composerQuiet: '0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 8px 24px -12px rgba(0, 0, 0, 0.18)',
-  /** --shadow-button-inverse: inner highlights plus a two-step drop. */
-  buttonInverse: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.24), inset 0px -1px 0px 0px rgba(255, 255, 255, 0.16), 0px 2px 2px -1px rgba(0, 0, 0, 0.12), 0px 4px 4px -2px rgba(0, 0, 0, 0.12)',
-  /** Outlined (neutral) pill buttons and chips. */
-  buttonNeutral: 'inset 0px 0px 0px 1px rgba(0, 0, 0, 0.12), 0px 1px 1px 0px rgba(0, 0, 0, 0.04)',
-  /** --shadow-input-base with a 1px ring; the ring turns blue on focus. */
-  input: 'inset 0px 2px 2px -1px rgba(0, 0, 0, 0.04), inset 0px 4px 4px -2px rgba(0, 0, 0, 0.02), inset 0px 0px 0px 1px rgba(0, 0, 0, 0.12)',
-  inputFocus: 'inset 0px 2px 2px -1px rgba(0, 0, 0, 0.04), inset 0px 4px 4px -2px rgba(0, 0, 0, 0.02), inset 0px 0px 0px 1px #1F55F1',
-  inputError: 'inset 0px 2px 2px -1px rgba(0, 0, 0, 0.04), inset 0px 4px 4px -2px rgba(0, 0, 0, 0.02), inset 0px 0px 0px 1px #E12429',
+  /** A paper note held to the door: a hairline edge and a soft drop below. */
+  note: '0px 1px 0px 0px rgba(46, 33, 26, 0.06), 0px 14px 28px -14px rgba(46, 33, 26, 0.35)',
+  /** The composer strip. */
+  composer: '0px 0px 0px 1px rgba(46, 33, 26, 0.12), 0px 18px 36px -20px rgba(46, 33, 26, 0.3)',
+  composerFocus: '0px 0px 0px 1.5px #2E211A, 0px 18px 36px -20px rgba(46, 33, 26, 0.3)',
+  /** The magnet: a domed disc with its own small drop. */
+  magnet: 'inset 0px -3px 0px 0px rgba(0, 0, 0, 0.18), 0px 3px 6px 0px rgba(46, 33, 26, 0.3)',
+  /** Primary pill: a faint top light and a short drop. */
+  button: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.12), 0px 2px 4px -1px rgba(46, 33, 26, 0.3)',
+  /** Secondary pill and chips: a cocoa ring. */
+  buttonQuiet: 'inset 0px 0px 0px 1px rgba(46, 33, 26, 0.2)',
+  /** The selected sidebar item, a cream pill on the rail. */
+  railItem: '0px 1px 2px 0px rgba(0, 0, 0, 0.25)',
+  input: 'inset 0px 0px 0px 1px rgba(46, 33, 26, 0.2)',
+  inputFocus: 'inset 0px 0px 0px 1.5px #2E211A',
+  inputError: 'inset 0px 0px 0px 1.5px #B3412E',
 } as const;
 
-export const gradient = {
-  /** --gradient-button-inverse over the near-black fill. */
-  buttonInverse: 'linear-gradient(180deg, #2A2A2A 0%, #050505 100%)',
-  /** --gradient-button-neutral. */
-  buttonNeutral: 'linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.04) 100%)',
-  /** --gradient-input-fill. */
-  input: 'linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0) 100%)',
-} as const;
-
-/** Motion (Lovable's easing tokens), for Animated.timing via Easing.bezier. */
 export const motion = {
-  fast: 150, // colour and opacity
-  base: 300, // fades
-  slow: 500, // entrances
-  decelerate: [0.2, 0, 0, 1] as const, // --ease-decelerate-lmk
-  outQuint: [0.22, 1, 0.36, 1] as const, // --ease-out-quint-lmk
+  fast: 150,
+  base: 300,
+  slow: 500,
+  decelerate: [0.2, 0, 0, 1] as const,
+  outQuint: [0.22, 1, 0.36, 1] as const,
 } as const;
 
-/** Web windows at least this wide get the desktop layout: a sidebar, and screens at a reading width. */
-export const layout = { wideMin: 860, sidebar: 248, chat: 760, tasks: 720, calendar: 1040 } as const;
+/** Web windows at least this wide get the desktop layout: the cocoa rail and centred screens. */
+export const layout = { wideMin: 860, sidebar: 264, content: 760, calendar: 1040 } as const;
 
-/**
- * Category colours for calendar events: Lovable's semantic palette (accent, highlight,
- * positive, attention, special), shown only as small dots and bars.
- */
+/** Category magnets: muted, distinct from each other and from Mocha's caramel. Dots only. */
 export const categoryColor: Record<string, string> = {
-  vet: '#1F55F1',
-  medication: '#DC207A',
-  care: '#338500',
-  foster: '#EF9E11',
-  other: '#8E48FF',
+  vet: '#3F6E8C', // slate
+  medication: '#A14F6D', // plum
+  care: '#5E7D58', // sage
+  foster: '#6B5BA0', // violet
+  other: '#8A7A6E', // taupe
 };
 
 export const categoryLabel: Record<string, string> = {
@@ -147,3 +109,19 @@ export const categoryLabel: Record<string, string> = {
   foster: 'Foster org',
   other: 'Other',
 };
+
+/**
+ * The cat's coat as three colours, from the free-text coat field ("Brown tabby", "Black and
+ * white"), for the avatar. Falls back to cocoa, caramel and cream.
+ */
+export function coatColors(coat: string | null | undefined): [string, string, string] {
+  const c = (coat ?? '').toLowerCase();
+  if (/tortie|tortoise/.test(c)) return ['#2A1E19', '#B5642E', '#4A3226'];
+  if (/calico/.test(c)) return ['#FBF6EE', '#C9783A', '#2A1E19'];
+  if (/orange|ginger|red|marmalade/.test(c)) return ['#C9783A', '#E3A469', '#A85A26'];
+  if (/grey|gray|blue|silver/.test(c)) return ['#6F7378', '#A5A8AC', '#53575C'];
+  if (/black and white|tuxedo/.test(c)) return ['#1F1B19', '#F7F3EC', '#1F1B19'];
+  if (/white|cream/.test(c)) return ['#F7F1E6', '#E6D8C2', '#F7F1E6'];
+  if (/black/.test(c)) return ['#1F1B19', '#3A322E', '#1F1B19'];
+  return ['#5B3A24', '#C9935E', '#8A5A35'];
+}

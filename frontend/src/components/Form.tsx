@@ -1,31 +1,55 @@
-import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, fonts, gradient, radius, shadow, space, type } from '@/theme';
+import { colors, fonts, radius, shadow, space, type } from '@/theme';
 import { Body, Label } from './Type';
 
 /** One labelled row in a grouped card. */
-export function Row({ label, children, last }: { label: string; children: ReactNode; last?: boolean }) {
+/** A labelled form row. `stacked` puts the label above a full-width value, for text that must be read whole. */
+export function Row({ label, children, last, stacked }: { label: string; children: ReactNode; last?: boolean; stacked?: boolean }) {
   return (
-    <View style={[styles.row, !last && styles.rowBorder]}>
-      <Body style={styles.rowLabel}>{label}</Body>
-      <View style={styles.rowValue}>{children}</View>
+    <View style={[styles.row, stacked && styles.rowStacked, !last && styles.rowBorder]}>
+      <Body style={[styles.rowLabel, stacked && styles.rowLabelStacked]}>{label}</Body>
+      <View style={stacked ? styles.rowValueStacked : styles.rowValue}>{children}</View>
     </View>
   );
 }
 
-/** A titled group of rows on a white card with a half-pixel ring (Lovable's list card). */
+/** A titled group of rows, set straight on the page between hairlines: no box. */
 export function Section({ title, children, plain }: { title?: string; children: ReactNode; plain?: boolean }) {
   return (
     <View style={styles.section}>
       {title ? <Label style={styles.sectionTitle}>{title}</Label> : null}
-      <View style={plain ? null : styles.card}>{children}</View>
+      <View style={plain ? null : styles.group}>{children}</View>
     </View>
   );
 }
 
+/** The keyboard focus ring for web Pressables: cocoa, 2px, offset so it never touches the fill. */
+export function focusRing(focused?: boolean) {
+  return Platform.OS === 'web' && focused
+    ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: colors.focus, outlineOffset: 2 } as object)
+    : Platform.OS === 'web'
+      ? ({ outlineStyle: 'none' } as object)
+      : null;
+}
+
 export function Input(props: TextInputProps) {
   return <TextInput placeholderTextColor={colors.muted} {...props} style={[styles.input, props.style]} />;
+}
+
+/** A multiline input that is exactly as tall as its text (the web's textarea otherwise reserves two lines). */
+export function GrowingInput({ minHeight = 24, style, ...props }: TextInputProps & { minHeight?: number }) {
+  const [height, setHeight] = useState<number | null>(null);
+  return (
+    <Input
+      {...props}
+      multiline
+      {...(Platform.OS === 'web' ? { rows: 1 } : null)}
+      onContentSizeChange={(e) => setHeight(e.nativeEvent.contentSize.height)}
+      style={[style, { height: Math.max(minHeight, height ?? minHeight) }]}
+    />
+  );
 }
 
 export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
@@ -36,15 +60,15 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
         Haptics.selectionAsync();
         onChange(v);
       }}
-      trackColor={{ true: colors.focus, false: 'rgba(0, 0, 0, 0.12)' }}
+      trackColor={{ true: colors.accent, false: 'rgba(46, 33, 26, 0.16)' }}
       thumbColor={colors.surface}
-      ios_backgroundColor="rgba(0, 0, 0, 0.12)"
+      ios_backgroundColor="rgba(46, 33, 26, 0.16)"
       {...({ activeThumbColor: colors.surface } as object)}
     />
   );
 }
 
-/** Pill chips for picking one option: outlined at rest, inverse (near-black) when chosen. */
+/** Pill chips for picking one option: a cocoa ring at rest; chosen is a warm tint with a firmer ring. */
 export function Chips<T extends string | number | null>({
   options,
   value,
@@ -65,7 +89,11 @@ export function Chips<T extends string | number | null>({
               Haptics.selectionAsync();
               onChange(o.value);
             }}
-            style={({ hovered, pressed }) => [styles.chip, on ? styles.chipOn : (hovered || pressed) && { backgroundColor: pressed ? colors.pressed : colors.hover }]}
+            style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [
+              styles.chip,
+              on ? styles.chipOn : (hovered || pressed) && { backgroundColor: pressed ? colors.pressed : colors.hover },
+              focusRing(focused),
+            ]}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
           >
@@ -81,15 +109,24 @@ export { DateTimeField } from './DateTimeField';
 
 export function TextButton({ label, onPress, color = colors.ink, disabled }: { label: string; onPress: () => void; color?: string; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={10} style={({ pressed, hovered }) => ({ opacity: disabled ? 0.35 : pressed ? 0.5 : hovered ? 0.7 : 1 })}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={10}
+      accessibilityRole="button"
+      style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
+        { opacity: disabled ? 0.35 : pressed ? 0.5 : hovered ? 0.7 : 1, borderRadius: 6 },
+        focusRing(focused),
+      ]}
+    >
       <Text style={[styles.textButton, { color }]}>{label}</Text>
     </Pressable>
   );
 }
 
 /**
- * Lovable's pill button. `primary` is the near-black inverse button with inner highlights;
- * `secondary` is white with a neutral ring. `md` is 42px tall, `sm` 32px; `block` fills the row.
+ * Pill button. `primary` is the cocoa pill; `secondary` is paper with a cocoa ring.
+ * `md` is 42px tall, `sm` 34px, `lg` 46px; `block` fills the row.
  */
 export function PillButton({ label, onPress, disabled, variant = 'primary', size = 'md', block }: {
   label: string;
@@ -105,13 +142,14 @@ export function PillButton({ label, onPress, disabled, variant = 'primary', size
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={({ pressed, hovered }) => [
+      style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
         styles.pill,
         styles[size],
         primary ? styles.pillPrimary : styles.pillSecondary,
         block && styles.block,
         { opacity: disabled ? 0.4 : hovered && !pressed ? 0.92 : 1, transform: [{ scale: pressed && !disabled ? 0.98 : 1 }] },
-        !primary && (hovered || pressed) && !disabled && { backgroundColor: pressed ? '#F2F2F2' : '#F8F8F8' },
+        !primary && (hovered || pressed) && !disabled && { backgroundColor: pressed ? colors.accentSoft : colors.well },
+        focusRing(focused),
       ]}
     >
       <Text style={[styles.pillText, size === 'sm' && styles.pillTextSm, { color: primary ? colors.onAccent : colors.ink }]}>{label}</Text>
@@ -120,39 +158,41 @@ export function PillButton({ label, onPress, disabled, variant = 'primary', size
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: space.lg, marginHorizontal: space.md },
-  sectionTitle: { marginBottom: space.sm, marginHorizontal: 4 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.md, boxShadow: shadow.surface, overflow: 'hidden' },
+  section: { marginTop: space.xl, marginHorizontal: space.lg },
+  sectionTitle: { marginBottom: space.sm },
+  group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 52,
     paddingVertical: 8,
-    paddingHorizontal: space.md,
   },
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  rowLabel: { color: colors.ink2, width: 96 },
+  rowLabel: { color: colors.ink2, width: 104 },
   rowValue: { flex: 1, alignItems: 'flex-end' },
+  rowStacked: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 12, gap: 2 },
+  rowLabelStacked: { width: 'auto' },
+  rowValueStacked: { alignItems: 'stretch' },
   input: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 6, textAlign: 'right', minWidth: 120 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' },
   chip: {
-    height: 32,
+    height: 34,
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     borderRadius: radius.pill,
-    boxShadow: shadow.buttonNeutral,
+    boxShadow: shadow.buttonQuiet,
   },
-  chipOn: { backgroundColor: colors.accent, boxShadow: shadow.buttonInverse, backgroundImage: gradient.buttonInverse },
+  chipOn: { backgroundColor: colors.accentSoft, boxShadow: shadow.inputFocus },
   chipText: { fontFamily: fonts.sans, ...type.uiSm, color: colors.ink },
-  chipTextOn: { color: colors.onAccent },
-  textButton: { fontFamily: fonts.sansMedium, ...type.ui },
+  chipTextOn: { fontFamily: fonts.sansBold },
+  textButton: { fontFamily: fonts.sansBold, ...type.ui },
   pill: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
-  sm: { height: 32, paddingHorizontal: 14 },
+  sm: { height: 34, paddingHorizontal: 16 },
   md: { height: 42, paddingHorizontal: 20 },
-  lg: { height: 44, paddingHorizontal: 20 },
+  lg: { height: 46, paddingHorizontal: 22 },
   block: { alignSelf: 'stretch' },
-  pillPrimary: { backgroundColor: colors.accent, backgroundImage: gradient.buttonInverse, boxShadow: shadow.buttonInverse },
-  pillSecondary: { backgroundColor: colors.surface, backgroundImage: gradient.buttonNeutral, boxShadow: shadow.buttonNeutral },
-  pillText: { fontFamily: fonts.sansMedium, ...type.ui },
+  pillPrimary: { backgroundColor: colors.accent, boxShadow: shadow.button },
+  pillSecondary: { backgroundColor: colors.surface, boxShadow: shadow.buttonQuiet },
+  pillText: { fontFamily: fonts.sansBold, ...type.ui },
   pillTextSm: { ...type.uiSm },
 });

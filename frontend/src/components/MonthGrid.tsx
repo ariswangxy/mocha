@@ -2,8 +2,9 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { addDays, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from 'date-fns';
 import * as Haptics from 'expo-haptics';
-import { colors, fonts, gradient, shadow } from '@/theme';
+import { colors, fonts, shadow } from '@/theme';
 import { today, ymd } from '@/lib/dates';
+import { focusRing } from './Form';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -16,11 +17,13 @@ export const MonthGrid = memo(function MonthGrid({
   month,
   selected,
   marked,
+  busy,
   onSelect,
 }: {
   month: Date;
   selected: string;
-  marked: Set<string>;
+  marked: Map<string, string>;
+  busy: Set<string>;
   onSelect: (day: string) => void;
 }) {
   const { start, end } = monthRange(month);
@@ -47,12 +50,12 @@ export const MonthGrid = memo(function MonthGrid({
             return (
               <Pressable
                 key={key}
-                style={styles.cell}
+                style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.cell, hovered && !isSel && styles.cellHover, focusRing(focused)]}
                 onPress={() => {
                   Haptics.selectionAsync();
                   onSelect(key);
                 }}
-                accessibilityLabel={format(d, 'EEEE, MMMM d') + (marked.has(key) ? ', has events' : '')}
+                accessibilityLabel={format(d, 'EEEE, MMMM d') + (busy.has(key) ? ', has events' : '')}
                 accessibilityState={{ selected: isSel }}
               >
                 <View style={[styles.circle, isToday && !isSel && styles.circleToday, isSel && styles.circleSel]}>
@@ -67,7 +70,7 @@ export const MonthGrid = memo(function MonthGrid({
                     {format(d, 'd')}
                   </Text>
                 </View>
-                <View style={[styles.dot, { opacity: marked.has(key) && !isSel ? (inMonth ? 1 : 0.4) : 0 }]} />
+                <View style={[styles.dot, { backgroundColor: marked.get(key) ?? 'transparent', opacity: inMonth ? 1 : 0.5 }]} />
               </Pressable>
             );
           })}
@@ -80,15 +83,16 @@ export const MonthGrid = memo(function MonthGrid({
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 14 },
   week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.sansMedium, fontSize: 12, color: colors.muted, paddingBottom: 8 },
-  cell: { flex: 1, alignItems: 'center', paddingVertical: 2 },
-  circle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  // Chosen day: the inverse (near-black) pill; today: a hairline ring.
-  circleSel: { backgroundColor: colors.accent, backgroundImage: gradient.buttonInverse, boxShadow: shadow.buttonInverse },
-  circleToday: { boxShadow: shadow.buttonNeutral },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.sansBold, fontSize: 12, color: colors.ink2, paddingBottom: 8 },
+  cell: { flex: 1, alignItems: 'center', paddingVertical: 3, borderRadius: 12 },
+  cellHover: { backgroundColor: colors.hover },
+  circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  // Chosen day: a cocoa disc; today: a cocoa ring.
+  circleSel: { backgroundColor: colors.accent },
+  circleToday: { boxShadow: shadow.inputFocus },
   day: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
   dayOut: { color: colors.faint },
   dayToday: { fontFamily: fonts.sansMedium },
   daySel: { color: colors.onAccent, fontFamily: fonts.sansMedium },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.ink2, marginTop: 2 },
+  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 3 },
 });

@@ -1,0 +1,697 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T06:02:51+00:00",
+  "title": "Design System: Mocha",
+  "extensions": {
+    "colorMeta": {
+      "cream-door": {
+        "role": "neutral",
+        "displayName": "Cream Door",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#262522",
+          "#44423E",
+          "#64615C",
+          "#85827C",
+          "#A7A5A0",
+          "#CBC9C6",
+          "#EFEEEC"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#262523",
+          "#43423F",
+          "#63615E",
+          "#84827F",
+          "#A6A5A2",
+          "#CAC9C7",
+          "#EFEEED"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "tonalRamp": [
+          "#0C0B09",
+          "#272521",
+          "#46413B",
+          "#666058",
+          "#888178",
+          "#A9A49D",
+          "#CCC8C3",
+          "#F0EEEB"
+        ]
+      },
+      "cocoa-ink": {
+        "role": "primary",
+        "displayName": "Cocoa Ink",
+        "tonalRamp": [
+          "#0E0A09",
+          "#2A2320",
+          "#4A3F3A",
+          "#6D5E56",
+          "#8F7F76",
+          "#AFA29B",
+          "#D0C7C2",
+          "#F3EDEA"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "tonalRamp": [
+          "#0F0A07",
+          "#2C231D",
+          "#4D3F35",
+          "#715D4F",
+          "#937E6F",
+          "#B2A196",
+          "#D3C6BE",
+          "#F4EDE8"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "#0F0A07",
+          "#2C231D",
+          "#4D3F35",
+          "#705D4F",
+          "#927E6F",
+          "#B2A196",
+          "#D3C7BE",
+          "#F4EDE8"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint (out-of-month days only)",
+        "tonalRamp": [
+          "#0E0A08",
+          "#2B231D",
+          "#4B3F36",
+          "#6E5E51",
+          "#907F71",
+          "#B0A297",
+          "#D1C7BF",
+          "#F3EDE9"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(46, 33, 26, 0.12)"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Cocoa Pill",
+        "tonalRamp": [
+          "#0E0A09",
+          "#2A2320",
+          "#4A3F3A",
+          "#6D5E56",
+          "#8F7F76",
+          "#AFA29B",
+          "#D0C7C2",
+          "#F3EDEA"
+        ]
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "Cream on Cocoa",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#262522",
+          "#44423E",
+          "#64615C",
+          "#85827C",
+          "#A7A5A0",
+          "#CBC9C6",
+          "#EFEEEC"
+        ]
+      },
+      "accent-soft": {
+        "role": "neutral",
+        "displayName": "Accent Soft",
+        "tonalRamp": [
+          "#0D0B08",
+          "#29241E",
+          "#484138",
+          "#6A5F53",
+          "#8B8073",
+          "#ACA499",
+          "#CEC8C0",
+          "#F1EEE9"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Tint",
+        "canonical": "rgba(46, 33, 26, 0.05)"
+      },
+      "pressed": {
+        "role": "neutral",
+        "displayName": "Pressed Tint",
+        "canonical": "rgba(46, 33, 26, 0.09)"
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus Cocoa",
+        "tonalRamp": [
+          "#0E0A09",
+          "#2A2320",
+          "#4A3F3A",
+          "#6D5E56",
+          "#8F7F76",
+          "#AFA29B",
+          "#D0C7C2",
+          "#F3EDEA"
+        ]
+      },
+      "brick": {
+        "role": "tertiary",
+        "displayName": "Brick (destructive and failure only)",
+        "tonalRamp": [
+          "#1A0302",
+          "#441109",
+          "#732316",
+          "#A53624",
+          "#CC5A46",
+          "#E48977",
+          "#F9B6A9",
+          "#FFE4DC"
+        ]
+      },
+      "sage": {
+        "role": "tertiary",
+        "displayName": "Sage",
+        "tonalRamp": [
+          "#070D06",
+          "#1C2919",
+          "#33492F",
+          "#4D6B47",
+          "#6D8C67",
+          "#95AD90",
+          "#BDCFBA",
+          "#E8F2E6"
+        ]
+      },
+      "magnet": {
+        "role": "secondary",
+        "displayName": "Caramel Magnet (suggestions only)",
+        "tonalRamp": [
+          "#160700",
+          "#3B1C00",
+          "#653300",
+          "#914D01",
+          "#B66E32",
+          "#D0976B",
+          "#EAC0A1",
+          "#FFE9D8"
+        ]
+      },
+      "magnet-ink": {
+        "role": "secondary",
+        "displayName": "Caramel Ink (suggestions only, reserved)",
+        "tonalRamp": [
+          "#150701",
+          "#391D05",
+          "#61350E",
+          "#8D5018",
+          "#B1713E",
+          "#CC9872",
+          "#E6C1A6",
+          "#FFEADA"
+        ]
+      },
+      "rail": {
+        "role": "primary",
+        "displayName": "Cocoa Enamel Rail",
+        "tonalRamp": [
+          "#0E0A09",
+          "#2A2320",
+          "#4A3F3A",
+          "#6D5E56",
+          "#8F7F76",
+          "#AFA29B",
+          "#D0C7C2",
+          "#F3EDEA"
+        ]
+      },
+      "rail-raised": {
+        "role": "neutral",
+        "displayName": "Rail Raised",
+        "tonalRamp": [
+          "#0E0A08",
+          "#2B231F",
+          "#4C3F38",
+          "#6F5D53",
+          "#917E73",
+          "#B1A299",
+          "#D2C7C1",
+          "#F3EDE9"
+        ]
+      },
+      "on-rail": {
+        "role": "neutral",
+        "displayName": "On Rail",
+        "tonalRamp": [
+          "#0D0B09",
+          "#282420",
+          "#46413A",
+          "#676057",
+          "#898177",
+          "#AAA49C",
+          "#CDC8C3",
+          "#F1EEEB"
+        ]
+      },
+      "on-rail-2": {
+        "role": "neutral",
+        "displayName": "On Rail 2",
+        "tonalRamp": [
+          "#0E0A07",
+          "#2B241C",
+          "#4B4034",
+          "#6E5E4D",
+          "#907F6E",
+          "#B0A395",
+          "#D1C7BD",
+          "#F3EDE7"
+        ]
+      },
+      "backdrop": {
+        "role": "neutral",
+        "displayName": "Backdrop",
+        "tonalRamp": [
+          "#0C0B09",
+          "#272521",
+          "#46413B",
+          "#666058",
+          "#888178",
+          "#A9A49D",
+          "#CCC8C3",
+          "#F0EEEB"
+        ]
+      },
+      "category-vet": {
+        "role": "tertiary",
+        "displayName": "Slate (vet dot)",
+        "tonalRamp": [
+          "#040C13",
+          "#122835",
+          "#25465B",
+          "#396784",
+          "#5A89A7",
+          "#86AAC3",
+          "#B4CDDF",
+          "#E2F1FB"
+        ]
+      },
+      "category-medication": {
+        "role": "tertiary",
+        "displayName": "Plum (medication dot)",
+        "tonalRamp": [
+          "#16050B",
+          "#3B1725",
+          "#652C41",
+          "#924360",
+          "#B76481",
+          "#D28FA4",
+          "#EBBAC9",
+          "#FFE6EE"
+        ]
+      },
+      "category-care": {
+        "role": "tertiary",
+        "displayName": "Sage (care dot)",
+        "tonalRamp": [
+          "#070D06",
+          "#1C2919",
+          "#33492F",
+          "#4D6B47",
+          "#6D8C67",
+          "#95AD90",
+          "#BDCFBA",
+          "#E8F2E6"
+        ]
+      },
+      "category-foster": {
+        "role": "tertiary",
+        "displayName": "Violet (foster org dot)",
+        "tonalRamp": [
+          "#0C0817",
+          "#261F3E",
+          "#443969",
+          "#645497",
+          "#8576BC",
+          "#A69CD4",
+          "#CAC3EC",
+          "#EFEBFF"
+        ]
+      },
+      "category-other": {
+        "role": "tertiary",
+        "displayName": "Taupe (other dot)",
+        "tonalRamp": [
+          "#0E0A08",
+          "#2A241E",
+          "#4A4037",
+          "#6D5E53",
+          "#8F7F73",
+          "#AFA299",
+          "#D0C7C0",
+          "#F3EDE9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "The welcome line on a fresh account, in Mocha's voice."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Screen titles (Mocha, Calendar, Tasks)."
+      },
+      "heading-sm": {
+        "displayName": "Heading Small",
+        "purpose": "The cat's name on the rail name plate."
+      },
+      "title": {
+        "displayName": "Note Title",
+        "purpose": "Suggestion note item titles."
+      },
+      "voice": {
+        "displayName": "Voice",
+        "purpose": "Mocha's replies, unboxed."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The person's words, inputs, row labels."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Button and text-button labels; rail nav at 500."
+      },
+      "ui-sm": {
+        "displayName": "UI Small",
+        "purpose": "Chips and sub-leads."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Sentence-case section titles in ink-2."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Metadata, hints, the speaker name."
+      }
+    },
+    "shadows": [
+      {
+        "name": "note",
+        "value": "0px 1px 0px 0px rgba(46, 33, 26, 0.06), 0px 14px 28px -14px rgba(46, 33, 26, 0.35)",
+        "purpose": "Paper notes pinned to the door; the phone's rescue strip."
+      },
+      {
+        "name": "composer",
+        "value": "0px 0px 0px 1px rgba(46, 33, 26, 0.12), 0px 18px 36px -20px rgba(46, 33, 26, 0.3)",
+        "purpose": "The chat composer at rest."
+      },
+      {
+        "name": "composer-focus",
+        "value": "0px 0px 0px 1.5px #2E211A, 0px 18px 36px -20px rgba(46, 33, 26, 0.3)",
+        "purpose": "The composer while typing."
+      },
+      {
+        "name": "magnet",
+        "value": "inset 0px -3px 0px 0px rgba(0, 0, 0, 0.18), 0px 3px 6px 0px rgba(46, 33, 26, 0.3)",
+        "purpose": "The domed caramel magnet."
+      },
+      {
+        "name": "button",
+        "value": "inset 0px 1px 0px 0px rgba(255, 255, 255, 0.12), 0px 2px 4px -1px rgba(46, 33, 26, 0.3)",
+        "purpose": "Primary cocoa pill and live send disc."
+      },
+      {
+        "name": "button-quiet",
+        "value": "inset 0px 0px 0px 1px rgba(46, 33, 26, 0.2)",
+        "purpose": "Secondary pills, chips, demo suggestions."
+      },
+      {
+        "name": "rail-item",
+        "value": "0px 1px 2px 0px rgba(0, 0, 0, 0.25)",
+        "purpose": "Active cream pill on the rail."
+      },
+      {
+        "name": "input",
+        "value": "inset 0px 0px 0px 1px rgba(46, 33, 26, 0.2)",
+        "purpose": "Inputs at rest."
+      },
+      {
+        "name": "input-focus",
+        "value": "inset 0px 0px 0px 1.5px #2E211A",
+        "purpose": "Focused input, selected chip, today on the month grid."
+      },
+      {
+        "name": "input-error",
+        "value": "inset 0px 0px 0px 1.5px #B3412E",
+        "purpose": "Invalid input."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid #2E211A; outline-offset: 2px",
+        "purpose": "Keyboard focus on every web Pressable; on the rail the outline is #F6EDE2."
+      }
+    ],
+    "motion": [
+      {
+        "name": "decelerate",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Fade-ins (320ms, 8px rise); welcome blocks staggered 160ms."
+      },
+      {
+        "name": "out-quint",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Note drop (420ms, -12px and -2.2deg to -0.5deg) then magnet snap (220ms, 1.35 to 1). Skipped under reduced motion."
+      },
+      {
+        "name": "skeleton-breath",
+        "value": "900ms ease-in-out, opacity 0.55 to 1",
+        "purpose": "Loading rows; still under reduced motion."
+      },
+      {
+        "name": "fast",
+        "value": "150ms",
+        "purpose": "Theme duration token."
+      },
+      {
+        "name": "base",
+        "value": "300ms",
+        "purpose": "Theme duration token."
+      },
+      {
+        "name": "slow",
+        "value": "500ms",
+        "purpose": "Theme duration token."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "860px"
+      },
+      {
+        "name": "sidebar",
+        "value": "264px"
+      },
+      {
+        "name": "content",
+        "value": "760px"
+      },
+      {
+        "name": "calendar",
+        "value": "1040px"
+      },
+      {
+        "name": "phone-column-web",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The cocoa pill: one primary action per moment, labelled with what it does.",
+      "html": "<button class=\"ds-btn-primary\">Add task</button>",
+      "css": ".ds-btn-primary { height: 42px; padding: 0 20px; border: 0; border-radius: 999px; background: #2E211A; color: #FAF6F0; font: 600 15px/20px 'Hanken Grotesk', system-ui, sans-serif; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px -1px rgba(46,33,26,0.3); cursor: pointer; transition: opacity 150ms, transform 150ms; } .ds-btn-primary:hover { opacity: 0.92; } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid #2E211A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Pill",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper with a cocoa ring: quick replies, Try again.",
+      "html": "<button class=\"ds-btn-secondary\">My foster cat is already here</button>",
+      "css": ".ds-btn-secondary { height: 42px; padding: 0 20px; border: 0; border-radius: 999px; background: #FFFDF9; color: #2E211A; font: 600 15px/20px 'Hanken Grotesk', system-ui, sans-serif; box-shadow: inset 0 0 0 1px rgba(46,33,26,0.2); cursor: pointer; transition: background 150ms; } .ds-btn-secondary:hover { background: #F3ECE2; } .ds-btn-secondary:active { background: #EFE3D4; transform: scale(0.98); } .ds-btn-secondary:focus-visible { outline: 2px solid #2E211A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Not now, Save, Cancel; brick only when destructive.",
+      "html": "<span><button class=\"ds-btn-text\">Not now</button> <button class=\"ds-btn-text ds-btn-text--danger\">Delete task</button></span>",
+      "css": ".ds-btn-text { background: none; border: 0; padding: 2px; border-radius: 6px; color: #2E211A; font: 600 15px/20px 'Hanken Grotesk', system-ui, sans-serif; cursor: pointer; margin-right: 16px; } .ds-btn-text--danger { color: #B3412E; } .ds-btn-text:hover { opacity: 0.7; } .ds-btn-text:active { opacity: 0.5; } .ds-btn-text:focus-visible { outline: 2px solid #2E211A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Single-choice pills; selected is a warm tint with a firmer cocoa ring.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\">Vet</button><button class=\"ds-chip ds-chip--on\">Care</button><button class=\"ds-chip\">Other</button></div>",
+      "css": ".ds-chips { display: flex; gap: 6px; } .ds-chip { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #2E211A; font: 400 14px/20px 'Hanken Grotesk', system-ui, sans-serif; box-shadow: inset 0 0 0 1px rgba(46,33,26,0.2); cursor: pointer; } .ds-chip:hover { background: rgba(46,33,26,0.05); } .ds-chip--on, .ds-chip--on:hover { background: #EFE3D4; font-weight: 600; box-shadow: inset 0 0 0 1.5px #2E211A; } .ds-chip:focus-visible { outline: 2px solid #2E211A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Sign-in field: paper, 12px radius, inset ring; cocoa on focus, brick on error.",
+      "html": "<label class=\"ds-field\"><span>Username</span><input class=\"ds-input\" placeholder=\"Your username\"></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font: 500 15px/20px 'Hanken Grotesk', system-ui, sans-serif; color: #2E211A; max-width: 360px; } .ds-input { height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: #FFFDF9; color: #2E211A; font: 400 16px 'Hanken Grotesk', system-ui, sans-serif; box-shadow: inset 0 0 0 1px rgba(46,33,26,0.2); outline: none; } .ds-input::placeholder { color: #7A6658; } .ds-input:focus { box-shadow: inset 0 0 0 1.5px #2E211A; } .ds-input[aria-invalid=true] { box-shadow: inset 0 0 0 1.5px #B3412E; }"
+    },
+    {
+      "name": "Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "The paper strip Mocha is written to; the only raised surface besides notes.",
+      "html": "<div class=\"ds-composer\"><textarea rows=\"1\" placeholder=\"Tell Mocha about Biscuit, or ask anything...\"></textarea><div class=\"ds-composer-bar\"><span>Enter to send</span><button aria-label=\"Send\">&#8593;</button></div></div>",
+      "css": ".ds-composer { max-width: 560px; background: #FFFDF9; border-radius: 22px; padding: 12px 14px 10px; box-shadow: 0 0 0 1px rgba(46,33,26,0.12), 0 18px 36px -20px rgba(46,33,26,0.3); } .ds-composer:focus-within { box-shadow: 0 0 0 1.5px #2E211A, 0 18px 36px -20px rgba(46,33,26,0.3); } .ds-composer textarea { width: 100%; border: 0; resize: none; outline: none; background: none; font: 400 16px/24px 'Hanken Grotesk', system-ui, sans-serif; color: #2E211A; padding: 4px 6px; min-height: 40px; } .ds-composer textarea::placeholder { color: #7A6658; } .ds-composer-bar { display: flex; justify-content: space-between; align-items: center; padding-left: 6px; font: 400 13px/18px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-composer-bar button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #2E211A; color: #FAF6F0; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px -1px rgba(46,33,26,0.3); }"
+    },
+    {
+      "name": "Desktop Rail",
+      "kind": "nav",
+      "refersTo": "nav-rail",
+      "description": "Cocoa enamel rail: name plate, three places (active is a cream pill), the rescue's pinned note.",
+      "html": "<nav class=\"ds-rail\"><div class=\"ds-rail-plate\"><span class=\"ds-rail-av\"></span><div><b>Biscuit</b><small>Settling in · Day 4 together</small></div></div><a class=\"ds-rail-item ds-rail-item--on\" href=\"#\">Mocha</a><a class=\"ds-rail-item\" href=\"#\">Calendar</a><a class=\"ds-rail-item\" href=\"#\">Tasks</a><div class=\"ds-rail-pin\"><small><i></i>Pinned by the rescue</small><p>Vet: dewormer dose on day 7, then a recheck.</p></div></nav>",
+      "css": ".ds-rail { width: 264px; background: #2E211A; padding: 24px 14px 14px; display: grid; gap: 2px; font-family: 'Hanken Grotesk', system-ui, sans-serif; } .ds-rail-plate { display: flex; gap: 12px; align-items: center; padding: 8px; margin-bottom: 22px; } .ds-rail-plate b { display: block; font: 600 22px/28px Literata, Georgia, serif; letter-spacing: -0.3px; color: #F6EDE2; } .ds-rail-plate small { font: 400 13px/18px 'Hanken Grotesk', system-ui, sans-serif; color: #CDBBA8; } .ds-rail-av { width: 44px; height: 44px; border-radius: 50%; flex: none; background: linear-gradient(118deg, #5B3A24 30%, #C9935E 30% 52%, #8A5A35 52% 70%, #C9935E 70%); box-shadow: 0 0 0 2px #2E211A, 0 0 0 3px rgba(46,33,26,0.12); } .ds-rail-item { display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 12px; color: #CDBBA8; font: 500 15px/20px 'Hanken Grotesk', system-ui, sans-serif; text-decoration: none; } .ds-rail-item:hover { background: #3B2B22; } .ds-rail-item--on, .ds-rail-item--on:hover { background: #FAF6F0; color: #2E211A; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.25); } .ds-rail-item:focus-visible { outline: 2px solid #F6EDE2; outline-offset: 2px; } .ds-rail-pin { margin-top: 22px; padding: 14px; border-radius: 14px; background: #3B2B22; } .ds-rail-pin small { display: flex; gap: 8px; align-items: center; font: 600 12px/16px 'Hanken Grotesk', system-ui, sans-serif; color: #CDBBA8; } .ds-rail-pin i { width: 9px; height: 9px; border-radius: 50%; background: #F6EDE2; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.2); } .ds-rail-pin p { margin: 6px 0 0; font: 400 14px/21px Literata, Georgia, serif; color: #F6EDE2; }"
+    },
+    {
+      "name": "Pinned Suggestion Note",
+      "kind": "custom",
+      "refersTo": "pinned-note",
+      "description": "Mocha's suggestion: paper held by the caramel magnet, the only caramel in the system. Drops 420ms then the magnet snaps 220ms; both skipped under reduced motion.",
+      "html": "<div class=\"ds-note\"><span class=\"ds-magnet\"></span><div class=\"ds-note-item\"><i style=\"background:#5E7D58\"></i><b>Check on Biscuit after dinner</b><small>Add task · Today · 7:00 PM</small></div><div class=\"ds-note-item\"><b>Vomited once after breakfast</b><small>Remember · Health note</small></div><div class=\"ds-note-actions\"><button class=\"ds-note-go\">Add both</button><button class=\"ds-note-no\">Not now</button></div></div>",
+      "css": ".ds-note { position: relative; max-width: 460px; margin-top: 20px; background: #FFFDF9; border-radius: 8px; padding: 22px 22px 16px; transform: rotate(-0.5deg); box-shadow: 0 1px 0 rgba(46,33,26,0.06), 0 14px 28px -14px rgba(46,33,26,0.35); animation: ds-drop 420ms cubic-bezier(0.22,1,0.36,1) both; } .ds-magnet { position: absolute; top: -10px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: #C47A3D; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18), 0 3px 6px rgba(46,33,26,0.3); animation: ds-snap 220ms 420ms cubic-bezier(0.22,1,0.36,1) both; } .ds-note-item { position: relative; padding: 8px 0 8px 16px; } .ds-note-item + .ds-note-item { border-top: 1px solid rgba(46,33,26,0.12); } .ds-note-item i { position: absolute; left: 0; top: 17px; width: 8px; height: 8px; border-radius: 50%; } .ds-note-item b { display: block; font: 600 19px/25px Literata, Georgia, serif; letter-spacing: -0.1px; color: #2E211A; } .ds-note-item small { display: block; margin-top: 2px; font: 400 14px/20px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-note-actions { display: flex; gap: 16px; align-items: center; margin-top: 12px; } .ds-note-go { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: #2E211A; color: #FAF6F0; font: 600 14px/20px 'Hanken Grotesk', system-ui, sans-serif; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px -1px rgba(46,33,26,0.3); } .ds-note-no { border: 0; background: none; color: #2E211A; font: 600 15px/20px 'Hanken Grotesk', system-ui, sans-serif; } .ds-note button:focus-visible { outline: 2px solid #2E211A; outline-offset: 2px; } @keyframes ds-drop { from { opacity: 0; transform: translateY(-12px) rotate(-2.2deg); } } @keyframes ds-snap { from { transform: scale(1.35); } } @media (prefers-reduced-motion: reduce) { .ds-note, .ds-magnet { animation: none; } }"
+    },
+    {
+      "name": "Receipt and Stamp Lines",
+      "kind": "custom",
+      "refersTo": "pinned-note",
+      "description": "What a decided note leaves on the door: a sage check receipt, or a stamped title.",
+      "html": "<div class=\"ds-receipts\"><p><span class=\"ds-check\">&#10003;</span><span><b>Added to tasks</b> · Check on Biscuit after dinner <em>· Today · 7:00 PM</em></span></p><p><span class=\"ds-stamp\">Skipped</span><span class=\"ds-dim\">Vomited once after breakfast</span></p></div>",
+      "css": ".ds-receipts { display: grid; gap: 6px; font: 400 14px/20px 'Hanken Grotesk', system-ui, sans-serif; color: #2E211A; } .ds-receipts p { display: flex; gap: 8px; align-items: flex-start; margin: 0; } .ds-receipts b { font-weight: 600; } .ds-receipts em { font-style: normal; color: #6B5749; } .ds-check { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: #5E7D58; color: #FAF6F0; font-size: 11px; line-height: 18px; text-align: center; } .ds-stamp { flex: none; margin-top: 1px; padding: 1px 6px; border: 1px solid rgba(107,87,73,0.5); border-radius: 4px; font: 600 12px/16px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-dim { color: #6B5749; }"
+    },
+    {
+      "name": "Hairline List Group",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Lists are never cards: rows straight on the cream between hairlines at the 24px inset. Overdue is firmer type, not red.",
+      "html": "<section class=\"ds-group-wrap\"><h3>Today</h3><div class=\"ds-group\"><div class=\"ds-row\"><span class=\"ds-box\"></span><div>Give dewormer<small class=\"ds-overdue\">Still open · Yesterday</small></div></div><div class=\"ds-row\"><span class=\"ds-box\"></span><div>Brush Biscuit<small>Today</small></div></div></div></section>",
+      "css": ".ds-group-wrap { margin: 0 24px; font: 400 16px/24px 'Hanken Grotesk', system-ui, sans-serif; color: #2E211A; } .ds-group-wrap h3 { margin: 0 0 8px; font: 600 14px/20px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-group { border-top: 1px solid rgba(46,33,26,0.12); border-bottom: 1px solid rgba(46,33,26,0.12); } .ds-row { display: flex; gap: 14px; margin: 0 -10px; padding: 13px 10px; border-radius: 10px; } .ds-row + .ds-row { border-top: 1px solid rgba(46,33,26,0.12); } .ds-row:hover { background: rgba(46,33,26,0.05); } .ds-row small { display: block; font: 400 13px/18px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-row small.ds-overdue { font-weight: 600; color: #2E211A; } .ds-box { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 1.5px solid #9C8A7C; box-sizing: border-box; }"
+    },
+    {
+      "name": "App Mark",
+      "kind": "custom",
+      "refersTo": "app-mark",
+      "description": "Mocha's \"M\" outside the app: cream Literata 600 on full-bleed cocoa for the app icon, on a cocoa disc for the favicon. Never caramel.",
+      "html": "<div class=\"ds-mark-row\"><div class=\"ds-mark-icon\" aria-label=\"App icon\">M</div><div class=\"ds-mark-fav\" aria-label=\"Favicon\">M</div></div>",
+      "css": ".ds-mark-row { display: flex; align-items: center; gap: 24px; padding: 24px; background: #FAF6F0; } .ds-mark-icon { width: 96px; height: 96px; border-radius: 22px; background: #2E211A; color: #F6EDE2; font-family: 'Literata', Georgia, serif; font-weight: 600; font-size: 60px; line-height: 1; display: flex; align-items: center; justify-content: center; } .ds-mark-fav { width: 32px; height: 32px; border-radius: 50%; background: #2E211A; color: #F6EDE2; font-family: 'Literata', Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Fridge Door",
+    "overview": "Mocha is the fridge door of a foster home. It pins up what matters about the cat, and nothing goes up without you. Every screen is the cream door; the few things that are actually pinned (Mocha's suggestion, the rescue's instruction, the composer you write on) are white paper with a soft drop beneath. Everything else is set straight on the door in cocoa ink, organised by type and hairlines rather than boxes.\n\nTwo voices share the door. Hanken Grotesk is the interface: titles, buttons, lists, labels. Literata is Mocha's voice and the cat's name: replies, the welcome line, note titles, the rescue's words. On desktop a cocoa enamel rail holds the cat's name plate, the three places and the rescue's pinned instruction. On a phone the same column sits over a cream bottom bar, with the cat's coat avatar in the top right.\n\nThere is exactly one bright thing: a caramel magnet, and it belongs to Mocha's suggestions. When a suggestion is confirmed the note settles into a one-line receipt that stays on the door; skipped and declined suggestions stay too, stamped. Nothing is gamified, nothing glows, and the door is calm even when the news is not.",
+    "keyCharacteristics": [
+      "Cream ground, white paper, cocoa ink; warm and low-contrast in hue, high-contrast in value.",
+      "One caramel accent, reserved for Mocha's suggestions.",
+      "Hierarchy by type scale and hairlines; only notes and the composer are raised.",
+      "Serif for Mocha's voice and the cat, grotesque for the interface.",
+      "Pills for actions, near-square paper for notes.",
+      "Decided suggestions leave receipts and stamps instead of vanishing."
+    ],
+    "rules": [
+      {
+        "name": "The One Magnet Rule",
+        "body": "Caramel (`magnet`, `magnet-ink`) appears only on Mocha's suggestions. Not on buttons, links, focus, selection, the logo or the rail. If something is caramel and is not a pending suggestion, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rescue Is Cocoa Rule",
+        "body": "The rescue's and vet's instructions are pinned with a cocoa pin (cream on the rail), never the caramel magnet. The rescue's word is not Mocha's suggestion, and the colour says so.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brick Is For Breaking Rule",
+        "body": "Brick marks only destructive actions and failures. Overdue tasks are not failures: they say \"Still open\" in firmer type (Hanken 600 in cocoa ink), never in red.",
+        "section": "colors"
+      },
+      {
+        "name": "The 4.5 Floor Rule",
+        "body": "Every text colour clears 4.5:1 on both cream and paper. The single exception is `faint` (3.1:1), which is text only on out-of-month calendar days.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Literata is Mocha's voice and the cat's name: replies, the welcome, note titles, rescue instructions, the cat's name plate and the \"M\" mark. Hanken Grotesk is everything the interface says. Never set a button, label or list in Literata, and never set Mocha's reply in Hanken.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "No uppercase, no tracked-out small labels, no eyebrows above titles. Labels are sentence case at 14px, 600, in `ink-2`.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Cards Rule",
+        "body": "Lists are never cards. Rows sit straight on the door between hairlines, in a group with a hairline top and bottom, at the one inset (`space.lg`). Hover is a 10px-radius tint bleeding 10px past the text edge, not a box.",
+        "section": "layout"
+      },
+      {
+        "name": "The Only Paper Is Pinned Rule",
+        "body": "Only notes and the composer cast the note-style drop. A list row, a section or a screen never does.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Glow Rule",
+        "body": "No gradients, glows or coloured shadows. Every shadow is cocoa or black at low alpha and falls downward. The one `linear-gradient` in the build is the coat avatar's hard-stop bands, which draw stripes, not a blend.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** reserve caramel (`magnet`, `magnet-ink`) for Mocha's pending suggestions only.",
+      "**Do** pin rescue and vet instructions with a cocoa pin (cream on the rail).",
+      "**Do** set Mocha's words, the cat's name and note titles in Literata; set everything the interface says in Hanken Grotesk.",
+      "**Do** put lists in hairline groups at the one inset (`space.lg`, 24px), straight on the cream.",
+      "**Do** use a 2px cocoa focus ring offset 2px on every interactive element (cream on the rail).",
+      "**Do** say overdue with firmer type: \"Still open\" in Hanken 600 cocoa.",
+      "**Do** name the proposal button for its action: \"Add task\", \"Add both\", \"Add all N\".",
+      "**Do** leave decided suggestions on the door as receipts or stamps.",
+      "**Do** skip the note's drop and the magnet's snap when reduced motion is on.",
+      "**Do** keep every text pair at 4.5:1 or better; `faint` is the only exception, and only on out-of-month days."
+    ],
+    "donts": [
+      "**Don't** use caramel for buttons, links, focus, selection, the brand mark or the rescue's notes.",
+      "**Don't** wrap lists, sections or settings in cards; only notes and the composer are raised paper.",
+      "**Don't** use gradients, glows, coloured shadows or eyebrow labels above titles.",
+      "**Don't** use brick for anything but destructive actions and failures; overdue is never red.",
+      "**Don't** label a suggestion's action \"Confirm\", \"OK\" or \"Approve\".",
+      "**Don't** add badges, streaks, progress rings or other gamification.",
+      "**Don't** use `faint` for any other text."
+    ]
+  }
+}

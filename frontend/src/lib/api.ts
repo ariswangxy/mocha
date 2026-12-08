@@ -102,15 +102,28 @@ async function request<T>(method: string, path: string, body?: unknown, timeoutM
   if (res.status === 401 && authToken) onUnauthorized?.();
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    const detail = data?.detail;
-    const msg = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map((d: any) => d.msg).join('; ') : `Request failed (${res.status})`;
-    throw new ApiError(msg, res.status);
-  }
+  if (!res.ok) throw new ApiError(friendlyMessage(res.status, data?.detail), res.status);
   return data as T;
 }
 
-type AuthSession = { token: string; username: string; demo: boolean };
+/**
+ * What people see when a request fails. The server's 4xx messages are written for people
+ * ("That username is taken."), so they pass through. Server-side failures (5xx) can carry
+ * operator detail (a missing key, a database URL), so they never reach the screen.
+ */
+function friendlyMessage(status: number, detail: unknown): string {
+  if (status >= 500) {
+    if (__DEV__ && typeof detail === 'string') console.warn(`Mocha server ${status}: ${detail}`);
+    return status === 503
+      ? "Mocha can't answer right now. Try again in a minute."
+      : 'Something went wrong on our side. Try again in a minute.';
+  }
+  if (typeof detail === 'string' && detail) return detail;
+  if (Array.isArray(detail)) return "Some of that didn't look right. Check it and try again.";
+  return 'Something went wrong. Try again.';
+}
+
+type AuthSession ={ token: string; username: string; demo: boolean };
 
 const AGENT_TIMEOUT = 180000; // a turn can include several model calls
 

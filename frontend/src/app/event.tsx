@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SheetHeader } from '@/components/SheetHeader';
 import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
+import { Caption } from '@/components/Type';
+import { remindersSupported } from '@/lib/notifications';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { fromYmd, fromYmdhm, RECURRENCES, REMINDERS, ymd, ymdhm } from '@/lib/dates';
@@ -135,6 +137,10 @@ export default function EventSheet() {
             <Chips options={REMINDERS} value={reminder} onChange={setReminder} />
           </Row>
         </Section>
+        {/* The web can't notify; the setting still applies on the phone app, so say where it lands. */}
+        {!remindersSupported && reminder !== null ? (
+          <Caption style={styles.hint}>Reminders arrive on your phone, in the Mocha app.</Caption>
+        ) : null}
         <Section title="Notes">
           <Input
             value={notes}
@@ -156,8 +162,9 @@ export default function EventSheet() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.72, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' },
-  notes: { textAlign: 'left', marginHorizontal: space.lg, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
-  delete: { alignItems: 'center', marginTop: space.xl },
+  notes: { textAlign: 'left', paddingVertical: 12, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
+  hint: { marginHorizontal: space.lg, marginTop: space.sm, color: colors.ink2 },
+  delete: { alignItems: 'flex-start', marginTop: space.lg, marginHorizontal: space.lg },
 });

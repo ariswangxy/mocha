@@ -6,13 +6,14 @@ import { addMonths, format, startOfMonth } from 'date-fns';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { MonthGrid, monthRange } from '@/components/MonthGrid';
-import { Body, Caption, Label, Serif } from '@/components/Type';
-import { Notice } from '@/components/Chat';
+import { Body, Caption, Label } from '@/components/Type';
+import { focusRing } from '@/components/Form';
+import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Occurrence } from '@/lib/types';
-import { categoryColor, categoryLabel, colors, fonts, radius, shadow, space } from '@/theme';
+import { categoryColor, categoryLabel, colors, fonts, space } from '@/theme';
 
 const REPEAT: Record<string, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
 
@@ -28,12 +29,14 @@ export default function CalendarScreen() {
   const [selected, setSelected] = useState(today());
   const [occ, setOcc] = useState<Occurrence[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loadedMonth, setLoadedMonth] = useState<string | null>(null); // which month `occ` holds
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     const { start, end } = monthRange(month);
     try {
       setOcc(await api.listEvents(ymd(start), ymd(end)));
+      setLoadedMonth(ymd(month));
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -44,7 +47,18 @@ export default function CalendarScreen() {
     load();
   }, [load, versions.events]);
 
-  const marked = useMemo(() => new Set(occ.map((o) => o.occurrence_start.slice(0, 10))), [occ]);
+  // Every day with something on it (for screen readers), and the dots: one-off events and the
+  // first day of a repeating one, in the category's colour. A daily routine would otherwise
+  // dot every day and the grid would say nothing.
+  const busy = useMemo(() => new Set(occ.map((o) => o.occurrence_start.slice(0, 10))), [occ]);
+  const marked = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const o of occ) {
+      const day = o.occurrence_start.slice(0, 10);
+      if ((o.recurrence === 'none' || day === o.start.slice(0, 10)) && !m.has(day)) m.set(day, categoryColor[o.category]);
+    }
+    return m;
+  }, [occ]);
   const dayItems = useMemo(() => occ.filter((o) => o.occurrence_start.startsWith(selected)), [occ, selected]);
 
   const shift = (n: number) => {
@@ -66,44 +80,50 @@ export default function CalendarScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
         <View style={wide ? styles.columns : null}>
-        <View style={[styles.cardBig, wide && styles.monthCol]}>
+        <View style={[styles.month, wide && styles.monthCol]}>
         <View style={styles.monthNav}>
-          <Pressable hitSlop={12} onPress={() => shift(-1)} accessibilityLabel="Previous month">
-            <Feather name="chevron-left" size={20} color={colors.ink2} />
+          <Pressable hitSlop={12} onPress={() => shift(-1)} accessibilityLabel="Previous month" accessibilityRole="button" style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.navBtn, hovered && { backgroundColor: colors.hover }, focusRing(focused)]}>
+            <Feather name="chevron-left" size={20} color={colors.ink} />
           </Pressable>
           {!isThisMonth ? (
             <Pressable hitSlop={8} onPress={() => { setMonth(startOfMonth(new Date())); setSelected(today()); }}>
-              <Caption style={{ color: colors.ink, fontFamily: fonts.sansMedium, textDecorationLine: 'underline' }}>Today</Caption>
+              <Caption style={{ color: colors.ink, fontFamily: fonts.sansBold, textDecorationLine: 'underline' }}>Back to today</Caption>
             </Pressable>
           ) : <View />}
-          <Pressable hitSlop={12} onPress={() => shift(1)} accessibilityLabel="Next month">
-            <Feather name="chevron-right" size={20} color={colors.ink2} />
+          <Pressable hitSlop={12} onPress={() => shift(1)} accessibilityLabel="Next month" accessibilityRole="button" style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.navBtn, hovered && { backgroundColor: colors.hover }, focusRing(focused)]}>
+            <Feather name="chevron-right" size={20} color={colors.ink} />
           </Pressable>
         </View>
 
-        <MonthGrid month={month} selected={selected} marked={marked} onSelect={(d) => {
+        <MonthGrid month={month} selected={selected} marked={marked} busy={busy} onSelect={(d) => {
           setSelected(d);
           const m = startOfMonth(fromYmd(d));
           if (m.getTime() !== month.getTime()) setMonth(m);
         }} />
         </View>
 
-        <View style={[styles.card, wide ? styles.agendaSide : styles.agenda]}>
+        <View style={wide ? styles.agendaSide : styles.agenda}>
           <Label style={styles.agendaTitle}>{agendaTitle(selected)}</Label>
-          {error ? <Notice text={error} tone="error" /> : null}
-          {dayItems.length === 0 && !error ? <Serif style={styles.empty}>Nothing planned.</Serif> : null}
-          {dayItems.map((o) => (
+          <View style={styles.group}>
+          {error ? (
+            <LoadError title="Couldn't load the calendar" message={error} onRetry={load} />
+          ) : loadedMonth !== ymd(month) ? (
+            <SkeletonRows count={2} inset={0} />
+          ) : dayItems.length === 0 ? (
+            <Body style={styles.empty}>Nothing planned. Ask Mocha to add a vet visit or a reminder, or add it yourself.</Body>
+          ) : null}
+          {!error && loadedMonth === ymd(month) && dayItems.map((o) => (
             <Pressable
               key={`${o.id}-${o.occurrence_start}`}
               onPress={() => router.push({ pathname: '/event', params: { id: String(o.id) } })}
-              style={({ pressed, hovered }) => [styles.item, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }]}
+              style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.item, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }, focusRing(focused)]}
             >
               <View style={styles.timeCol}>
                 <Caption style={styles.time}>{o.all_day ? 'All day' : timeLabel(o.occurrence_start)}</Caption>
               </View>
-              <View style={[styles.bar, { backgroundColor: categoryColor[o.category] }]} />
+              <View style={[styles.catDot, { backgroundColor: categoryColor[o.category] }]} />
               <View style={{ flex: 1 }}>
-                <Serif>{o.title}</Serif>
+                <Body style={styles.itemTitle}>{o.title}</Body>
                 <Caption>
                   {[categoryLabel[o.category], REPEAT[o.recurrence], o.reminder_minutes !== null ? 'Reminder' : null]
                     .filter(Boolean)
@@ -113,13 +133,15 @@ export default function CalendarScreen() {
               </View>
             </Pressable>
           ))}
+          <View style={styles.divider} />
           <Pressable
             onPress={() => router.push({ pathname: '/event', params: { date: selected } })}
-            style={({ pressed, hovered }) => [styles.add, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }]}
+            style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.add, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }, focusRing(focused)]}
           >
             <Feather name="plus" size={16} color={colors.ink} />
-            <Body style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>Add to this day</Body>
+            <Body style={{ color: colors.ink, fontFamily: fonts.sansBold }}>Add to this day</Body>
           </Pressable>
+          </View>
         </View>
         </View>
       </ScrollView>
@@ -129,19 +151,22 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  // The month on a white card (26px corners), the day's plan on a list card beside or below it.
-  cardBig: { marginHorizontal: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, boxShadow: shadow.surface, paddingTop: 12, paddingBottom: 8 },
-  card: { marginHorizontal: space.md, backgroundColor: colors.surface, borderRadius: radius.md, boxShadow: shadow.surface, overflow: 'hidden' },
-  monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.md, paddingBottom: space.sm },
-  columns: { flexDirection: 'row', alignItems: 'flex-start' },
+  // The month sits straight on the page; the day's plan is a list between hairlines.
+  month: { marginHorizontal: space.md, paddingBottom: space.sm },
+  monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 6, paddingBottom: space.sm },
+  navBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
   monthCol: { flex: 3 },
-  agendaSide: { flex: 2, marginLeft: 0, paddingTop: space.md },
-  agenda: { marginTop: space.md, paddingTop: space.md },
-  agendaTitle: { marginHorizontal: space.md, marginBottom: space.xs, color: colors.ink, fontFamily: fonts.sansMedium },
-  empty: { marginHorizontal: space.md, color: colors.ink2, fontFamily: fonts.sans, marginVertical: space.sm },
-  item: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.md, paddingVertical: 12, gap: 12 },
-  timeCol: { width: 64, paddingTop: 4 },
-  time: { color: colors.ink2 },
-  bar: { width: 3, alignSelf: 'stretch', borderRadius: 2, marginVertical: 3 },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.md, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  agendaSide: { flex: 2, marginRight: space.md, paddingTop: 52 },
+  agenda: { marginTop: space.lg, marginHorizontal: space.lg },
+  agendaTitle: { marginBottom: space.sm, color: colors.ink },
+  group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
+  empty: { color: colors.ink2, marginVertical: 14 },
+  item: { flexDirection: 'row', alignItems: 'flex-start', marginHorizontal: -10, paddingHorizontal: 10, paddingVertical: 12, gap: 12, borderRadius: 10 },
+  itemTitle: { fontFamily: fonts.sansBold },
+  timeCol: { width: 64, paddingTop: 3 },
+  time: { color: colors.ink2, fontSize: 14, lineHeight: 20 },
+  catDot: { width: 9, height: 9, borderRadius: 5, marginTop: 8 },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: -10, paddingHorizontal: 10, paddingVertical: 14, borderRadius: 10 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
 });

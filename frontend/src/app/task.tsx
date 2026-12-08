@@ -5,6 +5,7 @@ import { SheetHeader } from '@/components/SheetHeader';
 import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
 import { Caption } from '@/components/Type';
+import { remindersSupported } from '@/lib/notifications';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { fromHm, fromYmd, hm, RECURRENCES, ymd } from '@/lib/dates';
@@ -118,7 +119,11 @@ export default function TaskSheet() {
             </>
           ) : null}
         </Section>
-        {hasDate && hasTime ? <Caption style={styles.hint}>You'll get a reminder at this time.</Caption> : null}
+        {hasDate && hasTime ? (
+          <Caption style={styles.hint}>
+            {remindersSupported ? "You'll get a reminder at this time." : 'Reminders arrive on your phone, in the Mocha app.'}
+          </Caption>
+        ) : null}
         <Section title="Notes">
           <Input value={notes} onChangeText={setNotes} placeholder="Details" multiline style={styles.notes} />
         </Section>
@@ -134,9 +139,9 @@ export default function TaskSheet() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.72, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   hint: { marginHorizontal: space.lg, marginTop: space.sm, color: colors.ink2 },
-  notes: { textAlign: 'left', marginHorizontal: space.lg, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
-  delete: { alignItems: 'center', marginTop: space.xl },
+  notes: { textAlign: 'left', paddingVertical: 12, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
+  delete: { alignItems: 'flex-start', marginTop: space.lg, marginHorizontal: space.lg },
 });
