@@ -1,24 +1,24 @@
 import { Text, TextProps, StyleSheet } from 'react-native';
 import { colors, fonts, type } from '@/theme';
 
-/** Screen and page titles: tight, semibold display type. */
+/** Screen titles. Marked as headings for screen readers. */
 export function Display({ style, ...p }: TextProps) {
-  return <Text {...p} style={[styles.display, style]} />;
+  return <Text accessibilityRole="header" {...p} style={[styles.display, style]} />;
 }
 
-/** Body text in the companion's voice (the name is historical). */
-export function Serif({ style, ...p }: TextProps) {
+/** Mocha's voice: Literata, the reading serif. Replies, notes, the welcome. */
+export function Voice({ style, ...p }: TextProps) {
   return <Text {...p} style={[styles.voice, style]} />;
 }
 
-/** Body: UI and the user's voice. */
+/** Body: the interface and the person's own words. */
 export function Body({ style, ...p }: TextProps) {
   return <Text {...p} style={[styles.body, style]} />;
 }
 
-/** Section label: small, medium weight, sentence case (Lovable's eyebrow style). */
+/** Section label: sentence case, medium weight. Marked as a heading. */
 export function Label({ style, ...p }: TextProps) {
-  return <Text {...p} style={[styles.label, style]} />;
+  return <Text accessibilityRole="header" {...p} style={[styles.label, style]} />;
 }
 
 /** Small secondary text. */
@@ -27,9 +27,9 @@ export function Caption({ style, ...p }: TextProps) {
 }
 
 const styles = StyleSheet.create({
-  display: { fontFamily: fonts.display, ...type.displaySm, color: colors.ink },
-  voice: { fontFamily: fonts.voice, ...type.body, color: colors.ink },
+  display: { fontFamily: fonts.display, ...type.display, color: colors.ink },
+  voice: { fontFamily: fonts.voice, ...type.voice, color: colors.ink },
   body: { fontFamily: fonts.sans, ...type.body, color: colors.ink },
-  label: { fontFamily: fonts.sansMedium, ...type.uiSm, color: colors.ink2 },
+  label: { fontFamily: fonts.sansBold, ...type.uiSm, color: colors.ink2 },
   caption: { fontFamily: fonts.sans, ...type.caption, color: colors.ink2 },
 });

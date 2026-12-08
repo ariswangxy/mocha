@@ -4,14 +4,15 @@ import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Body, Caption, Label, Serif } from '@/components/Type';
+import { Body, Caption, Label } from '@/components/Type';
+import { focusRing } from '@/components/Form';
 import { Notice } from '@/components/Chat';
 import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, hmLabel, today } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Task } from '@/lib/types';
-import { colors, fonts, gradient, radius, shadow, space, type } from '@/theme';
+import { colors, fonts, radius, shadow, space, type } from '@/theme';
 
 export default function TasksScreen() {
   const { versions, bump } = useData();
@@ -113,13 +114,13 @@ export default function TasksScreen() {
           {!loaded ? (
             <View style={styles.section}>
               <Label style={styles.sectionTitle}>Today</Label>
-              <View style={styles.card}>
-                {loadError ? <LoadError title="Couldn't load your tasks" message={loadError} onRetry={load} /> : <SkeletonRows />}
+              <View style={styles.group}>
+                {loadError ? <LoadError title="Couldn't load your tasks" message={loadError} onRetry={load} /> : <SkeletonRows inset={0} />}
               </View>
             </View>
           ) : (
             <>
-              <TaskSection title="Today" tasks={todayList} onToggle={toggle} empty="Nothing for today." />
+              <TaskSection title="Today" tasks={todayList} onToggle={toggle} empty="Nothing for today. Tell Mocha about her routine and it will suggest what to add." />
               {upcoming.length ? <TaskSection title="Upcoming" tasks={upcoming} onToggle={toggle} /> : null}
             </>
           )}
@@ -137,7 +138,7 @@ export default function TasksScreen() {
                 <Feather name={showDone ? 'chevron-up' : 'chevron-down'} size={14} color={colors.muted} />
               </Pressable>
               {showDone ? (
-                <View style={styles.card}>
+                <View style={styles.group}>
                   {done.slice(0, 50).map((t, i) => <TaskRow key={t.id} task={t} onToggle={toggle} first={i === 0} />)}
                 </View>
               ) : null}
@@ -153,8 +154,8 @@ function TaskSection({ title, tasks, onToggle, empty }: { title: string; tasks: 
   return (
     <View style={styles.section}>
       <Label style={styles.sectionTitle}>{title}</Label>
-      <View style={styles.card}>
-        {tasks.length === 0 && empty ? <Serif style={styles.empty}>{empty}</Serif> : null}
+      <View style={styles.group}>
+        {tasks.length === 0 && empty ? <Body style={styles.empty}>{empty}</Body> : null}
         {tasks.map((t, i) => (
           <TaskRow key={t.id} task={t} onToggle={onToggle} first={i === 0} />
         ))}
@@ -171,9 +172,15 @@ function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) =>
     task.recurrence !== 'none' ? `Repeats ${task.recurrence}` : null,
   ].filter(Boolean).join(' · ');
   return (
+    <>
+    {first ? null : <View style={styles.divider} />}
     <Pressable
       onPress={() => router.push({ pathname: '/task', params: { id: String(task.id) } })}
-      style={({ pressed, hovered }) => [styles.row, !first && styles.rowBorder, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }]}
+      style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
+        styles.row,
+        (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover },
+        focusRing(focused),
+      ]}
     >
       <Pressable
         hitSlop={10}
@@ -181,59 +188,61 @@ function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) =>
         accessibilityRole="checkbox"
         accessibilityState={{ checked: task.completed }}
         accessibilityLabel={task.title}
-        style={[styles.check, task.completed && styles.checkOn]}
+        style={({ focused }: { pressed: boolean; focused?: boolean }) => [styles.check, task.completed && styles.checkOn, focusRing(focused)]}
       >
         {task.completed ? <Feather name="check" size={13} color={colors.onAccent} /> : null}
       </Pressable>
       <View style={{ flex: 1 }}>
         <Body style={task.completed ? styles.doneText : undefined}>{task.title}</Body>
-        {meta ? <Caption style={overdue ? { color: colors.danger } : undefined}>{meta}</Caption> : null}
+        {/* Overdue is said calmly: firmer type, not an alarm colour. */}
+        {meta ? <Caption style={overdue ? styles.overdue : undefined}>{overdue ? `Still open · ${meta}` : meta}</Caption> : null}
       </View>
     </Pressable>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  // Quick add: Lovable's pill input.
+  // Quick add: a paper pill with a cocoa ring.
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginHorizontal: space.md,
-    height: 44,
+    marginHorizontal: space.lg,
+    height: 46,
     paddingHorizontal: 16,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    backgroundImage: gradient.input,
     boxShadow: shadow.input,
   },
   addInput: {
     flex: 1,
     fontFamily: fonts.sans,
-    ...type.ui,
+    ...type.body,
     color: colors.ink,
     paddingVertical: 10,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  section: { marginTop: space.lg, marginHorizontal: space.md },
-  sectionTitle: { marginHorizontal: 4, marginBottom: space.sm },
-  // Lovable's list card: white, 18px corners, the half-pixel ring.
-  card: { backgroundColor: colors.surface, borderRadius: radius.md, boxShadow: shadow.surface, overflow: 'hidden' },
-  empty: { marginHorizontal: space.md, color: colors.ink2, fontFamily: fonts.sans, marginVertical: 14 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: space.md, paddingVertical: 12 },
-  rowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  section: { marginTop: space.xl, marginHorizontal: space.lg },
+  sectionTitle: { marginBottom: space.sm },
+  // Rows sit straight on the page between hairlines: no card.
+  group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
+  empty: { color: colors.ink2, marginVertical: 14, maxWidth: 520 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, marginHorizontal: -10, paddingHorizontal: 10, paddingVertical: 13, borderRadius: 10 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
   check: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    borderWidth: 1.25,
+    borderWidth: 1.5,
     borderColor: colors.faint,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
   },
-  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent, boxShadow: shadow.buttonInverse },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   doneText: { color: colors.ink2, textDecorationLine: 'line-through' },
-  doneToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4, paddingVertical: 4, marginBottom: space.sm },
+  overdue: { fontFamily: fonts.sansBold, color: colors.ink },
+  doneToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, marginBottom: space.sm, alignSelf: 'flex-start' },
 });

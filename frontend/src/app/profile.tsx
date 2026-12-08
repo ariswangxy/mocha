@@ -3,11 +3,13 @@ import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSh
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SheetHeader } from '@/components/SheetHeader';
+import { PetAvatar } from '@/components/ScreenHeader';
+import { petSubtitle } from '@/lib/pet';
 import { Chips, DateTimeField, GrowingInput, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
 import Feather from '@expo/vector-icons/Feather';
 import { phoneLink } from '@/lib/phone';
-import { Body, Caption, Serif } from '@/components/Type';
+import { Body, Caption, Voice } from '@/components/Type';
 import { api, defaultServerUrl, getServerUrl, setServerUrl } from '@/lib/api';
 import { fromYmd, ymd } from '@/lib/dates';
 import { useAuth } from '@/lib/auth';
@@ -88,6 +90,16 @@ export default function ProfileSheet() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
         {error ? <Notice text={error} tone="error" /> : null}
 
+        {pet && value('name') ? (
+          <View style={styles.hero}>
+            <PetAvatar size={64} coat={(value('coat') as string) ?? undefined} />
+            <View style={{ flex: 1 }}>
+              <Voice style={styles.heroName} numberOfLines={1}>{value('name') as string}</Voice>
+              <Caption style={styles.heroSub}>{petSubtitle({ ...pet, ...draft })}</Caption>
+            </View>
+          </View>
+        ) : null}
+
         <Section title="Your foster cat">
           <Row label="Stage">
             <Chips options={STAGES} value={value('foster_stage') ?? 'unknown'} onChange={(v) => set({ foster_stage: v })} />
@@ -104,7 +116,7 @@ export default function ProfileSheet() {
             const text = (value(f.key) as string) ?? '';
             const call = f.contact ? phoneLink(text) : null;
             return (
-              <Row key={f.key} label={f.label} last={i === PET_FIELDS.length - 1} stacked={f.contact}>
+              <Row key={f.key} label={f.label} stacked={f.contact}>
                 {f.contact ? (
                   <GrowingInput
                     value={text}
@@ -144,7 +156,7 @@ export default function ProfileSheet() {
         <SettingsSection name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} />
 
         <View style={styles.footer}>
-          <Serif style={styles.tagline}>Your first foster. You're not alone.</Serif>
+          <Voice style={styles.tagline}>Your first foster. You’re not alone.</Voice>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -202,7 +214,14 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
           onLongPress={() => remove(m)}
           style={styles.memory}
         >
-          <Caption style={[styles.memoryLabel, m.category === 'instruction' && { color: colors.focus }]}>{MEMORY_LABEL[m.category]}</Caption>
+          {m.category === 'instruction' ? (
+            <View style={styles.pinnedHead}>
+              <View style={styles.pin} />
+              <Caption style={[styles.memoryLabel, styles.memoryLabelPinned]}>{MEMORY_LABEL[m.category]}</Caption>
+            </View>
+          ) : (
+            <Caption style={styles.memoryLabel}>{MEMORY_LABEL[m.category]}</Caption>
+          )}
           {editing === m.id ? (
             <View>
               <TextInput value={text} onChangeText={setText} multiline autoFocus style={styles.memoryInput} />
@@ -212,7 +231,7 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
               </View>
             </View>
           ) : (
-            <Body>{m.content}</Body>
+            <Body style={m.category === 'instruction' ? styles.pinnedText : null}>{m.content}</Body>
           )}
         </Pressable>
       ))}
@@ -342,21 +361,28 @@ function SettingsSection({ name, setName, onError, onReset }: {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginTop: space.md },
+  heroName: { fontFamily: fonts.voiceBold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
+  heroSub: { fontSize: 14, lineHeight: 20, marginTop: 2 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  notes: { textAlign: 'left', marginHorizontal: space.lg, marginTop: space.sm, minHeight: 60, textAlignVertical: 'top' },
-  memoryEmpty: { marginHorizontal: space.lg, color: colors.ink2 },
-  memory: { marginHorizontal: space.lg, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  memoryLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.ink2, marginBottom: 2 },
+  notes: { textAlign: 'left', marginTop: space.sm, marginBottom: space.sm, minHeight: 60, textAlignVertical: 'top' },
+  memoryEmpty: { color: colors.ink2, paddingVertical: 14, fontSize: 14, lineHeight: 20 },
+  memory: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
+  memoryLabel: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 16, color: colors.ink2, marginBottom: 2 },
+  memoryLabelPinned: { fontFamily: fonts.sansBold, color: colors.ink, marginBottom: 0 },
+  pinnedHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink, boxShadow: 'inset 0px -1.5px 0px 0px rgba(0, 0, 0, 0.18)' },
+  pinnedText: { fontFamily: fonts.voice },
   memoryInput: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 23, color: colors.ink, paddingVertical: 4 },
   memoryActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
-  memoryAdd: { marginHorizontal: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
+  memoryAdd: {},
   memoryAddInput: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 12 },
   contactInput: { textAlign: 'left', minWidth: 0, lineHeight: 22 },
   call: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingVertical: 4 },
   callText: { fontFamily: fonts.sansMedium, color: colors.ink },
-  serverRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: space.lg, marginTop: space.sm },
-  reset: { alignItems: 'center', marginTop: space.xl },
+  serverRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.sm },
+  reset: { alignItems: 'flex-start', paddingVertical: space.md },
   footer: { alignItems: 'center', marginTop: space.xxl },
-  tagline: { fontFamily: fonts.displayItalic, color: colors.ink2, fontSize: 16 },
+  tagline: { color: colors.ink2, fontSize: 16, lineHeight: 24 },
 });
 

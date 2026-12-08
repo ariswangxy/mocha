@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FadeIn, Notice } from '@/components/Chat';
+import { FadeIn, Notice, PinnedNote } from '@/components/Chat';
 import { PillButton } from '@/components/Form';
-import { Caption } from '@/components/Type';
+import { Caption, Voice } from '@/components/Type';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useWide } from '@/lib/useWide';
-import { colors, fonts, glowBackground, gradient, radius, shadow, space, type } from '@/theme';
+import { categoryColor, colors, fonts, radius, shadow, space, type } from '@/theme';
 
 /**
- * Shown instead of the app until someone signs in. Laid out like Lovable's log-in page: the
- * form in a narrow column (demo first, then "or", then the account form) and, on desktop, the
- * signature glow beside it with a glimpse of Mocha's prompt box.
+ * Shown instead of the app until someone signs in: the form in a narrow column (demo first,
+ * then "or", then the account form) and, on desktop, the fridge door beside it: a worried
+ * question, Mocha's calm answer, and the note it would pin.
  */
 export function SignIn() {
   const insets = useSafeAreaInsets();
@@ -88,13 +88,15 @@ export function SignIn() {
       </FadeIn>
       <FadeIn delay={60}>
         <Text style={styles.title}>{creating ? 'Create your account' : 'Log in'}</Text>
-        <Text style={styles.lead}>
-          {creating
-            ? needsInvite
+        {creating ? (
+          <Text style={styles.lead}>
+            {needsInvite
               ? 'You need all three: a username, a password, and the invite code you were given.'
-              : 'Choose a username and a password.'
-            : 'Your first foster. You’re not alone.'}
-        </Text>
+              : 'Choose a username and a password.'}
+          </Text>
+        ) : (
+          <Voice style={styles.tagline}>Your first foster. You’re not alone.</Voice>
+        )}
       </FadeIn>
 
       {serverDown ? (
@@ -108,7 +110,7 @@ export function SignIn() {
             <Caption style={styles.demoCaption}>A sample foster kitten and a real AI. No sign-up.</Caption>
             <View style={styles.or}>
               <View style={styles.orLine} />
-              <Text style={styles.orText}>OR</Text>
+              <Text style={styles.orText}>or</Text>
               <View style={styles.orLine} />
             </View>
           </View>
@@ -162,15 +164,31 @@ export function SignIn() {
         <ScrollView style={styles.wideLeft} contentContainerStyle={styles.wideLeftContent} keyboardShouldPersistTaps="handled">
           {form}
         </ScrollView>
-        <View style={styles.panel}>
-          <FadeIn delay={200}>
-            <View style={styles.preview}>
-              <Text style={styles.previewText}>Is it normal that she’s still hiding under the bed?</Text>
-              <View style={styles.previewSend}>
-                <Feather name="arrow-up" size={18} color={colors.onAccent} />
+        <View style={styles.panel} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.door}>
+            <FadeIn delay={200}>
+              <View style={styles.askBubble}>
+                <Text style={styles.askText}>Is it normal that she’s still hiding under the bed?</Text>
               </View>
-            </View>
-          </FadeIn>
+            </FadeIn>
+            <FadeIn delay={380}>
+              <Text style={styles.speaker}>Mocha</Text>
+              <Text style={styles.reply}>
+                Very normal. Most shy fosters hide for the first few days. Keep her food, water and litter close, sit in the
+                room for a while, and let her come to you.
+              </Text>
+            </FadeIn>
+            <FadeIn delay={560}>
+              <PinnedNote style={styles.doorNote}>
+                <Text style={styles.noteKicker}>Mocha suggests</Text>
+                <View style={styles.noteRow}>
+                  <View style={[styles.noteDot, { backgroundColor: categoryColor.care }]} />
+                  <Text style={styles.noteTitle}>Sit quietly with her for 15 minutes</Text>
+                </View>
+                <Text style={styles.noteMeta}>Every evening · Tasks</Text>
+              </PinnedNote>
+            </FadeIn>
+          </View>
         </View>
       </View>
     );
@@ -199,7 +217,7 @@ function validateUsername(raw: string, creating: boolean): string | null {
   return null;
 }
 
-/** Lovable's input: a label above a 44px pill with an inset shadow; the ring turns blue on focus. */
+/** A label above a 44px field with a cocoa ring that darkens on focus and turns brick on a problem. */
 function Field({ label, hint, problem, onFocus, onBlur, secureTextEntry, ...props }: TextInputProps & { label: string; hint?: string; problem?: string | null }) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -244,75 +262,67 @@ function Field({ label, hint, problem, onFocus, onBlur, secureTextEntry, ...prop
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   narrow: { paddingHorizontal: space.lg, flexGrow: 1 },
-  column: { width: '100%', maxWidth: 350, alignSelf: 'center' },
-  mark: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.66, color: colors.ink },
-  title: { fontFamily: fonts.displayMedium, ...type.headingMd, letterSpacing: -0.6, color: colors.ink, marginTop: space.xl },
-  lead: { fontFamily: fonts.sans, ...type.uiSm, color: colors.ink2, marginTop: 6 },
+  column: { width: '100%', maxWidth: 360, alignSelf: 'center' },
+  mark: { fontFamily: fonts.voiceBold, fontSize: 24, lineHeight: 30, letterSpacing: -0.3, color: colors.ink },
+  title: { fontFamily: fonts.display, ...type.display, color: colors.ink, marginTop: space.xl },
+  lead: { fontFamily: fonts.sans, ...type.uiSm, color: colors.ink2, marginTop: 8 },
+  tagline: { color: colors.ink2, marginTop: 6 },
   notice: { marginTop: space.md, marginHorizontal: -space.lg },
   demo: { marginTop: space.lg },
   demoCaption: { textAlign: 'center', marginTop: 10, color: colors.ink2 },
-  or: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space.lg },
+  or: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: space.lg },
   orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
-  orText: { fontFamily: fonts.sans, fontSize: 11, color: colors.ink2, letterSpacing: 0.4 },
+  orText: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.ink2 },
   fields: { marginTop: space.lg, gap: space.md },
   field: { gap: 6 },
   label: { fontFamily: fonts.sansMedium, ...type.ui, color: colors.ink },
   input: {
     fontFamily: fonts.sans,
-    ...type.ui,
+    fontSize: 16,
     color: colors.ink,
-    height: 44,
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
+    height: 46,
+    paddingHorizontal: 14,
+    borderRadius: radius.sm,
     backgroundColor: colors.surface,
-    backgroundImage: gradient.input,
     // The ring is the focus cue; hide the browser's own outline (web-only, so not in RN's types).
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  inputWithEye: { paddingRight: 44 },
-  eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 44, alignItems: 'center', justifyContent: 'center' },
-  note: { marginLeft: 16 },
+  inputWithEye: { paddingRight: 46 },
+  eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 46, alignItems: 'center', justifyContent: 'center' },
+  note: { marginLeft: 2 },
   submit: { marginTop: space.lg },
   switch: { fontFamily: fonts.sans, ...type.uiSm, color: colors.ink2, textAlign: 'center', marginTop: space.md },
-  switchLink: { color: colors.ink, textDecorationLine: 'underline' },
-  // Desktop: form on the left; the glow panel inset 16px on the right, 12px corners (--radius-hero).
+  switchLink: { fontFamily: fonts.sansBold, color: colors.ink, textDecorationLine: 'underline' },
+  // Desktop: form on the left; the cocoa door inset on the right.
   wideScreen: { flex: 1, flexDirection: 'row', backgroundColor: colors.bg },
   wideLeft: { flex: 1 },
   wideLeftContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl, paddingHorizontal: space.xl },
   panel: {
-    flex: 1,
+    flex: 1.1,
     margin: 16,
-    borderRadius: 12,
-    backgroundImage: glowBackground,
-    backgroundColor: colors.bg,
+    borderRadius: radius.md,
+    backgroundColor: colors.rail,
     alignItems: 'center',
     justifyContent: 'center',
     padding: space.xl,
   },
-  // A glimpse of the prompt box, frosted over the glow.
-  preview: {
-    width: 450,
-    maxWidth: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingLeft: 16,
-    paddingRight: 12,
-    paddingVertical: 12,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(10px)' } as object) : null),
-    boxShadow: shadow.composer,
-  },
-  previewText: { flex: 1, fontFamily: fonts.sans, ...type.ui, color: colors.ink },
-  previewSend: {
-    width: 40,
-    height: 40,
+  door: { width: 440, maxWidth: '100%' },
+  askBubble: {
+    alignSelf: 'flex-end',
+    maxWidth: '85%',
+    backgroundColor: colors.accentSoft,
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accent,
-    backgroundImage: gradient.buttonInverse,
-    boxShadow: shadow.buttonInverse,
+    borderBottomRightRadius: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
+  askText: { fontFamily: fonts.sans, ...type.body, color: colors.ink },
+  speaker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.onRail2, marginTop: space.lg, marginBottom: 4 },
+  reply: { fontFamily: fonts.voice, ...type.voice, color: colors.onRail },
+  doorNote: { marginHorizontal: 0, marginTop: space.lg + 6 },
+  noteKicker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.magnetInk },
+  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  noteDot: { width: 8, height: 8, borderRadius: 4 },
+  noteTitle: { flexShrink: 1, fontFamily: fonts.voiceBold, ...type.title, color: colors.ink },
+  noteMeta: { fontFamily: fonts.sans, ...type.caption, color: colors.ink2, marginTop: 4, marginLeft: 16 },
 });

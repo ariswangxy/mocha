@@ -1,14 +1,15 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import type { ComponentProps } from 'react';
 import { router, type Tabs } from 'expo-router';
 import { useAuth } from '@/lib/auth';
+import { petSubtitle, useMemories, usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
-import { colors, fonts, layout, shadow, space } from '@/theme';
+import { colors, fonts, layout, shadow, space, type } from '@/theme';
+import { focusRing } from './Form';
 import { PetAvatar } from './ScreenHeader';
-import { Caption, Display } from './Type';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -18,20 +19,19 @@ const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   tasks: 'check-circle',
 };
 
-/** A quiet bottom bar: thin icons, small labels, one hairline. On desktop, a sidebar. */
+/** Phones: a cream bar with one hairline. Desktop: the cocoa rail. */
 export function TabBar(props: BottomTabBarProps) {
-  return useWide() ? <Sidebar {...props} /> : <BottomBar {...props} />;
+  return useWide() ? <Rail {...props} /> : <BottomBar {...props} />;
 }
 
 function BottomBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]} accessibilityRole="tablist">
       {state.routes.map((route, index) => {
         const focused = state.index === index;
-        const { options } = descriptors[route.key];
-        const label = (options.title ?? route.name) as string;
-        const color = focused ? colors.ink : colors.muted;
+        const label = (descriptors[route.key].options.title ?? route.name) as string;
+        const color = focused ? colors.ink : colors.ink2;
         return (
           <Pressable
             key={route.key}
@@ -45,10 +45,10 @@ function BottomBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarP
                 navigateToTab(route.key);
               }
             }}
-            style={styles.item}
+            style={({ focused: f }: { pressed: boolean; focused?: boolean }) => [styles.item, focusRing(f)]}
           >
             <Feather name={ICONS[route.name] ?? 'circle'} size={21} color={color} />
-            <Text style={[styles.label, { color }]}>{label}</Text>
+            <Text style={[styles.label, { color }, focused && styles.labelOn]}>{label}</Text>
           </Pressable>
         );
       })}
@@ -56,20 +56,36 @@ function BottomBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarP
   );
 }
 
-/** Desktop navigation: the name at the top, the three sections, and the profile at the bottom. */
-function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
+/**
+ * Desktop: the cocoa enamel rail. Whose home this is (the cat's name plate), the three places,
+ * the rescue's latest instruction pinned where it can't be missed, and the profile.
+ */
+function Rail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { state: auth } = useAuth();
+  const pet = usePet();
+  const memories = useMemories();
+  const pinned = memories?.find((m) => m.category === 'instruction');
   const who = auth.status === 'signedIn' ? (auth.demo ? 'Demo' : auth.username) : '';
   return (
-    <View style={styles.sidebar} accessibilityRole="tablist">
-      <View style={styles.brand}>
-        <Display style={styles.brandName}>Mocha</Display>
-      </View>
-      <View style={styles.nav}>
+    <View style={styles.rail}>
+      <Pressable
+        onPress={() => router.push('/profile')}
+        accessibilityRole="button"
+        accessibilityLabel={pet?.name ? `${pet.name}'s profile` : 'Profile'}
+        style={({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => [styles.plate, hovered && styles.hover, focusRing(focused)]}
+      >
+        <PetAvatar size={44} ring={colors.rail} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.name} numberOfLines={1}>{pet?.name || 'Mocha'}</Text>
+          <Text style={styles.plateSub} numberOfLines={2}>{pet?.name ? petSubtitle(pet) : 'Your foster companion'}</Text>
+        </View>
+      </Pressable>
+
+      <View style={styles.nav} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const label = (descriptors[route.key].options.title ?? route.name) as string;
-          const color = focused ? colors.ink : colors.ink2;
+          const color = focused ? colors.ink : colors.onRail2;
           return (
             <Pressable
               key={route.key}
@@ -80,9 +96,10 @@ function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTabBarPro
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!focused && !event.defaultPrevented) navigateToTab(route.key);
               }}
-              style={({ pressed, hovered }) => [
+              style={({ pressed, hovered, focused: f }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
                 styles.navItem,
-                focused ? styles.navItemOn : (hovered || pressed) && styles.navItemHover,
+                focused ? styles.navItemOn : (hovered || pressed) && styles.hover,
+                f && styles.railFocus,
               ]}
             >
               <Feather name={ICONS[route.name] ?? 'circle'} size={18} color={color} />
@@ -91,16 +108,33 @@ function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTabBarPro
           );
         })}
       </View>
+
+      {pinned ? (
+        <Pressable
+          onPress={() => router.push('/profile')}
+          accessibilityRole="button"
+          accessibilityLabel={`Pinned by the rescue: ${pinned.content}`}
+          style={({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => [styles.pinned, hovered && { backgroundColor: '#44322A' }, focused && styles.railFocus]}
+        >
+          <View style={styles.pinnedHead}>
+            <View style={styles.pin} />
+            <Text style={styles.pinnedLabel}>Pinned by the rescue</Text>
+          </View>
+          <Text style={styles.pinnedText} numberOfLines={5}>{pinned.content}</Text>
+        </Pressable>
+      ) : null}
+
+      <View style={{ flex: 1 }} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Profile, memory and settings"
         onPress={() => router.push('/profile')}
-        style={({ pressed, hovered }) => [styles.profile, (hovered || pressed) && styles.navItemHover]}
+        style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.profile, (hovered || pressed) && styles.hover, focused && styles.railFocus]}
       >
-        <PetAvatar />
+        <Feather name="settings" size={16} color={colors.onRail2} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.navLabel}>Profile</Text>
-          {who ? <Caption numberOfLines={1}>{who}</Caption> : null}
+          <Text style={styles.profileLabel}>Profile and memory</Text>
+          {who ? <Text style={styles.who} numberOfLines={1}>{who}</Text> : null}
         </View>
       </Pressable>
     </View>
@@ -108,34 +142,39 @@ function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTabBarPro
 }
 
 const styles = StyleSheet.create({
-  // Lovable's header: translucent white with a 24px backdrop blur and a hairline.
   bar: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(251, 250, 248, 0.86)',
-    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)' } as object) : null),
+    backgroundColor: colors.bg,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.hairline,
     paddingTop: 10,
   },
-  item: { flex: 1, alignItems: 'center', gap: 4 },
-  label: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 0.1 },
-  sidebar: {
+  item: { flex: 1, alignItems: 'center', gap: 4, borderRadius: 10 },
+  label: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 16 },
+  labelOn: { fontFamily: fonts.sansBold },
+  rail: {
     width: layout.sidebar,
-    backgroundColor: colors.backdrop,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: colors.hairline,
-    paddingHorizontal: 12,
+    backgroundColor: colors.rail,
+    paddingHorizontal: 14,
     paddingTop: space.lg,
-    paddingBottom: 12,
+    paddingBottom: 14,
   },
-  brand: { paddingHorizontal: 12, gap: 4 },
-  brandName: { fontSize: 24, lineHeight: 28, letterSpacing: -0.72 },
-  nav: { marginTop: space.lg, gap: 2, flex: 1 },
-  // Menu items: 36px rows with 10px corners; the chosen one is a raised white chip.
-  navItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, height: 36, borderRadius: 10 },
-  navItemOn: { backgroundColor: colors.surface, boxShadow: shadow.surface },
-  navItemHover: { backgroundColor: colors.hover },
-  navLabel: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink },
-  navLabelOn: { fontFamily: fonts.sansMedium },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 14 },
+  plate: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 14 },
+  name: { fontFamily: fonts.voiceBold, ...type.headingSm, color: colors.onRail },
+  plateSub: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.onRail2, marginTop: 1 },
+  nav: { marginTop: space.lg, gap: 2 },
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, height: 40, borderRadius: 12 },
+  navItemOn: { backgroundColor: colors.bg, boxShadow: shadow.railItem },
+  hover: { backgroundColor: colors.railRaised },
+  railFocus: { outlineStyle: 'solid', outlineWidth: 2, outlineColor: colors.onRail, outlineOffset: 2 } as object,
+  navLabel: { fontFamily: fonts.sansMedium, ...type.ui },
+  navLabelOn: { fontFamily: fonts.sansBold },
+  pinned: { marginTop: space.lg, padding: 14, borderRadius: 14, backgroundColor: colors.railRaised, gap: 6 },
+  pinnedHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pin: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.onRail, boxShadow: 'inset 0px -2px 0px 0px rgba(0, 0, 0, 0.2)' },
+  pinnedLabel: { fontFamily: fonts.sansBold, fontSize: 12, lineHeight: 16, color: colors.onRail2 },
+  pinnedText: { fontFamily: fonts.voice, fontSize: 14, lineHeight: 21, color: colors.onRail },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },
+  profileLabel: { fontFamily: fonts.sansMedium, fontSize: 14, lineHeight: 18, color: colors.onRail },
+  who: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, color: colors.onRail2 },
 });

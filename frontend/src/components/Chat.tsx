@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { categoryColor, colors, fonts, radius, shadow, space, type } from '@/theme';
-import type { FeedItem, ProposalData } from '@/lib/types';
-import { PillButton } from './Form';
-import { Caption, Serif } from './Type';
+import { categoryColor, colors, fonts, motion, radius, shadow, space, type } from '@/theme';
+import type { FeedItem, ProposalData, ProposalItem } from '@/lib/types';
+import { focusRing, PillButton, TextButton } from './Form';
+import { Caption, Voice } from './Type';
+
+const native = Platform.OS !== 'web';
 
 /** Fades and lifts new content in, once. */
 export function FadeIn({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 320, delay, useNativeDriver: Platform.OS !== 'web' }).start();
+    Animated.timing(v, { toValue: 1, duration: 320, delay, easing: Easing.bezier(...motion.decelerate), useNativeDriver: native }).start();
   }, [v, delay]);
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
   return <Animated.View style={{ opacity: v, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
 
+/** The person's own words: a soft cocoa-tinted bubble on the right. */
 export function UserMessage({ text }: { text: string }) {
   return (
     <View style={styles.userRow}>
@@ -26,11 +29,12 @@ export function UserMessage({ text }: { text: string }) {
   );
 }
 
-/** The companion speaks in serif, unboxed, like a letter. */
-export function AssistantMessage({ text }: { text: string }) {
+/** Mocha speaks unboxed, in Literata, like a note from a friend. Its name heads each turn. */
+export function AssistantMessage({ text, showName }: { text: string; showName?: boolean }) {
   return (
     <View style={styles.assistantRow}>
-      <Serif selectable>{text}</Serif>
+      {showName ? <Text style={styles.speaker}>Mocha</Text> : null}
+      <Voice selectable>{text}</Voice>
     </View>
   );
 }
@@ -65,9 +69,8 @@ export function FailedMessage({
         <InlineAction label="Retry" onPress={onRetry} />
         <InlineAction label="Edit" onPress={onEdit} />
       </View>
-      <Caption style={styles.failedNote}>{reason}</Caption>
       <Caption style={styles.failedNote}>
-        If {catName || 'your cat'} seems unwell, don’t wait for Mocha: call your rescue or a vet.
+        {reason} If {catName || 'your cat'} seems unwell, don’t wait for Mocha: call your rescue or a vet.
       </Caption>
       {rescueCall ? <InlineAction label="Call your rescue" onPress={() => Linking.openURL(rescueCall)} /> : null}
     </View>
@@ -80,7 +83,11 @@ function InlineAction({ label, onPress }: { label: string; onPress: () => void }
       onPress={onPress}
       hitSlop={8}
       accessibilityRole="button"
-      style={({ hovered, pressed }) => [styles.inlineAction, (hovered || pressed) && { opacity: 0.6 }]}
+      style={({ hovered, pressed, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
+        styles.inlineAction,
+        (hovered || pressed) && { opacity: 0.6 },
+        focusRing(focused),
+      ]}
     >
       <Caption style={styles.inlineActionText}>{label}</Caption>
     </Pressable>
@@ -89,58 +96,128 @@ function InlineAction({ label, onPress }: { label: string; onPress: () => void }
 
 export function Notice({ text, tone = 'quiet' }: { text: string; tone?: 'quiet' | 'error' }) {
   return (
-    <View style={styles.noticeRow}>
+    <View style={styles.noticeRow} accessibilityLiveRegion={tone === 'error' ? 'polite' : undefined}>
       <View style={[styles.noticeDot, tone === 'error' && { backgroundColor: colors.danger }]} />
       <Caption style={[styles.noticeText, tone === 'error' && { color: colors.danger }]}>{text}</Caption>
     </View>
   );
 }
 
-const STATUS_LINE: Record<ProposalData['status'], string | null> = {
-  pending: null,
-  done: 'Done',
-  partly_done: 'Partly done',
-  declined: 'Not added',
-  dismissed: 'Skipped',
-  expired: 'Expired',
+/** What each verb becomes once it has happened: the receipt left on the door. */
+const DONE: Record<string, string> = {
+  'Add to calendar': 'Added to the calendar',
+  'Update event': 'Event updated',
+  'Delete event': 'Event deleted',
+  'Add task': 'Added to tasks',
+  'Mark done': 'Marked done',
+  'Mark not done': 'Marked not done',
+  'Update task': 'Task updated',
+  'Delete task': 'Task deleted',
 };
 
-export function ProposalCard({
-  data,
-  busy,
-  onDecide,
-}: {
-  data: ProposalData;
-  busy: boolean;
-  onDecide: (approve: boolean) => void;
-}) {
-  const pending = data.status === 'pending';
-  const settled = !pending;
+const STAMP: Partial<Record<ProposalData['status'], string>> = { declined: 'Not added', dismissed: 'Skipped', expired: 'Expired' };
+
+/**
+ * Mocha's suggestion: a paper note held to the door by the caramel magnet (the one place the
+ * caramel appears). Once decided it never vanishes: it settles into a receipt line, or a
+ * stamped line when it was skipped or turned down.
+ */
+export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; busy: boolean; onDecide: (approve: boolean) => void }) {
+  if (data.status !== 'pending') return <ProposalReceipt data={data} />;
+  const one = data.items.length === 1;
   return (
-    <View style={[styles.card, settled && data.status !== 'done' && { opacity: 0.6 }]}>
+    <PinnedNote>
+      <Text style={styles.noteKicker}>Mocha suggests</Text>
       {data.items.map((item, i) => (
-        <View key={i} style={[styles.cardItem, i > 0 && styles.cardItemBorder]}>
-          <View style={[styles.catDot, { backgroundColor: item.category ? categoryColor[item.category] : colors.ink }]} />
-          <View style={{ flex: 1 }}>
-            <Caption style={styles.verb}>{item.verb}</Caption>
-            <Text style={[styles.cardTitle, item.status === 'failed' && { color: colors.danger }]}>{item.title}</Text>
-            <Caption>{item.detail}</Caption>
-            {item.error ? <Caption style={{ color: colors.danger }}>{item.error}</Caption> : null}
+        <View key={i} style={[styles.noteItem, i > 0 && styles.noteItemBorder]}>
+          <View style={styles.noteTitleRow}>
+            <View style={[styles.catDot, item.category ? { backgroundColor: categoryColor[item.category] } : styles.catRing]} />
+            <Text style={styles.noteTitle}>{item.title}</Text>
           </View>
-          {item.status === 'done' ? <Feather name="check" size={16} color={colors.ink} style={{ marginTop: 18 }} /> : null}
+          <Caption style={styles.noteDetail}>{one ? item.detail : `${item.verb} · ${item.detail}`}</Caption>
         </View>
       ))}
-      <View style={styles.cardFooter}>
-        {pending ? (
-          <>
-            <PillButton label="Not now" variant="secondary" size="sm" onPress={() => onDecide(false)} disabled={busy} />
-            <PillButton label={data.items.length > 1 ? `Add all ${data.items.length}` : 'Confirm'} size="sm" onPress={() => onDecide(true)} disabled={busy} />
-          </>
-        ) : (
-          <Caption style={styles.statusLine}>{STATUS_LINE[data.status]}</Caption>
-        )}
+      <View style={styles.noteActions}>
+        <PillButton label={one ? data.items[0].verb : `Do all ${data.items.length}`} size="sm" onPress={() => onDecide(true)} disabled={busy} />
+        <TextButton label="Not now" onPress={() => onDecide(false)} disabled={busy} />
       </View>
+    </PinnedNote>
+  );
+}
+
+function ProposalReceipt({ data }: { data: ProposalData }) {
+  const stamp = STAMP[data.status];
+  return (
+    <FadeIn>
+      <View style={styles.receipts}>
+        {data.items.map((item, i) => (
+          <ReceiptLine key={i} item={item} stamp={stamp} />
+        ))}
+      </View>
+    </FadeIn>
+  );
+}
+
+function ReceiptLine({ item, stamp }: { item: ProposalItem; stamp?: string }) {
+  if (item.status === 'done') {
+    return (
+      <View style={styles.receipt}>
+        <View style={styles.check}><Feather name="check" size={11} color={colors.onAccent} /></View>
+        <Text style={styles.receiptText}>
+          <Text style={styles.receiptStrong}>{DONE[item.verb] ?? 'Done'}</Text> · {item.title}
+          {item.detail ? <Text style={styles.receiptDetail}> · {item.detail}</Text> : null}
+        </Text>
+      </View>
+    );
+  }
+  if (item.status === 'failed') {
+    return (
+      <View style={styles.receipt}>
+        <Feather name="alert-circle" size={15} color={colors.danger} />
+        <Text style={[styles.receiptText, { color: colors.danger }]}>
+          Couldn’t do “{item.title}”{item.error ? `. ${item.error}` : ''}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.receipt}>
+      <Text style={styles.stamp}>{stamp ?? 'Not added'}</Text>
+      <Text style={[styles.receiptText, { color: colors.ink2 }]}>{item.title}</Text>
     </View>
+  );
+}
+
+/** The paper note and its magnet. It drops onto the door once, and the magnet snaps on. */
+export function PinnedNote({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const [drop] = useState(() => new Animated.Value(0));
+  const [snap] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (cancelled) return;
+      if (reduce) {
+        drop.setValue(1);
+        snap.setValue(1);
+        return;
+      }
+      Animated.sequence([
+        Animated.timing(drop, { toValue: 1, duration: 420, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native }),
+        Animated.timing(snap, { toValue: 1, duration: 220, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native }),
+      ]).start();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [drop, snap]);
+  const translateY = drop.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] });
+  const rotate = drop.interpolate({ inputRange: [0, 1], outputRange: ['-2.2deg', '-0.5deg'] });
+  const scale = snap.interpolate({ inputRange: [0, 1], outputRange: [1.35, 1] });
+  return (
+    <Animated.View style={[styles.noteWrap, style, { opacity: drop, transform: [{ translateY }, { rotate }] }]}>
+      <View style={styles.note}>{children}</View>
+      <Animated.View style={[styles.magnet, { transform: [{ scale }] }]} />
+    </Animated.View>
   );
 }
 
@@ -151,8 +228,8 @@ export function TypingDots() {
       Animated.loop(
         Animated.sequence([
           Animated.delay(i * 160),
-          Animated.timing(d, { toValue: 1, duration: 420, useNativeDriver: Platform.OS !== 'web' }),
-          Animated.timing(d, { toValue: 0.25, duration: 420, useNativeDriver: Platform.OS !== 'web' }),
+          Animated.timing(d, { toValue: 1, duration: 420, useNativeDriver: native }),
+          Animated.timing(d, { toValue: 0.25, duration: 420, useNativeDriver: native }),
           Animated.delay((2 - i) * 160),
         ]),
       ),
@@ -169,7 +246,7 @@ export function TypingDots() {
   );
 }
 
-/** First launch: onboarding begins as a conversation, with two quick replies. */
+/** First launch: Mocha's first note, then two quick replies. Onboarding is a conversation. */
 export function Welcome({ onPick, disabled, large }: { onPick: (text: string) => void; disabled: boolean; large?: boolean }) {
   const [picked, setPicked] = useState(false);
   const choose = (t: string) => {
@@ -178,17 +255,18 @@ export function Welcome({ onPick, disabled, large }: { onPick: (text: string) =>
     onPick(t);
   };
   return (
-    <View style={styles.welcome}>
+    <View style={[styles.welcome, large && styles.welcomeLarge]}>
       <FadeIn>
-        <Text style={[styles.welcomeTitle, large && styles.welcomeTitleLarge]}>Your first foster.{'\n'}You’re not alone.</Text>
+        {large ? <Text style={styles.speaker}>Mocha</Text> : null}
+        <Text style={styles.welcomeTitle} accessibilityRole="header">Your first foster.{'\n'}You’re not alone.</Text>
       </FadeIn>
-      <FadeIn delay={180}>
-        <Serif style={styles.welcomeBody}>
-          I'm here for every step: getting ready, the first nervous days, everyday care, and one day, saying goodbye.
-        </Serif>
-        <Serif style={[styles.welcomeBody, { marginTop: space.md }]}>Where are you right now?</Serif>
+      <FadeIn delay={160}>
+        <Voice style={styles.welcomeBody}>
+          I’m here for every step: getting ready, the first nervous days, everyday care, and one day, saying goodbye. I’ll remember what matters about your cat, and nothing goes on your calendar unless you say so.
+        </Voice>
+        <Voice style={[styles.welcomeBody, { marginTop: space.md }]}>Where are you right now?</Voice>
       </FadeIn>
-      <FadeIn delay={360}>
+      <FadeIn delay={320}>
         <View style={styles.quickReplies}>
           {["I'm preparing for a foster cat", 'My foster cat is already here'].map((t) => (
             <PillButton key={t} label={t} variant="secondary" onPress={() => choose(t)} />
@@ -199,12 +277,25 @@ export function Welcome({ onPick, disabled, large }: { onPick: (text: string) =>
   );
 }
 
-/** Demo only: a few things to ask, until the visitor sends their first message. */
+/** Demo only: a few things to ask, until the visitor sends their first message. They wrap on phones. */
 export function Suggestions({ items, onPick, disabled }: { items: string[]; onPick: (text: string) => void; disabled: boolean }) {
   return (
     <View style={styles.suggestions}>
       {items.map((t) => (
-        <PillButton key={t} label={t} variant="secondary" size="sm" disabled={disabled} onPress={() => onPick(t)} />
+        <Pressable
+          key={t}
+          onPress={() => onPick(t)}
+          disabled={disabled}
+          accessibilityRole="button"
+          style={({ hovered, pressed, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
+            styles.suggestion,
+            (hovered || pressed) && { backgroundColor: pressed ? colors.accentSoft : colors.well },
+            disabled && { opacity: 0.4 },
+            focusRing(focused),
+          ]}
+        >
+          <Text style={styles.suggestionText}>{t}</Text>
+        </Pressable>
       ))}
     </View>
   );
@@ -216,56 +307,77 @@ export function feedKey(item: FeedItem) {
 
 const styles = StyleSheet.create({
   userRow: { alignItems: 'flex-end', paddingHorizontal: space.lg, marginVertical: space.sm },
-  // Lovable's prompt bubble: 19px corners with a 3px tail corner.
   userBubble: {
     maxWidth: '82%',
     backgroundColor: colors.accentSoft,
-    borderRadius: 19,
-    borderBottomRightRadius: 3,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
   },
   userText: { fontFamily: fonts.sans, ...type.body, color: colors.ink },
-  userBubbleFailed: { opacity: 0.7 },
+  userBubbleFailed: { opacity: 0.75 },
   failedMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  failedLabel: { fontFamily: fonts.sansMedium, color: colors.ink },
-  failedNote: { color: colors.ink2, textAlign: 'right', maxWidth: 420, marginTop: 2 },
-  inlineAction: { paddingHorizontal: 2, paddingVertical: 2 },
-  inlineActionText: { fontFamily: fonts.sansMedium, color: colors.ink, textDecorationLine: 'underline' },
-  assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: space.sm },
+  failedLabel: { fontFamily: fonts.sansBold, color: colors.ink },
+  failedNote: { color: colors.ink2, textAlign: 'right', maxWidth: 440, marginTop: 4 },
+  inlineAction: { paddingHorizontal: 2, paddingVertical: 2, borderRadius: 4 },
+  inlineActionText: { fontFamily: fonts.sansBold, color: colors.ink, textDecorationLine: 'underline' },
+  assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: space.sm, maxWidth: 680 },
+  speaker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink2, marginBottom: 4 },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, marginVertical: 4 },
   noticeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.muted },
-  noticeText: { flex: 1, fontFamily: fonts.sans, color: colors.ink2 },
-  card: {
-    marginHorizontal: space.lg,
-    marginVertical: space.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    boxShadow: shadow.surface,
-    paddingHorizontal: space.md,
-    paddingTop: 4,
+  noticeText: { flex: 1, color: colors.ink2 },
+  // The note: paper on the door, held by the magnet at its top edge.
+  noteWrap: { marginHorizontal: space.lg, marginTop: space.md + 4, marginBottom: space.sm, maxWidth: 460, alignSelf: 'flex-start' },
+  note: { backgroundColor: colors.surface, borderRadius: radius.note, boxShadow: shadow.note, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 16 },
+  magnet: {
+    position: 'absolute',
+    top: -10,
+    alignSelf: 'center',
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.magnet,
+    boxShadow: shadow.magnet,
   },
-  cardItem: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
-  cardItemBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  catDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
-  verb: { fontFamily: fonts.sansMedium, color: colors.ink2 },
-  cardTitle: { fontFamily: fonts.sansMedium, ...type.title, color: colors.ink, marginVertical: 2 },
-  cardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: space.sm,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.hairline,
+  noteKicker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.magnetInk },
+  noteItem: { paddingVertical: 8 },
+  noteItemBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  noteTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  catDot: { width: 8, height: 8, borderRadius: 4 },
+  catRing: { borderWidth: 1.5, borderColor: colors.ink2 },
+  noteTitle: { flexShrink: 1, fontFamily: fonts.voiceBold, ...type.title, color: colors.ink },
+  noteDetail: { fontSize: 14, lineHeight: 20, marginTop: 2, marginLeft: 16 },
+  noteActions: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: 12 },
+  // Receipts: what the note left behind.
+  receipts: { paddingHorizontal: space.lg, marginVertical: space.sm, gap: 6 },
+  receipt: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  check: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  receiptText: { flex: 1, fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink },
+  receiptStrong: { fontFamily: fonts.sansBold },
+  receiptDetail: { color: colors.ink2 },
+  stamp: {
+    fontFamily: fonts.sansBold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.ink2,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(107, 87, 73, 0.5)',
+    marginTop: 1,
   },
-  statusLine: { fontFamily: fonts.sansMedium, color: colors.ink2 },
   typing: { flexDirection: 'row', gap: 6, paddingVertical: 12 },
   typingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink2 },
-  welcome: { paddingHorizontal: space.lg, paddingTop: space.xxl, alignItems: 'center' },
-  welcomeTitle: { fontFamily: fonts.display, ...type.headingLg, color: colors.ink, textAlign: 'center', marginBottom: space.md },
-  welcomeTitleLarge: { ...type.display },
-  welcomeBody: { color: colors.ink2, textAlign: 'center', maxWidth: 440 },
-  quickReplies: { marginTop: space.lg, gap: 10, alignItems: 'center' },
+  welcome: { paddingHorizontal: space.lg, paddingTop: space.xl, maxWidth: 620 },
+  welcomeLarge: { paddingTop: space.xxl },
+  welcomeTitle: { fontFamily: fonts.voiceBold, ...type.hero, color: colors.ink, marginBottom: space.md },
+  welcomeBody: { color: colors.ink },
+  quickReplies: { marginTop: space.lg, gap: 10, alignItems: 'flex-start' },
   suggestions: { paddingHorizontal: space.md, paddingBottom: space.sm, gap: 8, flexDirection: 'row', flexWrap: 'wrap' },
+  suggestion: { maxWidth: '100%', minHeight: 34, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 17, backgroundColor: colors.surface, boxShadow: shadow.buttonQuiet },
+  suggestionText: { fontFamily: fonts.sansMedium, fontSize: 14, lineHeight: 19, color: colors.ink },
 });

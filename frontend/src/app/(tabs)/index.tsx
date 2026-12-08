@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
-import { differenceInCalendarDays } from 'date-fns';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { AssistantMessage, FadeIn, FailedMessage, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, Welcome } from '@/components/Chat';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { fromYmd } from '@/lib/dates';
+import { petSubtitle, useMemories, usePet } from '@/lib/pet';
 import { phoneLink } from '@/lib/phone';
 import { LoadError } from '@/components/States';
 import { useData } from '@/lib/store';
 import { useWide } from '@/lib/useWide';
-import { STAGES, type FeedItem, type Pet } from '@/lib/types';
+import type { FeedItem } from '@/lib/types';
 import { Caption } from '@/components/Type';
-import { colors, fonts, glow, glowBackground, gradient, layout, motion, radius, shadow, space, type } from '@/theme';
+import { focusRing } from '@/components/Form';
+import { colors, fonts, radius, shadow, space, type } from '@/theme';
 
 const DEMO_SUGGESTIONS = [
   "She's still hiding under the bed. Is that normal?",
@@ -38,7 +38,8 @@ export default function AgentScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
-  const [pet, setPet] = useState<Pet | null>(null);
+  const pet = usePet();
+  const memories = useMemories();
   const tempId = useRef(-1);
 
   const load = useCallback(async () => {
@@ -57,10 +58,6 @@ export default function AgentScreen() {
   useEffect(() => {
     load();
   }, [load]);
-
-  useEffect(() => {
-    api.getPet().then(setPet).catch(() => {});
-  }, [versions.pet]);
 
   // "Start a fresh conversation" in Profile clears the feed.
   useEffect(() => {
@@ -135,12 +132,15 @@ export default function AgentScreen() {
     return r;
   }, [feed, thinking, failed, actionError, loadError]);
 
-  const renderItem = ({ item }: { item: Row }) => {
+  const renderItem = ({ item, index }: { item: Row; index: number }) => {
     switch (item.kind) {
       case 'user':
         return <FadeIn><UserMessage text={item.text} /></FadeIn>;
-      case 'assistant':
-        return <FadeIn><AssistantMessage text={item.text} /></FadeIn>;
+      case 'assistant': {
+        // Mocha's name heads a turn: shown unless the message just before was also Mocha's.
+        const before = rows[index + 1];
+        return <FadeIn><AssistantMessage text={item.text} showName={before?.kind !== 'assistant'} /></FadeIn>;
+      }
       case 'notice':
         return <FadeIn><Notice text={item.text} /></FadeIn>;
       case 'proposal':
@@ -171,16 +171,18 @@ export default function AgentScreen() {
   const showWelcome = loaded && feed.length === 0 && !thinking && !failed && !loadError;
   const showLoadError = loaded && feed.length === 0 && !failed && !!loadError;
   const wide = useWide();
-  const { width } = useWindowDimensions();
-  // On desktop the screen sits in a centred column; the glow reaches past it to the window's edge.
-  const bleed = wide ? Math.max(0, (width - layout.sidebar - layout.chat) / 2) : 0;
+  // Desktop: the rail already carries the cat's name plate, so the header introduces Mocha and
+  // what it remembers. Phones: the header is the name plate.
+  const remembered = memories?.length ?? 0;
+  const header = wide
+    ? { title: 'Mocha', subtitle: pet?.name && remembered ? `Remembers ${remembered} ${remembered === 1 ? 'thing' : 'things'} about ${pet.name}` : 'Your foster companion' }
+    : { title: pet ? pet.name || 'Mocha' : ' ', subtitle: pet ? petSubtitle(pet) : ' ' };
   const showSuggestions = auth.status === 'signedIn' && auth.demo && loaded && !thinking && !feed.some((i) => i.kind === 'user');
 
   return (
     <View style={styles.screen}>
-      {/* The empty chat sits on the signature glow, like a landing page's prompt. */}
-      {showWelcome ? <View pointerEvents="none" style={[styles.glow, { left: -bleed, right: -bleed }]} /> : null}
-      <ScreenHeader title={pet?.name || 'Mocha'} subtitle={showWelcome ? undefined : subtitleFor(pet)} />
+      {/* The empty chat is Mocha's first note: on desktop it needs no header above it. */}
+      {showWelcome ? (wide ? null : <ScreenHeader title="Mocha" />) : <ScreenHeader title={header.title} subtitle={header.subtitle} />}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {!loaded ? (
           <View style={styles.center}><ActivityIndicator color={colors.ink2} /></View>
@@ -201,13 +203,14 @@ export default function AgentScreen() {
             renderItem={renderItem}
             onEndReached={loadOlder}
             onEndReachedThreshold={0.3}
-            contentContainerStyle={{ paddingVertical: space.md }}
+            // Desktop: a short conversation reads from the top, under the header, not from the floor.
+            contentContainerStyle={[{ paddingVertical: space.md }, wide && { flexGrow: 1, justifyContent: 'flex-end' }]}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
           />
         )}
         {showSuggestions ? <Suggestions items={DEMO_SUGGESTIONS} onPick={send} disabled={thinking} /> : null}
-        <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} disabled={thinking} catName={pet?.name} onGlow={showWelcome} keyboardHint={wide} />
+        <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} disabled={thinking} catName={pet?.name} keyboardHint={wide} />
       </KeyboardAvoidingView>
     </View>
   );
@@ -218,44 +221,26 @@ function dismissPending(i: FeedItem): FeedItem {
   return i.kind === 'proposal' && i.data?.status === 'pending' ? { ...i, data: { ...i.data, status: 'dismissed' } } : i;
 }
 
-function subtitleFor(pet: Pet | null): string {
-  if (!pet || (!pet.name && pet.foster_stage === 'unknown')) return 'Your first foster. You’re not alone.';
-  const stage = STAGES.find((s) => s.value === pet.foster_stage)?.label;
-  let day = '';
-  if (pet.arrival_date) {
-    const n = differenceInCalendarDays(new Date(), fromYmd(pet.arrival_date));
-    if (n >= 0) day = `Day ${n + 1} together`;
-    else if (n === -1) day = 'Arrives tomorrow';
-    else day = `Arrives in ${-n} days`;
-  }
-  return [stage, day].filter(Boolean).join(' · ') || 'Your foster companion';
-}
-
-function Composer({ value, onChange, onSend, disabled, catName, onGlow, keyboardHint }: {
+/** The composer: a strip of white paper with a cocoa ring that firms up on focus. */
+function Composer({ value, onChange, onSend, disabled, catName, keyboardHint }: {
   value: string;
   onChange: (t: string) => void;
   onSend: () => void;
   disabled: boolean;
   catName?: string;
-  onGlow?: boolean;
   keyboardHint?: boolean;
 }) {
   const canSend = value.trim().length > 0 && !disabled;
-  const [focus] = useState(() => new Animated.Value(0));
-  const fade = (to: number) =>
-    Animated.timing(focus, { toValue: to, duration: motion.base, easing: Easing.bezier(...motion.decelerate), useNativeDriver: Platform.OS !== 'web' }).start();
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.composerWrap, onGlow && styles.composerWrapOnGlow]}>
-      {/* Lovable's focus underglow: the gradient line, blurred, fading in under the box. */}
-      {/* iOS can't blur a view, and an unblurred line looks wrong, so the underglow is web/Android only. */}
-      {Platform.OS !== 'ios' ? <Animated.View pointerEvents="none" style={[styles.underglow, { opacity: focus }]} /> : null}
-      <View style={[styles.composer, onGlow && styles.composerOnGlow]}>
+    <View style={styles.composerWrap}>
+      <View style={[styles.composer, focused && styles.composerFocused]}>
         <TextInput
           value={value}
           onChangeText={onChange}
-          onFocus={() => fade(1)}
-          onBlur={() => fade(0)}
-          placeholder={catName ? `Ask Mocha anything about ${catName}…` : 'Ask Mocha anything…'}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder={catName ? `Tell Mocha about ${catName}, or ask anything…` : 'Ask Mocha anything…'}
           placeholderTextColor={colors.muted}
           multiline
           // On the web, Enter sends and Shift+Enter starts a new line, as in most chat apps.
@@ -277,7 +262,12 @@ function Composer({ value, onChange, onSend, disabled, catName, onGlow, keyboard
             disabled={!canSend}
             accessibilityRole="button"
             accessibilityLabel="Send"
-            style={({ pressed }) => [styles.send, canSend ? styles.sendOn : styles.sendOff, pressed && { transform: [{ scale: 0.94 }] }]}
+            style={({ pressed, focused: f }: { pressed: boolean; focused?: boolean }) => [
+              styles.send,
+              canSend ? styles.sendOn : styles.sendOff,
+              pressed && { transform: [{ scale: 0.94 }] },
+              focusRing(f),
+            ]}
           >
             <Feather name="arrow-up" size={18} color={canSend ? colors.onAccent : colors.muted} />
           </Pressable>
@@ -290,43 +280,31 @@ function Composer({ value, onChange, onSend, disabled, catName, onGlow, keyboard
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  glow: { position: 'absolute', left: 0, right: 0, top: '30%', bottom: 0, backgroundImage: glowBackground },
   composerWrap: { paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.md },
-  composerWrapOnGlow: { paddingBottom: space.xl },
-  underglow: {
-    position: 'absolute',
-    left: space.md + 24,
-    right: space.md + 24,
-    bottom: space.md - 4,
-    height: 8,
-    borderRadius: radius.pill,
-    backgroundImage: glow.line,
-    filter: 'blur(6px)',
-  },
   composer: {
     backgroundColor: colors.surface,
     borderRadius: radius.composer,
-    borderWidth: 0.5,
-    borderColor: colors.surface,
-    boxShadow: shadow.composerQuiet,
-    padding: 12,
+    boxShadow: shadow.composer,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 10,
     gap: 4,
   },
-  composerOnGlow: { boxShadow: shadow.composer },
+  composerFocused: { boxShadow: shadow.composerFocus },
   input: {
     fontFamily: fonts.sans,
     ...type.body,
     color: colors.ink,
     minHeight: 40,
     maxHeight: 160,
-    paddingHorizontal: 8,
-    paddingTop: 6,
-    paddingBottom: 6,
+    paddingHorizontal: 6,
+    paddingTop: 4,
+    paddingBottom: 4,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 8 },
-  hint: { color: colors.muted },
-  send: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  sendOn: { backgroundColor: colors.accent, backgroundImage: gradient.buttonInverse, boxShadow: shadow.buttonInverse },
-  sendOff: { backgroundColor: 'rgba(0, 0, 0, 0.06)' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 6 },
+  hint: { color: colors.ink2 },
+  send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  sendOn: { backgroundColor: colors.accent, boxShadow: shadow.button },
+  sendOff: { backgroundColor: colors.accentSoft },
 });
