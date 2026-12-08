@@ -30,7 +30,8 @@
       "favicon": "./assets/favicon.png",
       "name": "Mocha",
       "backgroundColor": "#FAF6F0",
-      "themeColor": "#FAF6F0"
+      "themeColor": "#FAF6F0",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-router",

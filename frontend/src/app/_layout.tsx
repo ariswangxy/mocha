@@ -1,7 +1,9 @@
+import '../../global.css';
 import { ReactNode, useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 // Per-weight imports keep unused font files out of the bundle.
 import { HankenGrotesk_400Regular } from '@expo-google-fonts/hanken-grotesk/400Regular';
@@ -55,6 +57,8 @@ export default function RootLayout() {
       <Frame>
         <Gate />
       </Frame>
+      {/* Where React Native Reusables overlays (menus, popovers, tooltips) render. Keep it last. */}
+      <PortalHost />
     </AuthProvider>
   );
 }

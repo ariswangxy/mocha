@@ -33,6 +33,7 @@ export const colors = {
   onRail: '#2E211A', // text on the rail (13.3:1)
   onRail2: '#6B5749', // secondary text on the rail (5.8:1)
   backdrop: '#F3ECE2', // web surround of the phone-width column
+  scrim: 'rgba(46, 33, 26, 0.32)', // behind a dialog: cocoa, never black
 } as const;
 
 export const fonts = {
@@ -73,7 +74,6 @@ export const paragraphGap = 12;
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
-/** Paper notes are almost square-cornered; controls are soft; buttons and chips are pills. */
 /** Corners: fields and small rows 8, notes 8, controls 12, the composer and quick-add 16, buttons as pills. */
 export const radius = { field: 8, note: 8, sm: 12, md: 16, pill: 999 } as const;
 
@@ -134,3 +134,50 @@ export function coatColors(coat: string | null | undefined): [string, string, st
   if (/black/.test(c)) return ['#1F1B19', '#3A322E', '#1F1B19'];
   return ['#5B3A24', '#C9935E', '#8A5A35'];
 }
+
+/**
+ * The same tokens under the names React Native Reusables components use (`bg-primary`,
+ * `text-muted-foreground`, `border-input`...). tailwind.config.js and src/lib/theme.ts both read
+ * this, so a colour is only ever written once, above.
+ */
+export const semanticColors = {
+  background: colors.bg,
+  foreground: colors.ink,
+  card: colors.surface,
+  'card-foreground': colors.ink,
+  popover: colors.surface,
+  'popover-foreground': colors.ink,
+  primary: colors.accent,
+  'primary-foreground': colors.onAccent,
+  secondary: colors.accentSoft,
+  'secondary-foreground': colors.ink,
+  muted: colors.well,
+  'muted-foreground': colors.ink2,
+  accent: colors.well,
+  'accent-foreground': colors.ink,
+  destructive: colors.danger,
+  'destructive-foreground': colors.onAccent,
+  border: colors.border,
+  input: colors.border,
+  ring: colors.focus,
+} as const;
+
+/** Mocha-only colours that have no shadcn name, as Tailwind colours (`text-ink-2`, `border-faint`). */
+export const mochaColors = {
+  surface: colors.surface,
+  well: colors.well,
+  ink: colors.ink,
+  'ink-2': colors.ink2,
+  placeholder: colors.muted,
+  faint: colors.faint,
+  hairline: colors.hairline,
+  hover: colors.hover,
+  pressed: colors.pressed,
+  success: colors.success,
+  magnet: colors.magnet,
+  'magnet-ink': colors.magnetInk,
+  scrim: colors.scrim,
+} as const;
+
+/** `type` keys as Tailwind class names: `bodySm` is `text-body-sm`. */
+export const typeClassNames = Object.keys(type).map((k) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));

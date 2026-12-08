@@ -26,6 +26,7 @@ colors:
   on-rail: "#2E211A"
   on-rail-2: "#6B5749"
   backdrop: "#F3ECE2"
+  scrim: "rgba(46, 33, 26, 0.32)"
   category-vet: "#3F6E8C"
   category-medication: "#A14F6D"
   category-care: "#5E7D58"
@@ -225,7 +226,7 @@ components:
 
 # Design System: Mocha
 
-Source of truth: [`frontend/src/theme.ts`](frontend/src/theme.ts) (React Native, every platform). CSS mirror: [`frontend/design/tokens.css`](frontend/design/tokens.css), for plain web surfaces. If this file and `theme.ts` ever disagree, `theme.ts` wins and this file is stale. Components that carry the system: `components/Chat.tsx`, `Form.tsx`, `TabBar.tsx`, `ScreenHeader.tsx`, `Type.tsx`, `States.tsx`, `SignIn.tsx`, `MonthGrid.tsx`.
+Source of truth: [`frontend/src/theme.ts`](frontend/src/theme.ts) (React Native, every platform). Tailwind (NativeWind) reads it directly, so class names and `StyleSheet` code share one set of values; see [Implementation](#implementation). CSS mirror: [`frontend/design/tokens.css`](frontend/design/tokens.css), maintained by hand for plain web surfaces outside the app. If this file and `theme.ts` ever disagree, `theme.ts` wins and this file is stale. Screens are still built from the hand-written components (`components/Chat.tsx`, `Form.tsx`, `TabBar.tsx`, `ScreenHeader.tsx`, `Type.tsx`, `States.tsx`, `SignIn.tsx`, `MonthGrid.tsx`); the shared component library in `components/ui/` is where they move as each screen is migrated.
 
 ## Overview
 
@@ -271,6 +272,7 @@ A warm cocoa-and-cream palette where value carries the hierarchy and hue is spen
 - **Well** (`well`) and **Backdrop** (`backdrop`): hover fill on paper pills; the surround behind the phone-width column on narrow web.
 - **Accent Soft** (`accent-soft`): the person's own message bubble, selected chips, skeleton bars, the disabled send button.
 - **Hover / Pressed** (cocoa at 5% / 9%): row and chip feedback.
+- **Scrim** (cocoa at 32%): behind a dialog. The door dims; it never goes black.
 - **Rail** (`rail`, oatmeal), **Rail Raised** (`rail-raised`), **On Rail** (`on-rail`, 13.3:1), **On Rail 2** (`on-rail-2`, 5.8:1): the desktop sidebar, its selected item (a flat tint), and its text. The rescue's pinned note sits on the rail under a hairline, not in a card.
 
 ### Named Rules
@@ -425,3 +427,35 @@ The same "M" is the app's mark everywhere outside the app: the app icon (cream `
 - **Don't** label a suggestion's action "Confirm", "OK" or "Approve".
 - **Don't** add badges, streaks, progress rings or other gamification.
 - **Don't** use `faint` for any other text.
+
+## Implementation
+
+The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) and components from React Native Reusables, with Lucide icons. Screens still use `StyleSheet` and the components listed at the top; new and migrated UI uses the components below.
+
+### One set of tokens
+- **`src/theme.ts`** holds every value. Besides `colors`, `fonts`, `type`, `radius` and the rest, it exports `semanticColors` (the same colours under shadcn names: `background`, `foreground`, `primary`, `muted-foreground`, `border`, `ring`...), `mochaColors` (Mocha names with no shadcn equivalent) and `typeClassNames`.
+- **`tailwind.config.js`** `require`s `src/theme.ts` (Tailwind loads config through jiti, which reads TypeScript) and builds colours, the type scale, corners and fonts from it. It defines no values of its own.
+- **`global.css`** is only Tailwind's three layers. There are no CSS variables: Mocha is light only, and plain values let opacity modifiers such as `bg-primary/90` work.
+- **`src/lib/theme.ts`** (`THEME`, `NAV_THEME`) is `semanticColors` again, for code that needs a colour in JavaScript.
+
+### Class names
+- **Colours:** `bg-background` (cream door), `bg-card` / `bg-popover` / `bg-surface` (paper), `bg-muted` / `bg-accent` / `bg-well` (well), `bg-secondary` (accent soft), `bg-primary` / `text-primary-foreground` (cocoa pill, cream text), `text-foreground` / `text-ink`, `text-muted-foreground` / `text-ink-2`, `text-placeholder` (muted), `border-faint`, `border-border` and `border-input` (16% cocoa), `bg-hairline` / `border-hairline` (12%), `bg-hover`, `bg-pressed`, `text-destructive`, `text-success`, `bg-scrim`, and `bg-magnet` / `text-magnet-ink` (suggestions only: the One Magnet Rule still holds).
+- **Type:** one class per `type` role: `text-hero`, `text-display`, `text-pet-name`, `text-heading`, `text-section`, `text-voice`, `text-message`, `text-body`, `text-body-sm`, `text-nav`, `text-button`, `text-secondary`, `text-caption`. Each sets size, line height and tracking. Don't use Tailwind's `text-sm`, `text-lg` and so on.
+- **Weight is a family.** Each weight is loaded as its own font, so `font-normal`, `font-medium` and `font-semibold` set the Hanken family for that weight (heavier names map to 600). `font-voice` and `font-voice-semibold` are Literata. Numeric `font-weight` is turned off, so neither platform fakes a weight.
+- **Corners:** `rounded-md` and `rounded-field` 8px (fields), `rounded-note` 8px, `rounded-lg` 12px (controls, menus), `rounded-xl` 16px (composer, dialogs), `rounded-full` for pills and discs. `rounded-sm` is 6px, for small inner corners only.
+- **`cn()`** (`src/lib/utils.ts`) merges classes with tailwind-merge, taught Mocha's names: the type roles come from `typeClassNames`, so they can't drift from the config, and font weight and font family are one conflict group, so the later class wins as written (`cn('font-medium', 'font-voice')` is Literata).
+
+### Shared rules
+- **Touch targets:** every control is at least 44px to touch. Where it is drawn smaller, it gets `hitSlop` on native and an invisible `::before` of the same reach on web, where `hitSlop` does nothing.
+- **Focus:** `focusRing` in `src/lib/utils.ts` is the one keyboard focus style for controls: a 2px cocoa outline 2px outside, on `:focus-visible`, web only (the same as `focusRing()` in `components/Form.tsx`). Fields use `fieldFocusRing`: the border turns cocoa with a 1px inner ring, so the field's own edge reads as focused.
+- **Disabled** is 0.4 opacity everywhere.
+
+### Components (`src/components/ui/`)
+- **Button:** a pill. Variants `default` (cocoa, cream text, a short cocoa drop), `secondary` (accent soft), `outline` (paper with a 1px border), `ghost`, `destructive` (brick), `link`. Sizes `sm` 34px drawn / 44px to touch, `default` 44px, `lg` 46px, `icon` 44px square. Labels are `text-button` at 500. Web hover lowers a filled pill to 0.92 opacity or fills a quiet one with `well`/`hover`; a press scales to 0.98 on web and darkens on native. The hand-built `PillButton` in `Form.tsx` remains at 34 / 42 / 46px until screens move over.
+- **Checkbox:** the round check from the Tasks list: a 22px circle with a 1.5px `faint` stroke that fills cocoa with a 13px cream check. 44px to touch.
+- **Dialog:** paper (`bg-card`) with a hairline edge, 16px corners, 24px padding, a soft cocoa drop, at most 440px wide, over the cocoa `scrim`. The close button is a 44px circle in the top-right corner, its 18px `ink-2` X lined up with the content padding and labelled "Close"; the header keeps 32px clear on the right so a title never runs under it. Titles are `text-section` 600; descriptions `text-body-sm` in `ink-2`; everything is left aligned.
+- **Input / Textarea:** paper fields, 1px border, 8px corners, `text-body`, `placeholder` colour; Input is 44px tall, Textarea at least 88px. Invalid adds a brick border and ring.
+- **Select:** a 44px paper trigger like Input (`sm` 36px); the menu is paper with a hairline edge and 12px corners; options are 44px rows in `text-body-sm` with a cocoa check.
+- **Text:** `text-body` Hanken in cocoa by default; variants `h1` display, `h2` heading, `h3` section, `h4` body-sm 600, `small` and `muted` secondary, `lead`, `p`, `blockquote` (a hairline rule, no italic), `code`. It reads `TextClassContext`, which is how Button and Badge set their label style.
+- **Badge** (`text-caption` 500 pill), **Separator** (hairline), **Skeleton** (accent soft, breathing), **Avatar** (accent soft fallback disc), **Icon** (a Lucide icon that takes `className`; colour from `text-*`).
+

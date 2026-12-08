@@ -25,6 +25,7 @@
   --mocha-accent-soft: #efe3d4; /* the person's own messages, selected fills */
   --mocha-hover: rgba(46, 33, 26, 0.05);
   --mocha-pressed: rgba(46, 33, 26, 0.09);
+  --mocha-scrim: rgba(46, 33, 26, 0.32); /* behind a dialog: cocoa, never black */
   --mocha-focus: #2e211a;       /* focus rings: 2px cocoa, offset 2px */
   --mocha-danger: #b3412e;      /* brick: destructive actions and failures only */
   --mocha-success: #5e7d58;     /* sage: something that landed */
