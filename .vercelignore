@@ -1,0 +1,12 @@
+# Design tooling stays in Git for development; Vercel never needs it to build or run Mocha.
+.agents/
+.claude/
+.cursor/
+.codex/
+.impeccable/
+
+# Local only
+backend/tests/
+backend/.venv/
+**/__pycache__/
+**/*.db
