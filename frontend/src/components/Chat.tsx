@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { categoryColor, colors, fonts, radius, space } from '@/theme';
+import { categoryColor, colors, fonts, radius, shadow, space, type } from '@/theme';
 import type { FeedItem, ProposalData } from '@/lib/types';
-import { PillButton, TextButton } from './Form';
+import { PillButton } from './Form';
 import { Caption, Serif } from './Type';
 
 /** Fades and lifts new content in, once. */
@@ -68,21 +68,21 @@ export function ProposalCard({
     <View style={[styles.card, settled && data.status !== 'done' && { opacity: 0.6 }]}>
       {data.items.map((item, i) => (
         <View key={i} style={[styles.cardItem, i > 0 && styles.cardItemBorder]}>
-          <View style={[styles.catDot, { backgroundColor: item.category ? categoryColor[item.category] : colors.accent }]} />
+          <View style={[styles.catDot, { backgroundColor: item.category ? categoryColor[item.category] : colors.ink }]} />
           <View style={{ flex: 1 }}>
             <Caption style={styles.verb}>{item.verb}</Caption>
             <Text style={[styles.cardTitle, item.status === 'failed' && { color: colors.danger }]}>{item.title}</Text>
             <Caption>{item.detail}</Caption>
             {item.error ? <Caption style={{ color: colors.danger }}>{item.error}</Caption> : null}
           </View>
-          {item.status === 'done' ? <Feather name="check" size={16} color={colors.accentText} style={{ marginTop: 18 }} /> : null}
+          {item.status === 'done' ? <Feather name="check" size={16} color={colors.ink} style={{ marginTop: 18 }} /> : null}
         </View>
       ))}
       <View style={styles.cardFooter}>
         {pending ? (
           <>
-            <TextButton label="Not now" color={colors.ink2} onPress={() => onDecide(false)} disabled={busy} />
-            <PillButton label={data.items.length > 1 ? `Add all ${data.items.length}` : 'Confirm'} onPress={() => onDecide(true)} disabled={busy} />
+            <PillButton label="Not now" variant="secondary" size="sm" onPress={() => onDecide(false)} disabled={busy} />
+            <PillButton label={data.items.length > 1 ? `Add all ${data.items.length}` : 'Confirm'} size="sm" onPress={() => onDecide(true)} disabled={busy} />
           </>
         ) : (
           <Caption style={styles.statusLine}>{STATUS_LINE[data.status]}</Caption>
@@ -118,7 +118,7 @@ export function TypingDots() {
 }
 
 /** First launch: onboarding begins as a conversation, with two quick replies. */
-export function Welcome({ onPick, disabled }: { onPick: (text: string) => void; disabled: boolean }) {
+export function Welcome({ onPick, disabled, large }: { onPick: (text: string) => void; disabled: boolean; large?: boolean }) {
   const [picked, setPicked] = useState(false);
   const choose = (t: string) => {
     if (picked || disabled) return;
@@ -128,7 +128,7 @@ export function Welcome({ onPick, disabled }: { onPick: (text: string) => void; 
   return (
     <View style={styles.welcome}>
       <FadeIn>
-        <Text style={styles.welcomeTitle}>Your first foster.{'\n'}You're not alone.</Text>
+        <Text style={[styles.welcomeTitle, large && styles.welcomeTitleLarge]}>Your first foster.{'\n'}You’re not alone.</Text>
       </FadeIn>
       <FadeIn delay={180}>
         <Serif style={styles.welcomeBody}>
@@ -139,9 +139,7 @@ export function Welcome({ onPick, disabled }: { onPick: (text: string) => void; 
       <FadeIn delay={360}>
         <View style={styles.quickReplies}>
           {["I'm preparing for a foster cat", 'My foster cat is already here'].map((t) => (
-            <Pressable key={t} onPress={() => choose(t)} style={({ pressed }) => [styles.quickReply, pressed && { backgroundColor: colors.accentSoft }]}>
-              <Text style={styles.quickReplyText}>{t}</Text>
-            </Pressable>
+            <PillButton key={t} label={t} variant="secondary" onPress={() => choose(t)} />
           ))}
         </View>
       </FadeIn>
@@ -154,14 +152,7 @@ export function Suggestions({ items, onPick, disabled }: { items: string[]; onPi
   return (
     <View style={styles.suggestions}>
       {items.map((t) => (
-        <Pressable
-          key={t}
-          disabled={disabled}
-          onPress={() => onPick(t)}
-          style={({ pressed }) => [styles.quickReply, styles.suggestion, pressed && { backgroundColor: colors.accentSoft }]}
-        >
-          <Text style={styles.suggestionText}>{t}</Text>
-        </Pressable>
+        <PillButton key={t} label={t} variant="secondary" size="sm" disabled={disabled} onPress={() => onPick(t)} />
       ))}
     </View>
   );
@@ -173,59 +164,50 @@ export function feedKey(item: FeedItem) {
 
 const styles = StyleSheet.create({
   userRow: { alignItems: 'flex-end', paddingHorizontal: space.lg, marginVertical: space.sm },
+  // Lovable's prompt bubble: 19px corners with a 3px tail corner.
   userBubble: {
     maxWidth: '82%',
     backgroundColor: colors.accentSoft,
-    borderRadius: radius.lg,
-    borderBottomRightRadius: 6,
+    borderRadius: 19,
+    borderBottomRightRadius: 3,
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  userText: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 22, color: colors.ink },
+  userText: { fontFamily: fonts.sans, ...type.body, color: colors.ink },
   assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: space.sm },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, marginVertical: 4 },
-  noticeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accent },
+  noticeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.muted },
   noticeText: { flex: 1, fontFamily: fonts.sans, color: colors.ink2 },
   card: {
     marginHorizontal: space.lg,
     marginVertical: space.sm,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
+    boxShadow: shadow.surface,
     paddingHorizontal: space.md,
     paddingTop: 4,
   },
-  cardItem: { flexDirection: 'row', gap: 12, paddingVertical: 12 },
+  cardItem: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
   cardItemBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  catDot: { width: 7, height: 7, borderRadius: 4, marginTop: 7 },
-  verb: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: colors.ink2 },
-  cardTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 24, color: colors.ink, marginVertical: 1 },
+  catDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
+  verb: { fontFamily: fonts.sansMedium, color: colors.ink2 },
+  cardTitle: { fontFamily: fonts.sansMedium, ...type.title, color: colors.ink, marginVertical: 2 },
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    gap: space.lg,
+    gap: space.sm,
     paddingVertical: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.hairline,
   },
   statusLine: { fontFamily: fonts.sansMedium, color: colors.ink2 },
   typing: { flexDirection: 'row', gap: 6, paddingVertical: 12 },
-  typingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
-  welcome: { paddingHorizontal: space.lg, paddingTop: space.xl },
-  welcomeTitle: { fontFamily: fonts.display, fontSize: 32, lineHeight: 39, color: colors.ink, letterSpacing: -0.3, marginBottom: space.lg },
-  welcomeBody: { color: colors.ink2 },
-  quickReplies: { marginTop: space.lg, gap: 10, alignItems: 'flex-start' },
-  quickReply: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.accent,
-    borderRadius: radius.pill,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-  },
-  quickReplyText: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.accentText },
-  suggestions: { paddingHorizontal: space.md, gap: 8, alignItems: 'flex-start' },
-  suggestion: { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface },
-  suggestionText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.accentText },
+  typingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink2 },
+  welcome: { paddingHorizontal: space.lg, paddingTop: space.xxl, alignItems: 'center' },
+  welcomeTitle: { fontFamily: fonts.display, ...type.headingLg, color: colors.ink, textAlign: 'center', marginBottom: space.md },
+  welcomeTitleLarge: { ...type.display },
+  welcomeBody: { color: colors.ink2, textAlign: 'center', maxWidth: 440 },
+  quickReplies: { marginTop: space.lg, gap: 10, alignItems: 'center' },
+  suggestions: { paddingHorizontal: space.md, paddingBottom: space.sm, gap: 8, flexDirection: 'row', flexWrap: 'wrap' },
 });

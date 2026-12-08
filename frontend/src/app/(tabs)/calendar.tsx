@@ -12,7 +12,7 @@ import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Occurrence } from '@/lib/types';
-import { categoryColor, categoryLabel, colors, fonts, space } from '@/theme';
+import { categoryColor, categoryLabel, colors, fonts, radius, shadow, space } from '@/theme';
 
 const REPEAT: Record<string, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
 
@@ -63,17 +63,17 @@ export default function CalendarScreen() {
       />
       <ScrollView
         contentContainerStyle={{ paddingBottom: space.xxl }}
-        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
         <View style={wide ? styles.columns : null}>
-        <View style={wide ? styles.monthCol : null}>
+        <View style={[styles.cardBig, wide && styles.monthCol]}>
         <View style={styles.monthNav}>
           <Pressable hitSlop={12} onPress={() => shift(-1)} accessibilityLabel="Previous month">
             <Feather name="chevron-left" size={20} color={colors.ink2} />
           </Pressable>
           {!isThisMonth ? (
             <Pressable hitSlop={8} onPress={() => { setMonth(startOfMonth(new Date())); setSelected(today()); }}>
-              <Caption style={{ color: colors.accentText }}>Today</Caption>
+              <Caption style={{ color: colors.ink, fontFamily: fonts.sansMedium, textDecorationLine: 'underline' }}>Today</Caption>
             </Pressable>
           ) : <View />}
           <Pressable hitSlop={12} onPress={() => shift(1)} accessibilityLabel="Next month">
@@ -88,7 +88,7 @@ export default function CalendarScreen() {
         }} />
         </View>
 
-        <View style={wide ? styles.agendaSide : styles.agenda}>
+        <View style={[styles.card, wide ? styles.agendaSide : styles.agenda]}>
           <Label style={styles.agendaTitle}>{agendaTitle(selected)}</Label>
           {error ? <Notice text={error} tone="error" /> : null}
           {dayItems.length === 0 && !error ? <Serif style={styles.empty}>Nothing planned.</Serif> : null}
@@ -96,7 +96,7 @@ export default function CalendarScreen() {
             <Pressable
               key={`${o.id}-${o.occurrence_start}`}
               onPress={() => router.push({ pathname: '/event', params: { id: String(o.id) } })}
-              style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
+              style={({ pressed, hovered }) => [styles.item, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }]}
             >
               <View style={styles.timeCol}>
                 <Caption style={styles.time}>{o.all_day ? 'All day' : timeLabel(o.occurrence_start)}</Caption>
@@ -115,10 +115,10 @@ export default function CalendarScreen() {
           ))}
           <Pressable
             onPress={() => router.push({ pathname: '/event', params: { date: selected } })}
-            style={({ pressed }) => [styles.add, pressed && { opacity: 0.5 }]}
+            style={({ pressed, hovered }) => [styles.add, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }]}
           >
-            <Feather name="plus" size={16} color={colors.accentText} />
-            <Body style={{ color: colors.accentText }}>Add to this day</Body>
+            <Feather name="plus" size={16} color={colors.ink} />
+            <Body style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>Add to this day</Body>
           </Pressable>
         </View>
         </View>
@@ -129,16 +129,19 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.lg, paddingBottom: space.sm },
+  // The month on a white card (26px corners), the day's plan on a list card beside or below it.
+  cardBig: { marginHorizontal: space.md, backgroundColor: colors.surface, borderRadius: radius.lg, boxShadow: shadow.surface, paddingTop: 12, paddingBottom: 8 },
+  card: { marginHorizontal: space.md, backgroundColor: colors.surface, borderRadius: radius.md, boxShadow: shadow.surface, overflow: 'hidden' },
+  monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.md, paddingBottom: space.sm },
   columns: { flexDirection: 'row', alignItems: 'flex-start' },
   monthCol: { flex: 3 },
-  agendaSide: { flex: 2, marginLeft: space.md, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.hairline, minHeight: 360 },
-  agenda: { marginTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, paddingTop: space.lg },
-  agendaTitle: { marginHorizontal: space.lg, marginBottom: space.sm },
-  empty: { marginHorizontal: space.lg, color: colors.ink2, fontFamily: fonts.displayItalic, marginVertical: space.sm },
-  item: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.lg, paddingVertical: 12, gap: 12 },
+  agendaSide: { flex: 2, marginLeft: 0, paddingTop: space.md },
+  agenda: { marginTop: space.md, paddingTop: space.md },
+  agendaTitle: { marginHorizontal: space.md, marginBottom: space.xs, color: colors.ink, fontFamily: fonts.sansMedium },
+  empty: { marginHorizontal: space.md, color: colors.ink2, fontFamily: fonts.sans, marginVertical: space.sm },
+  item: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.md, paddingVertical: 12, gap: 12 },
   timeCol: { width: 64, paddingTop: 4 },
   time: { color: colors.ink2 },
-  bar: { width: 2, alignSelf: 'stretch', borderRadius: 1, marginVertical: 3 },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, paddingVertical: space.md },
+  bar: { width: 3, alignSelf: 'stretch', borderRadius: 2, marginVertical: 3 },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.md, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
 });

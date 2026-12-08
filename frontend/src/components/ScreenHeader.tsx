@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
-import { colors, fonts, space } from '@/theme';
+import { colors, fonts, shadow, space } from '@/theme';
 import { api } from '@/lib/api';
 import { useData } from '@/lib/store';
 import { useWide } from '@/lib/useWide';
@@ -35,7 +35,7 @@ export function PetAvatar() {
   }, [versions.pet]);
   return (
     <View style={styles.avatar}>
-      {initial ? <Text style={styles.initial}>{initial}</Text> : <Feather name="user" size={16} color={colors.accentText} />}
+      {initial ? <Text style={styles.initial}>{initial}</Text> : <Feather name="user" size={16} color={colors.ink} />}
     </View>
   );
 }
@@ -65,15 +65,16 @@ const styles = StyleSheet.create({
     paddingBottom: space.md,
     backgroundColor: colors.bg,
   },
-  subtitle: { marginTop: 2 },
+  subtitle: { marginTop: 4, fontSize: 14, lineHeight: 20 },
   avatar: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.surface,
+    boxShadow: shadow.buttonNeutral,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarButton: { marginTop: 4 },
-  initial: { fontFamily: fonts.sansBold, fontSize: 17, color: colors.accentText, marginTop: -1 },
+  initial: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
 });

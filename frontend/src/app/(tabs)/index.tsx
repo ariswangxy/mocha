@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { differenceInCalendarDays } from 'date-fns';
@@ -9,8 +9,10 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fromYmd } from '@/lib/dates';
 import { useData } from '@/lib/store';
+import { useWide } from '@/lib/useWide';
 import { STAGES, type FeedItem, type Pet } from '@/lib/types';
-import { colors, fonts, radius, space } from '@/theme';
+import { Caption } from '@/components/Type';
+import { colors, fonts, glow, glowBackground, gradient, layout, motion, radius, shadow, space, type } from '@/theme';
 
 const DEMO_SUGGESTIONS = [
   "She's still hiding under the bed. Is that normal?",
@@ -144,18 +146,24 @@ export default function AgentScreen() {
   };
 
   const showWelcome = loaded && feed.length === 0 && !thinking;
+  const wide = useWide();
+  const { width } = useWindowDimensions();
+  // On desktop the screen sits in a centred column; the glow reaches past it to the window's edge.
+  const bleed = wide ? Math.max(0, (width - layout.sidebar - layout.chat) / 2) : 0;
   const showSuggestions = auth.status === 'signedIn' && auth.demo && loaded && !thinking && !feed.some((i) => i.kind === 'user');
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title={pet?.name || 'Mocha'} subtitle={subtitleFor(pet)} />
+      {/* The empty chat sits on the signature glow, like a landing page's prompt. */}
+      {showWelcome ? <View pointerEvents="none" style={[styles.glow, { left: -bleed, right: -bleed }]} /> : null}
+      <ScreenHeader title={pet?.name || 'Mocha'} subtitle={showWelcome ? undefined : subtitleFor(pet)} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {!loaded ? (
-          <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>
+          <View style={styles.center}><ActivityIndicator color={colors.ink2} /></View>
         ) : showWelcome ? (
           <View style={{ flex: 1 }}>
             {error ? <Notice text={error} tone="error" /> : null}
-            <Welcome onPick={send} disabled={thinking} />
+            <Welcome onPick={send} disabled={thinking} large={wide} />
           </View>
         ) : (
           <FlatList
@@ -171,7 +179,7 @@ export default function AgentScreen() {
           />
         )}
         {showSuggestions ? <Suggestions items={DEMO_SUGGESTIONS} onPick={send} disabled={thinking} /> : null}
-        <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} disabled={thinking} catName={pet?.name} />
+        <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} disabled={thinking} catName={pet?.name} onGlow={showWelcome} keyboardHint={wide} />
       </KeyboardAvoidingView>
     </View>
   );
@@ -195,21 +203,31 @@ function subtitleFor(pet: Pet | null): string {
   return [stage, day].filter(Boolean).join(' · ') || 'Your foster companion';
 }
 
-function Composer({ value, onChange, onSend, disabled, catName }: {
+function Composer({ value, onChange, onSend, disabled, catName, onGlow, keyboardHint }: {
   value: string;
   onChange: (t: string) => void;
   onSend: () => void;
   disabled: boolean;
   catName?: string;
+  onGlow?: boolean;
+  keyboardHint?: boolean;
 }) {
   const canSend = value.trim().length > 0 && !disabled;
+  const [focus] = useState(() => new Animated.Value(0));
+  const fade = (to: number) =>
+    Animated.timing(focus, { toValue: to, duration: motion.base, easing: Easing.bezier(...motion.decelerate), useNativeDriver: Platform.OS !== 'web' }).start();
   return (
-    <View style={styles.composerWrap}>
-      <View style={styles.composer}>
+    <View style={[styles.composerWrap, onGlow && styles.composerWrapOnGlow]}>
+      {/* Lovable's focus underglow: the gradient line, blurred, fading in under the box. */}
+      {/* iOS can't blur a view, and an unblurred line looks wrong, so the underglow is web/Android only. */}
+      {Platform.OS !== 'ios' ? <Animated.View pointerEvents="none" style={[styles.underglow, { opacity: focus }]} /> : null}
+      <View style={[styles.composer, onGlow && styles.composerOnGlow]}>
         <TextInput
           value={value}
           onChangeText={onChange}
-          placeholder={catName ? `Ask anything about ${catName}…` : 'Ask anything…'}
+          onFocus={() => fade(1)}
+          onBlur={() => fade(0)}
+          placeholder={catName ? `Ask Mocha anything about ${catName}…` : 'Ask Mocha anything…'}
           placeholderTextColor={colors.muted}
           multiline
           // On the web, Enter sends and Shift+Enter starts a new line, as in most chat apps.
@@ -224,15 +242,18 @@ function Composer({ value, onChange, onSend, disabled, catName }: {
           maxLength={4000}
           accessibilityLabel="Message"
         />
-        <Pressable
-          onPress={onSend}
-          disabled={!canSend}
-          accessibilityRole="button"
-          accessibilityLabel="Send"
-          style={[styles.send, { backgroundColor: canSend ? colors.accent : colors.hairline }]}
-        >
-          <Feather name="arrow-up" size={18} color={canSend ? colors.onAccent : colors.muted} />
-        </Pressable>
+        <View style={styles.toolbar}>
+          <Caption style={styles.hint}>{keyboardHint ? 'Enter to send · Shift+Enter for a new line' : ''}</Caption>
+          <Pressable
+            onPress={onSend}
+            disabled={!canSend}
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            style={({ pressed }) => [styles.send, canSend ? styles.sendOn : styles.sendOff, pressed && { transform: [{ scale: 0.94 }] }]}
+          >
+            <Feather name="arrow-up" size={18} color={canSend ? colors.onAccent : colors.muted} />
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -241,27 +262,43 @@ function Composer({ value, onChange, onSend, disabled, catName }: {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  composerWrap: { paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.sm, backgroundColor: colors.bg },
+  glow: { position: 'absolute', left: 0, right: 0, top: '30%', bottom: 0, backgroundImage: glowBackground },
+  composerWrap: { paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.md },
+  composerWrapOnGlow: { paddingBottom: space.xl },
+  underglow: {
+    position: 'absolute',
+    left: space.md + 24,
+    right: space.md + 24,
+    bottom: space.md - 4,
+    height: 8,
+    borderRadius: radius.pill,
+    backgroundImage: glow.line,
+    filter: 'blur(6px)',
+  },
   composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-    paddingLeft: 16,
-    paddingRight: 6,
-    paddingVertical: 6,
+    borderRadius: radius.composer,
+    borderWidth: 0.5,
+    borderColor: colors.surface,
+    boxShadow: shadow.composerQuiet,
+    padding: 12,
+    gap: 4,
   },
+  composerOnGlow: { boxShadow: shadow.composer },
   input: {
-    flex: 1,
     fontFamily: fonts.sans,
-    fontSize: 16,
-    lineHeight: 21,
+    ...type.body,
     color: colors.ink,
-    maxHeight: 140,
-    paddingTop: 8,
-    paddingBottom: 8,
+    minHeight: 40,
+    maxHeight: 160,
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingBottom: 6,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  send: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginLeft: 8, marginBottom: 2 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 8 },
+  hint: { color: colors.muted },
+  send: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  sendOn: { backgroundColor: colors.accent, backgroundImage: gradient.buttonInverse, boxShadow: shadow.buttonInverse },
+  sendOff: { backgroundColor: 'rgba(0, 0, 0, 0.06)' },
 });

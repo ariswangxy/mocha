@@ -178,7 +178,7 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
           onLongPress={() => remove(m)}
           style={styles.memory}
         >
-          <Caption style={[styles.memoryLabel, m.category === 'instruction' && { color: colors.accentText }]}>{MEMORY_LABEL[m.category]}</Caption>
+          <Caption style={[styles.memoryLabel, m.category === 'instruction' && { color: colors.focus }]}>{MEMORY_LABEL[m.category]}</Caption>
           {editing === m.id ? (
             <View>
               <TextInput value={text} onChangeText={setText} multiline autoFocus style={styles.memoryInput} />
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   notes: { textAlign: 'left', marginHorizontal: space.lg, marginTop: space.sm, minHeight: 60, textAlignVertical: 'top' },
   memoryEmpty: { marginHorizontal: space.lg, color: colors.ink2 },
   memory: { marginHorizontal: space.lg, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  memoryLabel: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.ink2, marginBottom: 2 },
+  memoryLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.ink2, marginBottom: 2 },
   memoryInput: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 23, color: colors.ink, paddingVertical: 4 },
   memoryActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
   memoryAdd: { marginHorizontal: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
@@ -6,7 +6,7 @@ import type { ComponentProps } from 'react';
 import { router, type Tabs } from 'expo-router';
 import { useAuth } from '@/lib/auth';
 import { useWide } from '@/lib/useWide';
-import { colors, fonts, layout, radius, space } from '@/theme';
+import { colors, fonts, layout, shadow, space } from '@/theme';
 import { PetAvatar } from './ScreenHeader';
 import { Caption, Display } from './Type';
 
@@ -31,7 +31,7 @@ function BottomBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarP
         const focused = state.index === index;
         const { options } = descriptors[route.key];
         const label = (options.title ?? route.name) as string;
-        const color = focused ? colors.accentText : colors.ink2;
+        const color = focused ? colors.ink : colors.muted;
         return (
           <Pressable
             key={route.key}
@@ -64,13 +64,12 @@ function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTabBarPro
     <View style={styles.sidebar} accessibilityRole="tablist">
       <View style={styles.brand}>
         <Display style={styles.brandName}>Mocha</Display>
-        <Caption>Your first foster. You’re not alone.</Caption>
       </View>
       <View style={styles.nav}>
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const label = (descriptors[route.key].options.title ?? route.name) as string;
-          const color = focused ? colors.accentText : colors.ink2;
+          const color = focused ? colors.ink : colors.ink2;
           return (
             <Pressable
               key={route.key}
@@ -109,31 +108,34 @@ function Sidebar({ state, descriptors, emitter, navigateToTab }: BottomTabBarPro
 }
 
 const styles = StyleSheet.create({
-  sidebar: {
-    width: layout.sidebar,
-    backgroundColor: colors.backdrop,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: colors.hairline,
-    paddingHorizontal: space.md,
-    paddingTop: space.xl,
-    paddingBottom: space.md,
-  },
-  brand: { paddingHorizontal: 12, gap: 2 },
-  brandName: { fontSize: 30, lineHeight: 36 },
-  nav: { marginTop: space.xl, gap: 4, flex: 1 },
-  navItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, height: 42, borderRadius: radius.sm },
-  navItemOn: { backgroundColor: colors.accentSoft },
-  navItemHover: { backgroundColor: 'rgba(31, 36, 48, 0.04)' },
-  navLabel: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink },
-  navLabelOn: { fontFamily: fonts.sansBold },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.sm },
+  // Lovable's header: translucent white with a 24px backdrop blur and a hairline.
   bar: {
     flexDirection: 'row',
-    backgroundColor: colors.bg,
+    backgroundColor: 'rgba(251, 250, 248, 0.86)',
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)' } as object) : null),
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.hairline,
     paddingTop: 10,
   },
   item: { flex: 1, alignItems: 'center', gap: 4 },
-  label: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 0.3 },
+  label: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 0.1 },
+  sidebar: {
+    width: layout.sidebar,
+    backgroundColor: colors.backdrop,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: colors.hairline,
+    paddingHorizontal: 12,
+    paddingTop: space.lg,
+    paddingBottom: 12,
+  },
+  brand: { paddingHorizontal: 12, gap: 4 },
+  brandName: { fontSize: 24, lineHeight: 28, letterSpacing: -0.72 },
+  nav: { marginTop: space.lg, gap: 2, flex: 1 },
+  // Menu items: 36px rows with 10px corners; the chosen one is a raised white chip.
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, height: 36, borderRadius: 10 },
+  navItemOn: { backgroundColor: colors.surface, boxShadow: shadow.surface },
+  navItemHover: { backgroundColor: colors.hover },
+  navLabel: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink },
+  navLabelOn: { fontFamily: fonts.sansMedium },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 14 },
 });

@@ -10,7 +10,7 @@ import { api } from '@/lib/api';
 import { dayLabel, hmLabel, today } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Task } from '@/lib/types';
-import { colors, fonts, space } from '@/theme';
+import { colors, fonts, gradient, radius, shadow, space, type } from '@/theme';
 
 export default function TasksScreen() {
   const { versions, bump } = useData();
@@ -80,7 +80,7 @@ export default function TasksScreen() {
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: space.xxl }}
-          refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+          refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         >
           <View style={styles.addRow}>
             <Feather name="plus" size={18} color={colors.muted} />
@@ -95,7 +95,7 @@ export default function TasksScreen() {
             />
             {draft.trim() ? (
               <Pressable hitSlop={8} onPress={() => router.push({ pathname: '/task', params: { title: draft.trim() } })}>
-                <Caption style={{ color: colors.accentText }}>Details</Caption>
+                <Caption style={{ color: colors.ink, fontFamily: fonts.sansMedium, textDecorationLine: 'underline' }}>Details</Caption>
               </Pressable>
             ) : null}
           </View>
@@ -117,7 +117,11 @@ export default function TasksScreen() {
                 <Label>Completed · {done.length}</Label>
                 <Feather name={showDone ? 'chevron-up' : 'chevron-down'} size={14} color={colors.muted} />
               </Pressable>
-              {showDone ? done.slice(0, 50).map((t) => <TaskRow key={t.id} task={t} onToggle={toggle} />) : null}
+              {showDone ? (
+                <View style={styles.card}>
+                  {done.slice(0, 50).map((t, i) => <TaskRow key={t.id} task={t} onToggle={toggle} first={i === 0} />)}
+                </View>
+              ) : null}
             </View>
           ) : null}
         </ScrollView>
@@ -130,15 +134,17 @@ function TaskSection({ title, tasks, onToggle, empty }: { title: string; tasks: 
   return (
     <View style={styles.section}>
       <Label style={styles.sectionTitle}>{title}</Label>
-      {tasks.length === 0 && empty ? <Serif style={styles.empty}>{empty}</Serif> : null}
-      {tasks.map((t) => (
-        <TaskRow key={t.id} task={t} onToggle={onToggle} />
-      ))}
+      <View style={styles.card}>
+        {tasks.length === 0 && empty ? <Serif style={styles.empty}>{empty}</Serif> : null}
+        {tasks.map((t, i) => (
+          <TaskRow key={t.id} task={t} onToggle={onToggle} first={i === 0} />
+        ))}
+      </View>
     </View>
   );
 }
 
-function TaskRow({ task, onToggle }: { task: Task; onToggle: (t: Task) => void }) {
+function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) => void; first?: boolean }) {
   const overdue = !task.completed && task.due_date && task.due_date < today();
   const meta = [
     task.due_date ? dayLabel(task.due_date) : null,
@@ -148,7 +154,7 @@ function TaskRow({ task, onToggle }: { task: Task; onToggle: (t: Task) => void }
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/task', params: { id: String(task.id) } })}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+      style={({ pressed, hovered }) => [styles.row, !first && styles.rowBorder, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }]}
     >
       <Pressable
         hitSlop={10}
@@ -170,31 +176,45 @@ function TaskRow({ task, onToggle }: { task: Task; onToggle: (t: Task) => void }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  // Quick add: Lovable's pill input.
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginHorizontal: space.lg,
-    paddingVertical: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
+    gap: 10,
+    marginHorizontal: space.md,
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    backgroundImage: gradient.input,
+    boxShadow: shadow.input,
   },
-  addInput: { flex: 1, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 10 },
-  section: { marginTop: space.lg },
-  sectionTitle: { marginHorizontal: space.lg, marginBottom: 4 },
-  empty: { marginHorizontal: space.lg, color: colors.ink2, fontFamily: fonts.displayItalic, marginVertical: space.sm },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: space.lg, paddingVertical: 11 },
+  addInput: {
+    flex: 1,
+    fontFamily: fonts.sans,
+    ...type.ui,
+    color: colors.ink,
+    paddingVertical: 10,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+  },
+  section: { marginTop: space.lg, marginHorizontal: space.md },
+  sectionTitle: { marginHorizontal: 4, marginBottom: space.sm },
+  // Lovable's list card: white, 18px corners, the half-pixel ring.
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, boxShadow: shadow.surface, overflow: 'hidden' },
+  empty: { marginHorizontal: space.md, color: colors.ink2, fontFamily: fonts.sans, marginVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: space.md, paddingVertical: 12 },
+  rowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   check: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 1.25,
-    borderColor: colors.muted,
+    borderColor: colors.faint,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
   },
-  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent, boxShadow: shadow.buttonInverse },
   doneText: { color: colors.ink2, textDecorationLine: 'line-through' },
-  doneToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.lg, paddingVertical: 4 },
+  doneToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4, paddingVertical: 4, marginBottom: space.sm },
 });

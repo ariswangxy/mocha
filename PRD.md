@@ -25,7 +25,7 @@ If a feature serves none of these, it doesn't ship.
 
 ## 3. Experience principles
 
-- **Quiet.** Warm white background, one butter-yellow accent used sparingly, friendly rounded type (Fraunces titles, Nunito text) and plenty of whitespace. No dashboards, charts, gradients, badges, streaks or other gamification.
+- **Quiet.** Warm off-white surfaces, near-black ink and pill buttons, tight grotesque type (Inter Tight titles, Inter text) and plenty of whitespace, following lovable.dev's design language (see `DESIGN.md`). One signature glow, used only on the sign-in page and the empty chat. No dashboards, charts, badges, streaks or other gamification.
 - **Conversational first.** The app opens on the Agent tab, and everything in Mocha can be done from there, including onboarding.
 - **Reassuring, never alarmist.** It normalizes what's normal ("hiding for the first few days is expected") and is clear and direct when something needs a vet.
 - **Deferential to the people in charge.** The foster organization and the veterinarian have the final say. Mocha never contradicts, reinterprets or changes their instructions.

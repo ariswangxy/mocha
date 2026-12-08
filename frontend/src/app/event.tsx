@@ -156,7 +156,7 @@ export default function EventSheet() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm },
+  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.72, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' },
   notes: { textAlign: 'left', marginHorizontal: space.lg, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
   delete: { alignItems: 'center', marginTop: space.xl },

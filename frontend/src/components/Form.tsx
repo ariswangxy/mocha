@@ -1,10 +1,10 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, fonts, radius, space } from '@/theme';
+import { colors, fonts, gradient, radius, shadow, space, type } from '@/theme';
 import { Body, Label } from './Type';
 
-/** One labelled row in a form. */
+/** One labelled row in a grouped card. */
 export function Row({ label, children, last }: { label: string; children: ReactNode; last?: boolean }) {
   return (
     <View style={[styles.row, !last && styles.rowBorder]}>
@@ -14,11 +14,12 @@ export function Row({ label, children, last }: { label: string; children: ReactN
   );
 }
 
-export function Section({ title, children }: { title?: string; children: ReactNode }) {
+/** A titled group of rows on a white card with a half-pixel ring (Lovable's list card). */
+export function Section({ title, children, plain }: { title?: string; children: ReactNode; plain?: boolean }) {
   return (
     <View style={styles.section}>
       {title ? <Label style={styles.sectionTitle}>{title}</Label> : null}
-      {children}
+      <View style={plain ? null : styles.card}>{children}</View>
     </View>
   );
 }
@@ -35,13 +36,15 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
         Haptics.selectionAsync();
         onChange(v);
       }}
-      trackColor={{ true: colors.accent, false: colors.hairline }}
-      ios_backgroundColor={colors.hairline}
+      trackColor={{ true: colors.focus, false: 'rgba(0, 0, 0, 0.12)' }}
+      thumbColor={colors.surface}
+      ios_backgroundColor="rgba(0, 0, 0, 0.12)"
+      {...({ activeThumbColor: colors.surface } as object)}
     />
   );
 }
 
-/** Pill chips for picking one option. */
+/** Pill chips for picking one option: outlined at rest, inverse (near-black) when chosen. */
 export function Chips<T extends string | number | null>({
   options,
   value,
@@ -62,7 +65,7 @@ export function Chips<T extends string | number | null>({
               Haptics.selectionAsync();
               onChange(o.value);
             }}
-            style={[styles.chip, on && styles.chipOn]}
+            style={({ hovered, pressed }) => [styles.chip, on ? styles.chipOn : (hovered || pressed) && { backgroundColor: pressed ? colors.pressed : colors.hover }]}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
           >
@@ -76,52 +79,80 @@ export function Chips<T extends string | number | null>({
 
 export { DateTimeField } from './DateTimeField';
 
-export function TextButton({ label, onPress, color = colors.accentText, disabled }: { label: string; onPress: () => void; color?: string; disabled?: boolean }) {
+export function TextButton({ label, onPress, color = colors.ink, disabled }: { label: string; onPress: () => void; color?: string; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={10} style={({ pressed }) => ({ opacity: disabled ? 0.35 : pressed ? 0.5 : 1 })}>
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={10} style={({ pressed, hovered }) => ({ opacity: disabled ? 0.35 : pressed ? 0.5 : hovered ? 0.7 : 1 })}>
       <Text style={[styles.textButton, { color }]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function PillButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+/**
+ * Lovable's pill button. `primary` is the near-black inverse button with inner highlights;
+ * `secondary` is white with a neutral ring. `md` is 42px tall, `sm` 32px; `block` fills the row.
+ */
+export function PillButton({ label, onPress, disabled, variant = 'primary', size = 'md', block }: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  variant?: 'primary' | 'secondary';
+  size?: 'sm' | 'md' | 'lg';
+  block?: boolean;
+}) {
+  const primary = variant === 'primary';
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.pill, { opacity: disabled ? 0.4 : pressed ? 0.8 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }] }]}
+      accessibilityRole="button"
+      style={({ pressed, hovered }) => [
+        styles.pill,
+        styles[size],
+        primary ? styles.pillPrimary : styles.pillSecondary,
+        block && styles.block,
+        { opacity: disabled ? 0.4 : hovered && !pressed ? 0.92 : 1, transform: [{ scale: pressed && !disabled ? 0.98 : 1 }] },
+        !primary && (hovered || pressed) && !disabled && { backgroundColor: pressed ? '#F2F2F2' : '#F8F8F8' },
+      ]}
     >
-      <Text style={styles.pillText}>{label}</Text>
+      <Text style={[styles.pillText, size === 'sm' && styles.pillTextSm, { color: primary ? colors.onAccent : colors.ink }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: space.lg },
-  sectionTitle: { marginBottom: space.sm, marginHorizontal: space.lg },
+  section: { marginTop: space.lg, marginHorizontal: space.md },
+  sectionTitle: { marginBottom: space.sm, marginHorizontal: 4 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, boxShadow: shadow.surface, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 52,
     paddingVertical: 8,
-    marginHorizontal: space.lg,
+    paddingHorizontal: space.md,
   },
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
   rowLabel: { color: colors.ink2, width: 96 },
   rowValue: { flex: 1, alignItems: 'flex-end' },
   input: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 6, textAlign: 'right', minWidth: 120 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' },
   chip: {
+    height: 32,
+    justifyContent: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 6,
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
+    boxShadow: shadow.buttonNeutral,
   },
-  chipOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
-  chipText: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink2 },
-  chipTextOn: { color: colors.accentText, fontFamily: fonts.sansMedium },
-  textButton: { fontFamily: fonts.sansMedium, fontSize: 16 },
-  pill: { backgroundColor: colors.accent, paddingHorizontal: 18, paddingVertical: 9, borderRadius: radius.pill },
-  pillText: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.onAccent },
+  chipOn: { backgroundColor: colors.accent, boxShadow: shadow.buttonInverse, backgroundImage: gradient.buttonInverse },
+  chipText: { fontFamily: fonts.sans, ...type.uiSm, color: colors.ink },
+  chipTextOn: { color: colors.onAccent },
+  textButton: { fontFamily: fonts.sansMedium, ...type.ui },
+  pill: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
+  sm: { height: 32, paddingHorizontal: 14 },
+  md: { height: 42, paddingHorizontal: 20 },
+  lg: { height: 44, paddingHorizontal: 20 },
+  block: { alignSelf: 'stretch' },
+  pillPrimary: { backgroundColor: colors.accent, backgroundImage: gradient.buttonInverse, boxShadow: shadow.buttonInverse },
+  pillSecondary: { backgroundColor: colors.surface, backgroundImage: gradient.buttonNeutral, boxShadow: shadow.buttonNeutral },
+  pillText: { fontFamily: fonts.sansMedium, ...type.ui },
+  pillTextSm: { ...type.uiSm },
 });

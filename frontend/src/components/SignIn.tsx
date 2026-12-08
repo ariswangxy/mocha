@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, TextStyle, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeIn, Notice } from '@/components/Chat';
-import { PillButton, TextButton } from '@/components/Form';
-import { Caption, Display, Label, Serif } from '@/components/Type';
+import { PillButton } from '@/components/Form';
+import { Caption } from '@/components/Type';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { colors, fonts, radius, space } from '@/theme';
 import { useWide } from '@/lib/useWide';
+import { colors, fonts, glowBackground, gradient, radius, shadow, space, type } from '@/theme';
 
-/** Shown instead of the app until someone signs in. */
+/**
+ * Shown instead of the app until someone signs in. Laid out like Lovable's log-in page: the
+ * form in a narrow column (demo first, then "or", then the account form) and, on desktop, the
+ * signature glow beside it with a glimpse of Mocha's prompt box.
+ */
 export function SignIn() {
   const insets = useSafeAreaInsets();
   const wide = useWide();
@@ -18,12 +22,11 @@ export function SignIn() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [signup, setSignup] = useState<'open' | 'invite' | 'closed' | null>(null);
   const [demo, setDemo] = useState(false);
-  const [showForm, setShowForm] = useState(false);
   const [serverDown, setServerDown] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [invite, setInvite] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'demo' | 'form' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,13 +40,13 @@ export function SignIn() {
   }, []);
 
   const tryDemo = async () => {
-    setBusy(true);
+    setBusy('demo');
     setError(null);
     try {
       await startDemo();
     } catch (e) {
       setError((e as Error).message);
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -62,55 +65,72 @@ export function SignIn() {
     if (busy) return;
     setTried(true);
     if (!valid) return;
-    setBusy(true);
+    setBusy('form');
     setError(null);
     try {
       await signIn(mode, username.trim(), password, invite.trim() || undefined);
     } catch (e) {
       setError((e as Error).message);
-      setBusy(false);
+      setBusy(null);
     }
   };
 
-  const body =
-    demo && !showForm ? (
-      <FadeIn key="demo" delay={180}>
-        <Serif style={[styles.intro, wide && styles.first]}>
-          {wide
-            ? 'See how it works with a sample foster kitten, already settled in.'
-            : 'An AI companion for first-time foster cat caregivers. It remembers your cat, answers everyday questions, and suggests reminders and tasks. Nothing is added until you approve it.'}
-        </Serif>
-        {error ? <View style={styles.error}><Notice text={error} tone="error" /></View> : null}
-        <View style={styles.actions}>
-          <PillButton label={busy ? 'Setting up…' : 'Try the demo'} onPress={tryDemo} disabled={busy} />
-          <Caption>A sample foster kitten and a real AI. No sign-up.</Caption>
-          <TextButton label="Have an account? Sign in" color={colors.ink2} onPress={() => { setShowForm(true); setTried(false); }} />
-        </View>
+  const switchMode = () => {
+    setMode(creating ? 'login' : 'signup');
+    setError(null);
+    setTried(false);
+  };
+
+  const form = (
+    <View style={styles.column}>
+      <FadeIn>
+        <Text style={styles.mark}>Mocha</Text>
       </FadeIn>
-    ) : (
-      <FadeIn key="form" delay={180}>
-        <Serif style={[styles.intro, wide && styles.first]}>
+      <FadeIn delay={60}>
+        <Text style={styles.title}>{creating ? 'Create your account' : 'Log in'}</Text>
+        <Text style={styles.lead}>
           {creating
             ? needsInvite
-              ? 'Create an account. You need all three: a username, a password, and the invite code you were given.'
-              : 'Create an account with a username and password.'
-            : 'Welcome back. Sign in with your username and password.'}
-        </Serif>
-        <View style={styles.form}>
+              ? 'You need all three: a username, a password, and the invite code you were given.'
+              : 'Choose a username and a password.'
+            : 'Your first foster. You’re not alone.'}
+        </Text>
+      </FadeIn>
+
+      {serverDown ? (
+        <View style={styles.notice}><Notice text="Mocha's server isn't reachable right now. Please try again in a little while." tone="error" /></View>
+      ) : null}
+
+      <FadeIn key={mode} delay={120}>
+        {demo && !creating ? (
+          <View style={styles.demo}>
+            <PillButton label={busy === 'demo' ? 'Setting up…' : 'Try the demo'} variant="secondary" size="lg" block onPress={tryDemo} disabled={!!busy} />
+            <Caption style={styles.demoCaption}>A sample foster kitten and a real AI. No sign-up.</Caption>
+            <View style={styles.or}>
+              <View style={styles.orLine} />
+              <Text style={styles.orText}>OR</Text>
+              <View style={styles.orLine} />
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.fields}>
           <Field label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false}
                  autoComplete="username" textContentType="username" returnKeyType="next"
-                 placeholder={creating ? 'e.g. alex.fosters' : undefined}
+                 placeholder={creating ? 'e.g. alex.fosters' : 'Username'}
                  hint={creating ? 'At least 3 characters, no spaces' : undefined}
                  problem={tried ? problems.username : null} />
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry
                  autoComplete={creating ? 'new-password' : 'current-password'}
                  textContentType={creating ? 'newPassword' : 'password'}
+                 placeholder="Password"
                  hint={creating ? 'At least 8 characters' : undefined}
                  problem={tried ? problems.password : null}
                  returnKeyType={needsInvite ? 'next' : 'go'} onSubmitEditing={submit} />
           {needsInvite ? (
             <FadeIn>
               <Field label="Invite code" value={invite} onChangeText={setInvite} autoCapitalize="none" autoCorrect={false}
+                     placeholder="Invite code"
                      hint="From whoever shared Mocha with you"
                      problem={tried ? problems.invite : null}
                      returnKeyType="go" onSubmitEditing={submit} />
@@ -118,60 +138,41 @@ export function SignIn() {
           ) : null}
         </View>
 
-        {error ? <FadeIn key={error}><View style={styles.error}><Notice text={error} tone="error" /></View></FadeIn> : null}
+        {error ? <FadeIn key={error}><View style={styles.notice}><Notice text={error} tone="error" /></View></FadeIn> : null}
 
-        <View style={styles.actions}>
-          <PillButton label={busy ? 'One moment…' : creating ? 'Create account' : 'Sign in'} onPress={submit} disabled={busy} />
-          {signup && signup !== 'closed' ? (
-            <TextButton
-              label={creating ? 'I already have an account' : 'New here? Create an account'}
-              color={colors.ink2}
-              onPress={() => {
-                setMode(creating ? 'login' : 'signup');
-                setError(null);
-                setTried(false);
-              }}
-            />
-          ) : null}
-          {demo ? (
-            <TextButton label="Try the demo instead" color={colors.ink2} onPress={() => { setShowForm(false); setError(null); }} />
-          ) : null}
+        <View style={styles.submit}>
+          <PillButton label={busy === 'form' ? 'One moment…' : creating ? 'Create account' : 'Continue'} size="lg" block onPress={submit} disabled={!!busy} />
         </View>
-      </FadeIn>
-    );
 
-  const down = serverDown ? (
-    <View style={styles.error}><Notice text="Mocha's server isn't reachable right now. Please try again in a little while." tone="error" /></View>
-  ) : null;
+        {signup && signup !== 'closed' ? (
+          <Text style={styles.switch}>
+            {creating ? 'Already have an account? ' : 'Don’t have an account? '}
+            <Text style={styles.switchLink} onPress={switchMode} accessibilityRole="link">
+              {creating ? 'Log in' : 'Create your account'}
+            </Text>
+          </Text>
+        ) : null}
+      </FadeIn>
+    </View>
+  );
 
   if (wide) {
-    // Desktop: Mocha's pitch on the left, the form in a card on the right.
     return (
-      <ScrollView style={styles.wideScreen} contentContainerStyle={styles.wideContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.wideRow}>
-          <View style={styles.pitch}>
-            <FadeIn><Display style={styles.bigTitle}>Mocha</Display></FadeIn>
-            <FadeIn delay={90}><Serif style={styles.bigTagline}>Your first foster. You’re not alone.</Serif></FadeIn>
-            <FadeIn delay={180}>
-              <Serif style={styles.pitchLead}>An AI companion for first-time foster cat caregivers.</Serif>
-              <View style={styles.points}>
-                {POINTS.map((p) => (
-                  <View key={p} style={styles.point}>
-                    <View style={styles.dot} />
-                    <Serif style={styles.pointText}>{p}</Serif>
-                  </View>
-                ))}
+      <View style={styles.wideScreen}>
+        <ScrollView style={styles.wideLeft} contentContainerStyle={styles.wideLeftContent} keyboardShouldPersistTaps="handled">
+          {form}
+        </ScrollView>
+        <View style={styles.panel}>
+          <FadeIn delay={200}>
+            <View style={styles.preview}>
+              <Text style={styles.previewText}>Is it normal that she’s still hiding under the bed?</Text>
+              <View style={styles.previewSend}>
+                <Feather name="arrow-up" size={18} color={colors.onAccent} />
               </View>
-            </FadeIn>
-          </View>
-          <FadeIn delay={120}>
-            <View style={styles.card}>
-              {down}
-              {body}
             </View>
           </FadeIn>
         </View>
-      </ScrollView>
+      </View>
     );
   }
 
@@ -179,22 +180,13 @@ export function SignIn() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xl }]}
+        contentContainerStyle={[styles.narrow, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xl }]}
       >
-        <FadeIn><Display>Mocha</Display></FadeIn>
-        <FadeIn delay={90}><Serif style={styles.tagline}>Your first foster. You’re not alone.</Serif></FadeIn>
-        {down}
-        {body}
+        {form}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
-
-const POINTS = [
-  'Remembers your cat: the rescue’s instructions, habits, what helps.',
-  'Answers the everyday questions of a first foster, calmly.',
-  'Suggests reminders and tasks. Nothing is added until you approve it.',
-];
 
 function validateUsername(raw: string, creating: boolean): string | null {
   const name = raw.trim().toLowerCase();
@@ -207,32 +199,34 @@ function validateUsername(raw: string, creating: boolean): string | null {
   return null;
 }
 
-/** A labelled input with an underline that warms to the accent on focus, and a hint or problem below. */
+/** Lovable's input: a label above a 44px pill with an inset shadow; the ring turns blue on focus. */
 function Field({ label, hint, problem, onFocus, onBlur, secureTextEntry, ...props }: TextInputProps & { label: string; hint?: string; problem?: string | null }) {
-  const [focus] = useState(() => new Animated.Value(0));
+  const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
-  const to = (v: number) => Animated.timing(focus, { toValue: v, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start();
   const note = problem ?? hint;
   return (
     <View style={styles.field}>
-      <Label style={problem ? { color: colors.danger } : undefined}>{label}</Label>
+      <Text style={styles.label}>{label}</Text>
       <View>
         <TextInput
           placeholderTextColor={colors.muted}
           {...props}
-          onFocus={(e) => { to(1); onFocus?.(e); }}
-          onBlur={(e) => { to(0); onBlur?.(e); }}
+          onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           secureTextEntry={secureTextEntry && hidden}
-          style={[styles.input, secureTextEntry && styles.inputWithEye, problem ? { borderBottomColor: colors.danger } : null]}
+          style={[
+            styles.input,
+            secureTextEntry && styles.inputWithEye,
+            { boxShadow: problem ? shadow.inputError : focused ? shadow.inputFocus : shadow.input },
+          ]}
         />
-        <Animated.View pointerEvents="none" style={[styles.focusLine, { transform: [{ scaleX: focus }] }]} />
         {secureTextEntry ? (
           <Pressable
             onPress={() => setHidden((h) => !h)}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
-            style={({ pressed }) => [styles.eye, { opacity: pressed ? 0.5 : 1 }]}
+            style={({ pressed, hovered }) => [styles.eye, { opacity: pressed ? 0.5 : hovered ? 0.8 : 1 }]}
           >
             <Feather name={hidden ? 'eye' : 'eye-off'} size={18} color={colors.ink2} />
           </Pressable>
@@ -249,46 +243,76 @@ function Field({ label, hint, problem, onFocus, onBlur, secureTextEntry, ...prop
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: space.lg, maxWidth: 480, width: '100%', alignSelf: 'center' },
-  tagline: { color: colors.ink2, marginTop: space.sm },
-  intro: { marginTop: space.xl },
-  form: { marginTop: space.xl, gap: space.lg },
-  field: { gap: 2 },
+  narrow: { paddingHorizontal: space.lg, flexGrow: 1 },
+  column: { width: '100%', maxWidth: 350, alignSelf: 'center' },
+  mark: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.66, color: colors.ink },
+  title: { fontFamily: fonts.displayMedium, ...type.headingMd, letterSpacing: -0.6, color: colors.ink, marginTop: space.xl },
+  lead: { fontFamily: fonts.sans, ...type.uiSm, color: colors.ink2, marginTop: 6 },
+  notice: { marginTop: space.md, marginHorizontal: -space.lg },
+  demo: { marginTop: space.lg },
+  demoCaption: { textAlign: 'center', marginTop: 10, color: colors.ink2 },
+  or: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space.lg },
+  orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
+  orText: { fontFamily: fonts.sans, fontSize: 11, color: colors.ink2, letterSpacing: 0.4 },
+  fields: { marginTop: space.lg, gap: space.md },
+  field: { gap: 6 },
+  label: { fontFamily: fonts.sansMedium, ...type.ui, color: colors.ink },
   input: {
     fontFamily: fonts.sans,
-    fontSize: 17,
+    ...type.ui,
     color: colors.ink,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
-    // The underline is the focus cue on web; hide the browser's own ring (outlineStyle 'none' is web-only, so not in RN's types).
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null),
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    backgroundImage: gradient.input,
+    // The ring is the focus cue; hide the browser's own outline (web-only, so not in RN's types).
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  inputWithEye: { paddingRight: 40 },
-  eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 36, alignItems: 'flex-end', justifyContent: 'center' },
-  first: { marginTop: 0 },
-  wideScreen: { flex: 1, backgroundColor: colors.backdrop },
-  wideContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl, paddingHorizontal: space.xl },
-  wideRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 72, width: '100%', maxWidth: 1040, alignSelf: 'center' },
-  pitch: { flex: 1, maxWidth: 460 },
-  bigTitle: { fontSize: 64, lineHeight: 72, letterSpacing: -1 },
-  bigTagline: { fontSize: 22, lineHeight: 30, color: colors.ink2, marginTop: space.sm },
-  pitchLead: { marginTop: space.xl, fontSize: 18, lineHeight: 27 },
-  points: { marginTop: space.lg, gap: space.md },
-  point: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, marginTop: 9 },
-  pointText: { flex: 1, color: colors.ink2 },
-  card: {
-    width: 420,
+  inputWithEye: { paddingRight: 44 },
+  eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 44, alignItems: 'center', justifyContent: 'center' },
+  note: { marginLeft: 16 },
+  submit: { marginTop: space.lg },
+  switch: { fontFamily: fonts.sans, ...type.uiSm, color: colors.ink2, textAlign: 'center', marginTop: space.md },
+  switchLink: { color: colors.ink, textDecorationLine: 'underline' },
+  // Desktop: form on the left; the glow panel inset 16px on the right, 12px corners (--radius-hero).
+  wideScreen: { flex: 1, flexDirection: 'row', backgroundColor: colors.bg },
+  wideLeft: { flex: 1 },
+  wideLeftContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl, paddingHorizontal: space.xl },
+  panel: {
+    flex: 1,
+    margin: 16,
+    borderRadius: 12,
+    backgroundImage: glowBackground,
     backgroundColor: colors.bg,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: space.xl,
-    boxShadow: '0 18px 48px rgba(31, 36, 48, 0.08)',
   },
-  focusLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: colors.accent },
-  note: { marginTop: 6 },
-  error: { marginTop: space.md, marginHorizontal: -space.lg },
-  actions: { marginTop: space.xl, alignItems: 'flex-start', gap: space.lg },
+  // A glimpse of the prompt box, frosted over the glow.
+  preview: {
+    width: 450,
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingLeft: 16,
+    paddingRight: 12,
+    paddingVertical: 12,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(10px)' } as object) : null),
+    boxShadow: shadow.composer,
+  },
+  previewText: { flex: 1, fontFamily: fonts.sans, ...type.ui, color: colors.ink },
+  previewSend: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+    backgroundImage: gradient.buttonInverse,
+    boxShadow: shadow.buttonInverse,
+  },
 });

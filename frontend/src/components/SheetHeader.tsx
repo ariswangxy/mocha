@@ -34,5 +34,5 @@ const styles = StyleSheet.create({
     paddingBottom: space.md,
   },
   side: { width: 80 },
-  title: { flex: 1, textAlign: 'center', fontSize: 19, fontFamily: fonts.display },
+  title: { flex: 1, textAlign: 'center', fontSize: 18, lineHeight: 22, fontFamily: fonts.sansMedium },
 });

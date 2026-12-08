@@ -31,12 +31,13 @@ Mocha/
 │   │       └── llm.py      OpenAI client wrapper
 │   └── tests/              pytest (data layer, agent loop with a scripted model, accounts + isolation)
 └── frontend/           TypeScript · React Native · Expo SDK 58 · Expo Router
+    ├── design/tokens.css   the design tokens as CSS variables (see DESIGN.md)
     └── src/
         ├── app/            routes: (tabs)/index · calendar · tasks, plus profile · event · task sheets
         ├── components/     type, header, tab bar, chat, month grid, form controls, sign-in
         ├── lib/            api client, auth, types, dates, notifications, data-change store
         │                   (*.web.ts files are the web versions of native-only pieces)
-        └── theme.ts        design tokens
+        └── theme.ts        design tokens (documented in DESIGN.md: a design language measured from lovable.dev)
 ```
 
 ## Running it locally
