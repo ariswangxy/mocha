@@ -1,0 +1,24 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "frontend/public/index.html"
+        ],
+        "createdAt": "2026-12-08T05:56:32.247Z",
+        "reason": "user confirmed: asked to 'Use the cocoa and cream direction' and chose The Fridge Door; #FAF6F0 is the documented cream-door ground in DESIGN.md"
+      }
+    ]
+  }
+}
