@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -90,22 +90,27 @@ function ProfileButton() {
 
 /**
  * Phones: the rescue's latest instruction, pinned under the header where it can't be missed
- * (on desktop it lives in the rail). Cocoa pin, never the caramel magnet: it is the rescue's
- * word, not Mocha's suggestion.
+ * (on desktop it lives in the rail). One line until tapped, so the conversation keeps its
+ * room. Cocoa pin, never the caramel magnet: it is the rescue's word, not Mocha's suggestion.
  */
 export function RescuePin({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
   return (
     <Pressable
-      onPress={() => router.push('/profile')}
+      onPress={() => setOpen((o) => !o)}
       accessibilityRole="button"
       accessibilityLabel={`Pinned by the rescue: ${text}`}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.pinStrip, pressed && { opacity: 0.8 }, focusRing(focused)]}
+      accessibilityHint={open ? 'Collapses the note' : 'Shows the whole note'}
+      accessibilityState={{ expanded: open }}
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.pinStrip, pressed && { opacity: 0.85 }, focusRing(focused)]}
     >
-      <View style={styles.pinHead}>
-        <View style={styles.pin} />
-        <Text style={styles.pinLabel}>Pinned by the rescue</Text>
+      <View style={styles.pinRow}>
+        <View style={[styles.pin, styles.pinInline]} />
+        <Text style={styles.pinText} numberOfLines={open ? undefined : 1}>
+          <Text style={styles.pinLabel}>Pinned by the rescue  </Text>
+          {text}
+        </Text>
       </View>
-      <Text style={styles.pinText} numberOfLines={2}>{text}</Text>
     </Pressable>
   );
 }
@@ -134,16 +139,18 @@ const styles = StyleSheet.create({
     marginHorizontal: space.lg,
     marginBottom: space.sm,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 8,
     borderRadius: radius.note,
     backgroundColor: colors.surface,
     boxShadow: shadow.note,
     gap: 4,
   },
   pinHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pinRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink },
+  pinInline: { marginTop: 7 },
   pinLabel: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink2 },
-  pinText: { fontFamily: fonts.voice, fontSize: 15, lineHeight: 22, color: colors.ink },
+  pinText: { flex: 1, fontFamily: fonts.voice, fontSize: 15, lineHeight: 22, color: colors.ink },
   wrap: {
     flexDirection: 'row',
     alignItems: 'flex-start',

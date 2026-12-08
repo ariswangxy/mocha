@@ -38,6 +38,7 @@ export default function AgentScreen() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
+  const [composing, setComposing] = useState(false); // phones: the keyboard is up
   const pet = usePet();
   const memoriesState = useMemoriesState();
   const memories = memoriesState.data;
@@ -188,7 +189,8 @@ export default function AgentScreen() {
     <View style={styles.screen}>
       {/* The empty chat is Mocha's first note: on desktop it needs no header above it. */}
       {showWelcome || welcomeAboveFailure ? (wide ? null : <ScreenHeader title="Mocha" />) : <ScreenHeader title={header.title} subtitle={header.subtitle} voice={!wide && !!pet?.name} />}
-      {wide || showWelcome || welcomeAboveFailure ? null : pinned ? (
+      {/* Phones: the rescue's note under the header, out of the way while typing. */}
+      {wide || showWelcome || welcomeAboveFailure || composing ? null : pinned ? (
         <RescuePin text={pinned.content} />
       ) : memoriesState.error && !memories ? (
         <RescuePinError onRetry={memoriesState.retry} />
@@ -206,6 +208,7 @@ export default function AgentScreen() {
             <Welcome onPick={send} disabled={thinking} large={wide} />
           </View>
         ) : (
+          <View style={{ flex: 1 }}>
           <FlatList
             inverted
             data={rows}
@@ -220,9 +223,12 @@ export default function AgentScreen() {
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
           />
+          {/* Text scrolling up under the header fades into the cream rather than being cut mid-line. */}
+          <View pointerEvents="none" style={styles.topFade} />
+          </View>
         )}
         {showSuggestions ? <Suggestions items={DEMO_SUGGESTIONS} onPick={send} disabled={thinking} /> : null}
-        <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} disabled={thinking} catName={pet?.name} keyboardHint={wide} />
+        <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} disabled={thinking} catName={pet?.name} keyboardHint={wide} onFocusChange={setComposing} />
       </KeyboardAvoidingView>
     </View>
   );
@@ -233,28 +239,57 @@ function dismissPending(i: FeedItem): FeedItem {
   return i.kind === 'proposal' && i.data?.status === 'pending' ? { ...i, data: { ...i.data, status: 'dismissed' } } : i;
 }
 
-/** The composer: a strip of white paper with a cocoa ring that firms up on focus. */
-function Composer({ value, onChange, onSend, disabled, catName, keyboardHint }: {
+/**
+ * The composer: a strip of white paper with a cocoa ring that firms up on focus. The input
+ * starts one line tall and grows with the text. Desktop keeps a toolbar row for the keyboard
+ * hint; on phones the send disc sits inline, so the conversation keeps its room.
+ */
+function Composer({ value, onChange, onSend, disabled, catName, keyboardHint, onFocusChange }: {
   value: string;
   onChange: (t: string) => void;
   onSend: () => void;
   disabled: boolean;
   catName?: string;
   keyboardHint?: boolean;
+  onFocusChange?: (focused: boolean) => void;
 }) {
   const canSend = value.trim().length > 0 && !disabled;
   const [focused, setFocused] = useState(false);
+  const [contentHeight, setContentHeight] = useState(0);
+  const inline = !keyboardHint;
+  const sendButton = (
+    <Pressable
+      onPress={onSend}
+      disabled={!canSend}
+      accessibilityRole="button"
+      accessibilityLabel="Send"
+      // At least 44pt to touch, whatever the disc's drawn size.
+      hitSlop={inline ? 2 : 5}
+      style={({ pressed, focused: f }: { pressed: boolean; focused?: boolean }) => [
+        styles.send,
+        inline && styles.sendInline,
+        canSend ? styles.sendOn : styles.sendOff,
+        pressed && { transform: [{ scale: 0.94 }] },
+        focusRing(f),
+      ]}
+    >
+      <Feather name="arrow-up" size={18} color={canSend ? colors.onAccent : colors.muted} />
+    </Pressable>
+  );
   return (
-    <View style={styles.composerWrap}>
-      <View style={[styles.composer, focused && styles.composerFocused]}>
+    <View style={[styles.composerWrap, inline && styles.composerWrapInline]}>
+      <View style={[styles.composer, inline && styles.composerInline, focused && styles.composerFocused]}>
         <TextInput
           value={value}
           onChangeText={onChange}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          placeholder={catName ? `Tell Mocha about ${catName}, or ask anything…` : 'Ask Mocha anything…'}
+          onFocus={() => { setFocused(true); onFocusChange?.(true); }}
+          onBlur={() => { setFocused(false); onFocusChange?.(false); }}
+          // Phones get the short form, so the field starts one line tall.
+          placeholder={inline ? (catName ? `Tell Mocha about ${catName}…` : 'Ask Mocha anything…') : catName ? `Tell Mocha about ${catName}, or ask anything…` : 'Ask Mocha anything…'}
           placeholderTextColor={colors.muted}
           multiline
+          {...(Platform.OS === 'web' ? { rows: 1 } : null)}
+          onContentSizeChange={(e) => setContentHeight(e.nativeEvent.contentSize.height)}
           // On the web, Enter sends and Shift+Enter starts a new line, as in most chat apps.
           onKeyPress={Platform.OS === 'web' ? (e) => {
             const k = e.nativeEvent as unknown as { key: string; shiftKey?: boolean; isComposing?: boolean };
@@ -263,27 +298,18 @@ function Composer({ value, onChange, onSend, disabled, catName, keyboardHint }: 
               if (canSend) onSend();
             }
           } : undefined}
-          style={styles.input}
+          style={[styles.input, inline && styles.inputInline, Platform.OS === 'web' && { height: Math.min(160, Math.max(inline ? 40 : 32, contentHeight)) }]}
           maxLength={4000}
           accessibilityLabel="Message"
         />
-        <View style={styles.toolbar}>
-          <Caption style={styles.hint}>{keyboardHint ? 'Enter to send · Shift+Enter for a new line' : ''}</Caption>
-          <Pressable
-            onPress={onSend}
-            disabled={!canSend}
-            accessibilityRole="button"
-            accessibilityLabel="Send"
-            style={({ pressed, focused: f }: { pressed: boolean; focused?: boolean }) => [
-              styles.send,
-              canSend ? styles.sendOn : styles.sendOff,
-              pressed && { transform: [{ scale: 0.94 }] },
-              focusRing(f),
-            ]}
-          >
-            <Feather name="arrow-up" size={18} color={canSend ? colors.onAccent : colors.muted} />
-          </Pressable>
-        </View>
+        {inline ? (
+          sendButton
+        ) : (
+          <View style={styles.toolbar}>
+            <Caption style={styles.hint}>Enter to send · Shift+Enter for a new line</Caption>
+            {sendButton}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -292,6 +318,7 @@ function Composer({ value, onChange, onSend, disabled, catName, keyboardHint }: 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  topFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 20, backgroundImage: `linear-gradient(to bottom, ${colors.bg}, rgba(250, 246, 240, 0))` },
   composerWrap: { paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.md },
   composer: {
     backgroundColor: colors.surface,
@@ -317,6 +344,10 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 6 },
   hint: { color: colors.ink2 },
   send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  sendInline: { width: 40, height: 40, borderRadius: 20 },
+  composerWrapInline: { paddingHorizontal: space.lg - 8, paddingBottom: space.sm + 4 },
+  composerInline: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingLeft: 12, paddingRight: 6, paddingTop: 6, paddingBottom: 6 },
+  inputInline: { flex: 1, minHeight: 40, paddingTop: 8, paddingBottom: 8 },
   sendOn: { backgroundColor: colors.accent, boxShadow: shadow.button },
   sendOff: { backgroundColor: colors.accentSoft },
 });
