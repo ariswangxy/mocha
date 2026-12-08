@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SheetHeader } from '@/components/SheetHeader';
+import { SheetHeader } from '@/components/ScreenHeader';
 import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
 import { Caption } from '@/components/Type';

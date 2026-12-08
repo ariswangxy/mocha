@@ -89,6 +89,8 @@ export const shadow = {
   input: 'inset 0px 0px 0px 1px rgba(46, 33, 26, 0.2)',
   inputFocus: 'inset 0px 0px 0px 1.5px #2E211A',
   inputError: 'inset 0px 0px 0px 1.5px #B3412E',
+  /** The selected item in the sidebar: paper lifted a hair off the oatmeal panel. */
+  navItem: '0px 0px 0px 1px rgba(46, 33, 26, 0.06), 0px 1px 2px 0px rgba(46, 33, 26, 0.08)',
 } as const;
 
 export const motion = {
@@ -99,8 +101,11 @@ export const motion = {
   outQuint: [0.22, 1, 0.36, 1] as const,
 } as const;
 
-/** Web windows at least this wide get the desktop layout: the oatmeal rail and centred screens. */
-export const layout = { wideMin: 860, sidebar: 224, content: 760, calendar: 1040 } as const;
+/**
+ * Web windows at least this wide get the desktop layout: an inset oatmeal sidebar and centred
+ * screens. `sidebar` is the room it takes, including `sidebarInset` of cream on every side of the panel.
+ */
+export const layout = { wideMin: 860, sidebar: 240, sidebarInset: 12, content: 760, calendar: 1040 } as const;
 
 /** Category magnets: muted, distinct from each other and from Mocha's caramel. Dots only. */
 export const categoryColor: Record<string, string> = {
@@ -177,6 +182,10 @@ export const mochaColors = {
   magnet: colors.magnet,
   'magnet-ink': colors.magnetInk,
   scrim: colors.scrim,
+  rail: colors.rail,
+  'rail-raised': colors.railRaised,
+  'on-rail': colors.onRail,
+  'on-rail-2': colors.onRail2,
 } as const;
 
 /** `type` keys as Tailwind class names: `bodySm` is `text-body-sm`. */

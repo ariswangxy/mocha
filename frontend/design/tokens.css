@@ -89,6 +89,7 @@
   --mocha-shadow-input: inset 0 0 0 1px rgba(46, 33, 26, 0.2);
   --mocha-shadow-input-focus: inset 0 0 0 1.5px #2e211a;
   --mocha-shadow-input-error: inset 0 0 0 1.5px #b3412e;
+  --mocha-shadow-nav-item: 0 0 0 1px rgba(46, 33, 26, 0.06), 0 1px 2px 0 rgba(46, 33, 26, 0.08);
 
   /* motion */
   --mocha-duration-fast: 150ms;
@@ -99,7 +100,8 @@
 
   /* layout */
   --mocha-wide-min: 860px;
-  --mocha-sidebar: 224px;
+  --mocha-sidebar: 240px;        /* the room it takes, including the inset */
+  --mocha-sidebar-inset: 12px;  /* cream around the sidebar panel */
   --mocha-content: 760px;
   --mocha-calendar: 1040px;
 }

@@ -207,9 +207,12 @@ components:
   nav-rail:
     backgroundColor: "{colors.rail}"
     textColor: "{colors.on-rail-2}"
-    width: "224px"
+    rounded: "{rounded.md}"
+    border: "1px {colors.hairline}"
+    width: "216px"
+    margin: "12px"
   nav-rail-item-active:
-    backgroundColor: "{colors.rail-raised}"
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.on-rail}"
     typography: "{typography.nav}"
     rounded: "{rounded.sm}"
@@ -217,6 +220,16 @@ components:
   nav-bottom-bar:
     backgroundColor: "{colors.cream-door}"
     textColor: "{colors.ink-2}"
+  nav-bottom-bar-item-active:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.cocoa-ink}"
+    rounded: "{rounded.pill}"
+    size: "56px x 32px"
+  top-bar:
+    backgroundColor: "{colors.cream-door}"
+    textColor: "{colors.cocoa-ink}"
+    typography: "{typography.heading}"
+    height: "64px"
   calendar-day-selected:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.on-accent}"
@@ -226,7 +239,7 @@ components:
 
 # Design System: Mocha
 
-Source of truth: [`frontend/src/theme.ts`](frontend/src/theme.ts) (React Native, every platform). Tailwind (NativeWind) reads it directly, so class names and `StyleSheet` code share one set of values; see [Implementation](#implementation). CSS mirror: [`frontend/design/tokens.css`](frontend/design/tokens.css), maintained by hand for plain web surfaces outside the app. If this file and `theme.ts` ever disagree, `theme.ts` wins and this file is stale. Screens are still built from the hand-written components (`components/Chat.tsx`, `Form.tsx`, `TabBar.tsx`, `ScreenHeader.tsx`, `Type.tsx`, `States.tsx`, `SignIn.tsx`, `MonthGrid.tsx`); the shared component library in `components/ui/` is where they move as each screen is migrated.
+Source of truth: [`frontend/src/theme.ts`](frontend/src/theme.ts) (React Native, every platform). Tailwind (NativeWind) reads it directly, so class names and `StyleSheet` code share one set of values; see [Implementation](#implementation). CSS mirror: [`frontend/design/tokens.css`](frontend/design/tokens.css), maintained by hand for plain web surfaces outside the app. If this file and `theme.ts` ever disagree, `theme.ts` wins and this file is stale. The app shell (`components/TabBar.tsx`, `ScreenHeader.tsx`, `PetAvatar.tsx`, `RescuePin.tsx`) is built on the shared component library in `components/ui/`. Screen content is still built from the hand-written components (`components/Chat.tsx`, `Form.tsx`, `Type.tsx`, `States.tsx`, `SignIn.tsx`, `MonthGrid.tsx`) and moves to the library screen by screen.
 
 ## Overview
 
@@ -234,7 +247,7 @@ Source of truth: [`frontend/src/theme.ts`](frontend/src/theme.ts) (React Native,
 
 Mocha is the fridge door of a foster home. It pins up what matters about the cat, and nothing goes up without you. Every screen is the cream door; the few things that are actually pinned (Mocha's suggestion, the rescue's instruction) are white paper with a soft drop beneath. Everything else is set straight on the door in cocoa ink, organised by type and hairlines rather than boxes.
 
-Two typefaces share the door. Hanken Grotesk carries everything people read and use: chat replies, body text, notes, navigation, forms. Literata is kept for the cat's name and the odd editorial heading, such as the welcome line. On desktop an oatmeal rail holds the cat's name plate, the three places and the rescue's pinned instruction. On a phone the same column sits over a cream bottom bar, with the cat's avatar in the top right.
+Two typefaces share the door. Hanken Grotesk carries everything people read and use: chat replies, body text, notes, navigation, forms. Literata is kept for the cat's name and the odd editorial heading, such as the welcome line. On desktop an oatmeal panel, inset from the window's edges, holds the cat's name plate, the three places, the rescue's pinned instruction and the profile. On a phone the same column sits over a cream bottom bar, with the cat's avatar at the end of each top bar.
 
 There is exactly one bright thing: a caramel magnet, and it belongs to Mocha's suggestions. When a suggestion is confirmed the note settles into a one-line receipt that stays on the door; skipped and declined suggestions stay too, stamped. Nothing is gamified, nothing glows, and the door is calm even when the news is not.
 
@@ -251,7 +264,7 @@ There is exactly one bright thing: a caramel magnet, and it belongs to Mocha's s
 A warm cocoa-and-cream palette where value carries the hierarchy and hue is spent on almost nothing.
 
 ### Primary
-- **Cocoa Ink** (`cocoa-ink`, also `accent`, `focus`, `rail`): all primary text and icons (14.5:1 on the door), the primary pill, the selected calendar day, the checked task, focus rings, and the text on the desktop rail.
+- **Cocoa Ink** (`cocoa-ink`, also `accent`, `focus`, `on-rail`): all primary text and icons (14.5:1 on the door), the primary pill, the selected calendar day, the checked task, focus rings, and the text on the desktop sidebar.
 - **Cream Door** (`cream-door`): the ground of every screen, the phone tab bar and the text on cocoa (`on-accent`).
 - **Paper** (`paper`): only what is pinned or written on: notes, the composer, inputs, secondary pills, the sign-in form panel.
 
@@ -273,7 +286,7 @@ A warm cocoa-and-cream palette where value carries the hierarchy and hue is spen
 - **Accent Soft** (`accent-soft`): the person's own message bubble, selected chips, skeleton bars, the disabled send button.
 - **Hover / Pressed** (cocoa at 5% / 9%): row and chip feedback.
 - **Scrim** (cocoa at 32%): behind a dialog. The door dims; it never goes black.
-- **Rail** (`rail`, oatmeal), **Rail Raised** (`rail-raised`), **On Rail** (`on-rail`, 13.3:1), **On Rail 2** (`on-rail-2`, 5.8:1): the desktop sidebar, its selected item (a flat tint), and its text. The rescue's pinned note sits on the rail under a hairline, not in a card.
+- **Rail** (`rail`, oatmeal), **Rail Raised** (`rail-raised`), **On Rail** (`on-rail`, 13.3:1), **On Rail 2** (`on-rail-2`, 5.8:1): the desktop sidebar panel, its loading placeholders, and its text. The selected item is paper (`paper`) raised a hair off the panel. The rescue's pinned note sits on the panel under a hairline, not in a card.
 
 ### Named Rules
 **The One Magnet Rule.** Caramel (`magnet`, `magnet-ink`) appears only on Mocha's suggestions. Not on buttons, links, focus, selection, the logo or the rail. If something is caramel and is not a pending suggestion, it is wrong.
@@ -297,23 +310,23 @@ All sizes come from `type` in `frontend/src/theme.ts`, paired with a family from
 | Token | Use | Font | Size / line |
 |---|---|---|---|
 | `hero` | the welcome line | Literata 600 | 30/36 |
-| `display` | main page heading ("Mocha", "Calendar", "Tasks") | Hanken 600 | 28/34 |
+| `display` | the sign-in title | Hanken 600 | 28/34 |
 | `petName` | the cat's name, the "Mocha" wordmark | Literata 600 | 24/30 |
-| `heading` | an editor sheet's title field | Hanken 600 | 24/30 |
-| `section` | section headings, note titles, sheet titles | Hanken 600 | 16/24 |
+| `heading` | page titles in the top bar ("Mocha", "Calendar", "Tasks"); an editor sheet's title field | Hanken 600 | 24/30 |
+| `section` | section headings, note titles, sheet titles, the cat's name in the sidebar (Literata 600) | Hanken 600 | 16/24 |
 | `voice` | editorial lines such as the tagline | Literata 400 | 17/26 |
 | `message` | chat messages, both sides; max width 680px | Hanken 400 | 16/26 |
 | `body` | general body, inputs, row values | Hanken 400 | 16/24 |
 | `bodySm` | pinned notes, field labels, compact body | Hanken 400/500 | 15/22 |
-| `nav` | rail navigation and profile link | Hanken 500 | 15/20 |
+| `nav` | sidebar navigation and profile link | Hanken 500 | 15/20 |
 | `button` | button, chip and suggestion labels | Hanken 500 | 14/20 |
 | `secondary` | metadata, subtitles, times, hints | Hanken 400 (500 for labels) | 13/18 |
-| `caption` | tiny labels, tab bar labels, stamps | Hanken 400/500 | 12/16 |
+| `caption` | tiny labels, tab bar labels, top bar captions, the sidebar stage line, stamps | Hanken 400/500 | 12/16 |
 
 Paragraphs in Mocha's replies are separated by `paragraphGap` (12px), not a blank line. Selection is shown with colour, tint or a ring, never by making text bold.
 
 ### Named Rules
-**The Two Typefaces Rule.** Literata is for the cat's name (the rail name plate and the profile), the "Mocha" wordmark, the "M" app mark and the occasional editorial heading (the chat intro, the sign-in tagline). Hanken Grotesk is everything else, including Mocha's replies, notes, rescue instructions, navigation and form fields, at 15 to 16px with comfortable line height. Never set a button, label, list or chat message in Literata.
+**The Two Typefaces Rule.** Literata is for the cat's name (the sidebar name plate and the profile), the "Mocha" wordmark, the "M" app mark and the occasional editorial heading (the chat intro, the sign-in tagline). Hanken Grotesk is everything else, including Mocha's replies, notes, rescue instructions, navigation and form fields, at 15 to 16px with comfortable line height. Never set a button, label, list or chat message in Literata.
 
 **The Sentence Case Rule.** No uppercase, no tracked-out small labels. Section headings are sentence case at 16px, 600, in cocoa ink; small labels ("Pinned by the rescue", the demo label) are 12 to 13px at 500 in `ink-2`.
 
@@ -321,8 +334,8 @@ Paragraphs in Mocha's replies are separated by `paragraphGap` (12px), not a blan
 
 A single reading column on the cream door. Every list, section and header shares one inset, `space.lg` (24px), so text edges line up down the screen. Sections stack at `space.xl` (32px) apart; section labels sit `space.sm` (8px) above their group.
 
-- **Phone (below 860px):** full-width column; on narrow web it is capped at 480px and centred over the `backdrop` with hairline sides. A cream bottom tab bar (Mocha, Calendar, Tasks) with a top hairline. The cat's avatar (38px) at the top right of each screen header opens Profile.
-- **Desktop (860px and wider, `layout.wideMin`):** a 224px oatmeal rail on the left; screens are centred, the chat column at 760px (`layout.content`) and the calendar at 1040px (`layout.calendar`), where the month (flex 3) sits beside the day's agenda (flex 2). Profile, event and task open as sheets held to a 640px form width.
+- **Phone (below 860px):** full-width column; on narrow web it is capped at 480px and centred over the `backdrop` with hairline sides. A cream bottom tab bar (Mocha, Calendar, Tasks) with a top hairline. The cat's avatar (38px, in a 44px button) at the end of each top bar opens Profile.
+- **Desktop (860px and wider, `layout.wideMin`):** an oatmeal sidebar panel on the left, taking 240px (`layout.sidebar`) including its 12px inset (`layout.sidebarInset`); screens are centred, the chat column at 760px (`layout.content`) and the calendar at 1040px (`layout.calendar`), where the month (flex 3) sits beside the day's agenda (flex 2). Profile, event and task open as sheets held to a 640px form width.
 - **Sign-in on desktop:** the form on a paper panel at left (column max 360px), the cream "door" at right showing a rescue note, an exchange and a pinned suggestion as a preview of the product.
 - **Rhythm:** 4 / 8 / 16 / 24 / 32 / 48px. Read-only rows are at least 44px tall, form rows 48px, list rows 56px; touch targets are at least 44px, with `hitSlop` of 4 to 12px where the drawn control is smaller.
 
@@ -335,7 +348,7 @@ Flat by default, with paper as the only lift. Depth is a physical metaphor: thin
 
 ### Shadow Vocabulary
 - **Note** (`0 1px 0 rgba(46,33,26,0.06), 0 14px 28px -14px rgba(46,33,26,0.35)`): suggestion notes, rescue notes on the door and the phone's rescue pin strip.
-- **Magnet** (`inset 0 -3px 0 rgba(0,0,0,0.18), 0 3px 6px rgba(46,33,26,0.3)`): the domed caramel disc and, at 2px, the cream rail pin.
+- **Magnet** (`inset 0 -3px 0 rgba(0,0,0,0.18), 0 3px 6px rgba(46,33,26,0.3)`): the domed caramel disc.
 - **Button** (`inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px -1px rgba(46,33,26,0.3)`): the cocoa primary pill and the live send button.
 - **Quiet ring** (`inset 0 0 0 1px rgba(46,33,26,0.2)`): secondary pills, chips and sign-in inputs at rest. (The composer, quick-add and profile fields use a 1px `border` instead.)
 - **Input focus / error** (`inset 0 0 0 1.5px` cocoa / brick): focused input and selected chip; invalid input. The same cocoa ring marks today on the month grid.
@@ -347,7 +360,7 @@ Flat by default, with paper as the only lift. Depth is a physical metaphor: thin
 
 ## Shapes
 
-Three silhouettes, from `radius` in `theme.ts`. Paper notes and small fields are almost square (8px: `note`, `field`). Controls are soft (12px: rail items, the user's bubble, sign-in fields; 16px: the composer and the tasks quick-add). Actions are pills (999px): buttons, chips, the send disc. Pins and magnets are circles. A pending suggestion note hangs at -0.5deg, settled from -2.2deg as it drops.
+Three silhouettes, from `radius` in `theme.ts`. Paper notes and small fields are almost square (8px: `note`, `field`). Controls are soft (12px: sidebar items, the user's bubble, sign-in fields; 16px: the composer and the tasks quick-add). Actions are pills (999px): buttons, chips, the send disc. Pins and magnets are circles. A pending suggestion note hangs at -0.5deg, settled from -2.2deg as it drops.
 
 ## Components
 
@@ -372,9 +385,11 @@ Cocoa, round and few: one primary per moment.
 - **Quick add (tasks):** a 46px paper field with 16px corners and a 1px `border`, matching the composer.
 
 ### Navigation
-- **Desktop rail:** 224px of oatmeal (`rail`) with cocoa text. The name plate (44px avatar, the cat's name in Literata 24px, the stage line in `on-rail-2`), three nav items (40px, 12px radius, Feather icons at 18px, Hanken 500 15px; active is a flat `rail-raised` tint; hover is `hover`), the rescue's pinned instruction under a hairline in Hanken 15/22, and the profile row at the bottom.
-- **Phone bottom bar:** cream with a top hairline, three items with 21px icons and 12px labels at 500; active is cocoa, resting is `ink-2`.
-- **Focus:** a 2px cocoa outline offset 2px everywhere, on the rail too.
+- **Top bar:** one bar for every screen (`ScreenHeader`). Pages: 64px tall at the page inset, the title in `heading` (Hanken 600 24/30, one line), an optional caption under it in `caption` `ink-2` (wraps to two lines rather than cut off: "Remembers 4 things about Biscuit", "3 open", the year), and an optional action at the end. On a phone the end defaults to the cat's avatar, which opens Profile; on desktop the profile lives in the sidebar. Sheets (profile, event, task) use the same bar with a centred `section` title between a quiet action on the left ("Cancel", "Close", in `ink-2`) and the main one on the right ("Save", "Edit"); both are ghost buttons, 44px to touch. No eyebrows, rules or decoration.
+- **Desktop sidebar:** an oatmeal panel inset 12px from the window on every side, with 16px corners and a hairline border. At the top, a compact name plate (36px avatar; the cat's name in Literata 600 16/24; the stage line in `caption` `on-rail-2`, up to two lines) that opens her profile. Then three places (40px, 12px radius, Lucide icons at 18px, Hanken 500 15px): the current one is paper raised a hair (`shadow.navItem`) in `on-rail`; the rest are `on-rail-2`, with a `hover` tint on hover and `pressed` on press. Under a hairline, the rescue's pinned instruction (a 6px cocoa pin, "Pinned by the rescue" in `caption` 500, the note in Hanken 15/22, up to five lines; it opens Profile), or a "Couldn't load the rescue's note" line with "Try again". At the foot, under a hairline, "Profile and memory" with a settings icon and who is signed in. While the cat loads, the plate is skeleton bars.
+- **Phone bottom bar:** cream with a top hairline. Three items, each a third of the width and at least 52px tall, with 20px Lucide icons over 12px labels at 500. The current one sits in a 56 x 32px `accent-soft` pill in cocoa; the rest are `ink-2`. It respects the bottom safe area, and on Android it hides while the keyboard is open.
+- **Icons:** Lucide everywhere in the shell, the same icon for a place on both bars: message circle (Mocha), calendar (Calendar), circle check (Tasks), settings (Profile). Strokes 1.75, or 2 when current.
+- **Focus:** a 2px cocoa outline offset 2px everywhere, on the sidebar too.
 
 ### Pinned Note (signature)
 Mocha's suggestion, held to the door by the caramel magnet. Paper, 8px radius, Note shadow, padding 22 / 22 / 16, max width 460px. A 22px caramel magnet sits centred on the top edge (top -10px). Item titles are Hanken 600 16px; details are 14px captions; multiple items are split by hairlines, with a hanging 8px category dot so titles align. Actions: a small primary pill named for its action, and "Not now".
@@ -400,7 +415,7 @@ Once decided, a note never vanishes. Approved items become a line: an 18px sage 
 No box. Single-letter weekdays in 12px 500 `ink-2`; 38px day discs; the selected day is a cocoa disc with cream text, today is a 1.5px cocoa ring, out-of-month days are `faint`. A 6px category dot under days with events.
 
 ### Pet Avatar
-A neutral cat silhouette (`MaterialCommunityIcons` "cat", in `ink-2`) on an `accent-soft` disc, with a 2px ring of the ground colour and a 1px hairline beyond. One component everywhere: 44px on the rail, 38px in the phone header, 64px on the profile. While her record loads it is a plain disc.
+A Lucide cat outline (stroke 1.75, half the disc's size, in `ink-2`) on an `accent-soft` disc, with a 2px ring of the colour it sits on and a 1px hairline beyond. One component everywhere (`PetAvatar`): 36px in the sidebar, 38px in the phone top bar, 64px on the profile. While her record loads it is a plain disc.
 
 ### App Mark
 The same "M" is the app's mark everywhere outside the app: the app icon (cream `#F6EDE2` Literata 600 "M" on full-bleed cocoa `#2E211A`), the favicon (the same on a cocoa disc), the Android adaptive icon (cream "M" inside the safe zone over cocoa) and its monochrome variant. The web page's background and theme colour are the cream door `#FAF6F0`, set in `public/index.html` so loading never flashes white. The Android notification accent is `ink-2` `#6B5749`, never caramel.
@@ -409,10 +424,10 @@ The same "M" is the app's mark everywhere outside the app: the app icon (cream `
 
 ### Do:
 - **Do** reserve caramel (`magnet`, `magnet-ink`) for Mocha's pending suggestions only.
-- **Do** pin rescue and vet instructions with a cocoa pin (cream on the rail).
+- **Do** pin rescue and vet instructions with a cocoa pin.
 - **Do** set the cat's name and the occasional editorial heading in Literata; set chat, body text, navigation and forms in Hanken Grotesk.
 - **Do** put lists in hairline groups at the one inset (`space.lg`, 24px), straight on the cream.
-- **Do** use a 2px cocoa focus ring offset 2px on every interactive element (cream on the rail).
+- **Do** use a 2px cocoa focus ring offset 2px on every interactive element.
 - **Do** say overdue with firmer type: "Still open" in Hanken 600 cocoa.
 - **Do** name the proposal button for its action: "Add task", "Add both", "Add all N".
 - **Do** leave decided suggestions on the door as receipts or stamps.
@@ -439,7 +454,7 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 - **`src/lib/theme.ts`** (`THEME`, `NAV_THEME`) is `semanticColors` again, for code that needs a colour in JavaScript.
 
 ### Class names
-- **Colours:** `bg-background` (cream door), `bg-card` / `bg-popover` / `bg-surface` (paper), `bg-muted` / `bg-accent` / `bg-well` (well), `bg-secondary` (accent soft), `bg-primary` / `text-primary-foreground` (cocoa pill, cream text), `text-foreground` / `text-ink`, `text-muted-foreground` / `text-ink-2`, `text-placeholder` (muted), `border-faint`, `border-border` and `border-input` (16% cocoa), `bg-hairline` / `border-hairline` (12%), `bg-hover`, `bg-pressed`, `text-destructive`, `text-success`, `bg-scrim`, and `bg-magnet` / `text-magnet-ink` (suggestions only: the One Magnet Rule still holds).
+- **Colours:** `bg-background` (cream door), `bg-card` / `bg-popover` / `bg-surface` (paper), `bg-muted` / `bg-accent` / `bg-well` (well), `bg-secondary` (accent soft), `bg-primary` / `text-primary-foreground` (cocoa pill, cream text), `text-foreground` / `text-ink`, `text-muted-foreground` / `text-ink-2`, `text-placeholder` (muted), `border-faint`, `border-border` and `border-input` (16% cocoa), `bg-hairline` / `border-hairline` (12%), `bg-hover`, `bg-pressed`, `text-destructive`, `text-success`, `bg-scrim`, `bg-rail` / `bg-rail-raised` / `text-on-rail` / `text-on-rail-2` (the sidebar), and `bg-magnet` / `text-magnet-ink` (suggestions only: the One Magnet Rule still holds).
 - **Type:** one class per `type` role: `text-hero`, `text-display`, `text-pet-name`, `text-heading`, `text-section`, `text-voice`, `text-message`, `text-body`, `text-body-sm`, `text-nav`, `text-button`, `text-secondary`, `text-caption`. Each sets size, line height and tracking. Don't use Tailwind's `text-sm`, `text-lg` and so on.
 - **Weight is a family.** Each weight is loaded as its own font, so `font-normal`, `font-medium` and `font-semibold` set the Hanken family for that weight (heavier names map to 600). `font-voice` and `font-voice-semibold` are Literata. Numeric `font-weight` is turned off, so neither platform fakes a weight.
 - **Corners:** `rounded-md` and `rounded-field` 8px (fields), `rounded-note` 8px, `rounded-lg` 12px (controls, menus), `rounded-xl` 16px (composer, dialogs), `rounded-full` for pills and discs. `rounded-sm` is 6px, for small inner corners only.
@@ -458,4 +473,11 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 - **Select:** a 44px paper trigger like Input (`sm` 36px); the menu is paper with a hairline edge and 12px corners; options are 44px rows in `text-body-sm` with a cocoa check.
 - **Text:** `text-body` Hanken in cocoa by default; variants `h1` display, `h2` heading, `h3` section, `h4` body-sm 600, `small` and `muted` secondary, `lead`, `p`, `blockquote` (a hairline rule, no italic), `code`. It reads `TextClassContext`, which is how Button and Badge set their label style.
 - **Badge** (`text-caption` 500 pill), **Separator** (hairline), **Skeleton** (accent soft, breathing), **Avatar** (accent soft fallback disc), **Icon** (a Lucide icon that takes `className`; colour from `text-*`).
+
+### App shell
+- **`components/TabBar.tsx`:** the tab bar for `(tabs)`. On desktop (`useWide()`) it renders the inset sidebar (`Sidebar`, `NamePlate`, `NavItem`, `RescueNote`, `ProfileLink`); on phones, the bottom bar. Both use one `useTabs` helper, so labels, icons and the `tabPress` event behave the same; phones add a selection haptic.
+- **`components/ScreenHeader.tsx`:** `ScreenHeader` (`variant` `page` or `sheet`, `title`, `subtitle`, `leading`, `trailing`), `HeaderAction` (a ghost text button; `quiet` for the way out) and `SheetHeader`, a preset of the sheet variant with Cancel and Save.
+- **`components/PetAvatar.tsx`** and **`components/RescuePin.tsx`** (the phone's pinned rescue strip and its error line).
+- **Multi-layer shadows** (`shadow.note`, `shadow.navItem`) go through `style={{ boxShadow }}`: NativeWind maps a shadow class to a single native layer.
+- **Layout tokens:** `layout.sidebar` (240) is the room the sidebar takes, including `layout.sidebarInset` (12) of cream around the panel; `(tabs)/_layout.tsx` centres each screen in what is left.
 
