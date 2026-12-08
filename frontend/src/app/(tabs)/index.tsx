@@ -124,7 +124,8 @@ export default function AgentScreen() {
       setActionError(null);
       setThinking(true);
     };
-    if (welcoming.current) withViewTransition(start);
+    // Wait for the change to land: a send that fails at once must not be overtaken by it.
+    if (welcoming.current) await withViewTransition(start);
     else start();
     try {
       const res = await api.send(message);

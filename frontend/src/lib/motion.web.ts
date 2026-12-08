@@ -37,15 +37,22 @@ if (typeof document !== 'undefined' && !document.getElementById('mocha-motion'))
   document.head.appendChild(style);
 }
 
-type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => unknown };
+type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => { updateCallbackDone: Promise<void> } };
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-/** Runs a state change as a view transition: named elements glide, the rest cross-fades. */
-export function withViewTransition(update: () => void) {
+/**
+ * Runs a state change as a view transition: named elements glide, the rest cross-fades.
+ * The browser applies the change a frame later, so the promise resolves once it has run: await it
+ * before work whose outcome must land after the change (a send that can fail at once).
+ */
+export function withViewTransition(update: () => void): Promise<void> {
   const doc = typeof document !== 'undefined' ? (document as ViewTransitionDocument) : null;
-  if (!doc?.startViewTransition || doc.visibilityState !== 'visible' || reduced()) return update();
-  doc.startViewTransition(() => flushSync(update));
+  if (!doc?.startViewTransition || doc.visibilityState !== 'visible' || reduced()) {
+    update();
+    return Promise.resolve();
+  }
+  return doc.startViewTransition(() => flushSync(update)).updateCallbackDone.catch(() => undefined);
 }
 
 /** A ref that names an element for view transitions. Names are unique on screen. */
