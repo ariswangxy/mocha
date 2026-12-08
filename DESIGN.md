@@ -381,7 +381,7 @@ Cocoa, round and few: one primary per moment.
 - **Sign-in fields:** 46px tall, 12px radius, paper, quiet ring; focus is a 1.5px cocoa inset ring; error is a 1.5px brick ring with a brick caption below.
 - **Form rows:** at least 48px, inside a hairline group; a 104px `ink-2` label at left in `bodySm`. `stacked` rows put the label above text that must be read whole. In the event and task editors values are inline and right-aligned with no box; in the profile's edit mode they are `field`s (paper, 1px `border`, 8px radius) so they read as editable.
 - **Profile read rows:** label and value at `bodySm`, at least 44px, no dividers; a missing value reads "Not added" in `muted`, never an example.
-- **Composer:** a near-white field, 16px radius, 1px `border` (darkening to `ink-2` on focus), no shadow. It starts one line and 56px tall with the placeholder "Ask Mocha anything…" and the send disc centred, grows with the text to 144px, then scrolls inside. The send disc is 36px drawn with a 44px touch target, inline on the right: muted cocoa (`ink-2`) when there is text, `well` when empty, a spinner while sending. It sits in its own row below the conversation, so it never covers a message.
+- **Composer:** a paper field, 16px radius, 1px `border` that turns `ink-2` on focus, no shadow. It starts one line and 52px tall with the placeholder "Ask Mocha anything…" and the send disc centred, grows with the text to 144px, then scrolls inside (the disc then sits at the foot). The send disc is a registry `Button` drawn at 38px with a 44px touch target, inline on the right: the cocoa primary with a cream Lucide arrow when there is text, `well` with a `faint` arrow when empty, a spinner on `well` while sending. Enter sends and Shift+Enter starts a line on the web. It sits in its own row below the conversation (16px side inset; 24px below on desktop, 12px on phones), so it never covers a message.
 - **Quick add (tasks):** a 46px paper field with 16px corners and a 1px `border`, matching the composer.
 
 ### Navigation
@@ -392,7 +392,7 @@ Cocoa, round and few: one primary per moment.
 - **Focus:** a 2px cocoa outline offset 2px everywhere, on the sidebar too.
 
 ### Pinned Note (signature)
-Mocha's suggestion, held to the door by the caramel magnet. Paper, 8px radius, Note shadow, padding 22 / 22 / 16, max width 460px. A 22px caramel magnet sits centred on the top edge (top -10px). Item titles are Hanken 600 16px; details are 14px captions; multiple items are split by hairlines, with a hanging 8px category dot so titles align. Actions: a small primary pill named for its action, and "Not now".
+Mocha's suggestion, held to the door by the caramel magnet. Paper, 8px radius, Note shadow, padding 22 / 22 / 16, max width 460px. A 22px caramel magnet sits centred on the top edge (top -10px). Item titles are Hanken 600 16px; details are `secondary` (13/18) in `ink-2`; multiple items are split by hairlines, with a hanging 8px category dot so titles align. Actions: a small (34px, 44px to touch) primary `Button` named for its action, and a ghost "Not now" in `ink-2`.
 - **Motion:** the note drops 12px and settles from -2.2deg to -0.5deg over 420ms (ease-out quint), then the magnet snaps from 1.35x to 1x over 220ms. Under reduced motion both are skipped and the note appears in place.
 - **Rescue variant:** the same paper note with a 16px cocoa pin instead of the magnet. On phones the rescue instruction is a compact strip under the header (8px cocoa pin, "Pinned by the rescue" label, Hanken 15/22, two lines).
 
@@ -401,13 +401,15 @@ Once decided, a note never vanishes. Approved items become a line: an 18px sage 
 
 ### Messages
 - **Mocha:** unboxed Hanken 16/26, left-aligned at the column inset, max 680px; paragraphs 12px apart. No label or avatar.
-- **The person:** a compact `accent-soft` bubble at the right, 12px radius, padding 8 / 14, max 82% wide, Hanken 16/26.
+- **The person:** an `accent-soft` bubble at the right, 16px radius with the bottom-right corner tucked to 8px, padding 10 / 16, max 82% wide, Hanken 16/26.
 - **Rhythm:** every turn has 10px above and below, so turns sit 20px apart.
-- **Failed send:** the bubble at 0.75 opacity, then "Not sent" with brick alert icon, underlined "Retry" and "Edit", a reason, and a reminder to call the rescue or a vet if the cat seems unwell.
-- **Typing:** three 7px `ink-2` dots breathing in sequence.
+- **Memory mark:** when a reply saved something to the cat's memory (the reply's `changed` includes `memories`), a quiet line under it: a Lucide bookmark-check and "Saved to memory" in `caption` 500 `ink-2`, which opens Profile. It lasts for the session; after a reload, the top bar's "Remembers N things about …" carries it.
+- **Failed send:** the bubble at 0.7 opacity. Under it, left-aligned in a column (max 440px) that ends with the bubble: a brick alert icon and "Not sent", then "Retry" and "Edit" as ghost buttons with icons (44px to touch); the reason in `secondary` `ink-2`; and under a hairline, the safety line in Hanken 500 15/22 ("If Biscuit seems unwell, don't wait for Mocha: call your rescue or a vet.") with "Call your rescue" or "Your rescue's contact details".
+- **Typing:** three 6px `ink-2` dots breathing in sequence, in a 36px paper capsule with a hairline edge where the reply will start. The send disc shows a spinner at the same time.
+- **Top fade:** where the conversation scrolls under the top bar it fades into the cream over 40px, solid for the first 12px, so a line of the 30px welcome question never shows as a half-faded strip. The list keeps 40px clear at its top at rest.
 
 ### Welcome and States
-- **Intro:** the start of every conversation. In the demo, a 12px `ink-2` label ("Demo · Biscuit is a sample foster kitten"); then a Literata `hero` question with the cat's name ("How's Biscuit doing today?", or "How can I help with your foster?" with no name) and one `ink-2` line ("I'm here for the little questions and the big worries."). Below, up to three suggestions as plain 44px rows with a hairline between and an arrow icon on the right: the onboarding replies on a fresh account, the demo prompts until the first message. In the demo the intro stays at the head of the conversation. Each block fades up 8px over 320ms, 160ms apart.
+- **Intro:** the start of every conversation, made for this cat. A row with her 40px avatar (desktop only: phones already show it in the top bar) and, in the demo, a `secondary` badge ("Demo · Biscuit is a sample foster kitten"); then a Literata `hero` question with the cat's name ("How's Biscuit doing today?", or "How can I help with your foster?" with no name) and one `ink-2` line ("I'm here for the little questions and the big worries."). Below, up to three suggestions as quiet paper rows (at least 48px, 16px radius, a hairline edge, 8px apart, max 520px) in Hanken 15/22 with a Lucide arrow on the right; on hover the edge firms to `border` and the fill to `well`, and the arrow turns cocoa. They are the onboarding replies on a fresh account (the first tap wins, so a double tap can't send twice) and the demo prompts until the first message. In the demo the intro stays at the head of the conversation. Each block fades up 8px over 320ms, 160ms apart.
 - **Skeleton rows:** `accent-soft` bars between hairlines, breathing 0.55 to 1 opacity over 900ms; still under reduced motion.
 - **Load error:** title in Hanken 500, message in `ink-2`, a small secondary "Try again" pill. The route error centres the same block at max 360px.
 
@@ -455,7 +457,7 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 
 ### Class names
 - **Colours:** `bg-background` (cream door), `bg-card` / `bg-popover` / `bg-surface` (paper), `bg-muted` / `bg-accent` / `bg-well` (well), `bg-secondary` (accent soft), `bg-primary` / `text-primary-foreground` (cocoa pill, cream text), `text-foreground` / `text-ink`, `text-muted-foreground` / `text-ink-2`, `text-placeholder` (muted), `border-faint`, `border-border` and `border-input` (16% cocoa), `bg-hairline` / `border-hairline` (12%), `bg-hover`, `bg-pressed`, `text-destructive`, `text-success`, `bg-scrim`, `bg-rail` / `bg-rail-raised` / `text-on-rail` / `text-on-rail-2` (the sidebar), and `bg-magnet` / `text-magnet-ink` (suggestions only: the One Magnet Rule still holds).
-- **Type:** one class per `type` role: `text-hero`, `text-display`, `text-pet-name`, `text-heading`, `text-section`, `text-voice`, `text-message`, `text-body`, `text-body-sm`, `text-nav`, `text-button`, `text-secondary`, `text-caption`. Each sets size, line height and tracking. Don't use Tailwind's `text-sm`, `text-lg` and so on.
+- **Type:** one class per `type` role: `text-hero`, `text-display`, `text-pet-name`, `text-heading`, `text-section`, `text-voice`, `text-message`, `text-body`, `text-body-sm`, `text-nav`, `text-button`, `text-meta`, `text-caption`. Each sets size, line height and tracking. The `secondary` role (13/18) is `text-meta`, not `text-secondary`: that name is already the accent-soft colour, and one class can't be both a size and a colour (it made small text nearly invisible). Don't use Tailwind's `text-sm`, `text-lg` and so on.
 - **Weight is a family.** Each weight is loaded as its own font, so `font-normal`, `font-medium` and `font-semibold` set the Hanken family for that weight (heavier names map to 600). `font-voice` and `font-voice-semibold` are Literata. Numeric `font-weight` is turned off, so neither platform fakes a weight.
 - **Corners:** `rounded-md` and `rounded-field` 8px (fields), `rounded-note` 8px, `rounded-lg` 12px (controls, menus), `rounded-xl` 16px (composer, dialogs), `rounded-full` for pills and discs. `rounded-sm` is 6px, for small inner corners only.
 - **`cn()`** (`src/lib/utils.ts`) merges classes with tailwind-merge, taught Mocha's names: the type roles come from `typeClassNames`, so they can't drift from the config, and font weight and font family are one conflict group, so the later class wins as written (`cn('font-medium', 'font-voice')` is Literata).
@@ -471,7 +473,7 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 - **Dialog:** paper (`bg-card`) with a hairline edge, 16px corners, 24px padding, a soft cocoa drop, at most 440px wide, over the cocoa `scrim`. The close button is a 44px circle in the top-right corner, its 18px `ink-2` X lined up with the content padding and labelled "Close"; the header keeps 32px clear on the right so a title never runs under it. Titles are `text-section` 600; descriptions `text-body-sm` in `ink-2`; everything is left aligned.
 - **Input / Textarea:** paper fields, 1px border, 8px corners, `text-body`, `placeholder` colour; Input is 44px tall, Textarea at least 88px. Invalid adds a brick border and ring.
 - **Select:** a 44px paper trigger like Input (`sm` 36px); the menu is paper with a hairline edge and 12px corners; options are 44px rows in `text-body-sm` with a cocoa check.
-- **Text:** `text-body` Hanken in cocoa by default; variants `h1` display, `h2` heading, `h3` section, `h4` body-sm 600, `small` and `muted` secondary, `lead`, `p`, `blockquote` (a hairline rule, no italic), `code`. It reads `TextClassContext`, which is how Button and Badge set their label style.
+- **Text:** `text-body` Hanken in cocoa by default; variants `h1` display, `h2` heading, `h3` section, `h4` body-sm 600, `small` and `muted` in `text-meta`, `lead`, `p`, `blockquote` (a hairline rule, no italic), `code`. It reads `TextClassContext`, which is how Button and Badge set their label style.
 - **Badge** (`text-caption` 500 pill), **Separator** (hairline), **Skeleton** (accent soft, breathing), **Avatar** (accent soft fallback disc), **Icon** (a Lucide icon that takes `className`; colour from `text-*`).
 
 ### App shell
@@ -480,4 +482,8 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 - **`components/PetAvatar.tsx`** and **`components/RescuePin.tsx`** (the phone's pinned rescue strip and its error line).
 - **Multi-layer shadows** (`shadow.note`, `shadow.navItem`) go through `style={{ boxShadow }}`: NativeWind maps a shadow class to a single native layer.
 - **Layout tokens:** `layout.sidebar` (240) is the room the sidebar takes, including `layout.sidebarInset` (12) of cream around the panel; `(tabs)/_layout.tsx` centres each screen in what is left.
+
+### Chat
+- **`components/Chat.tsx`:** `Intro`, `UserMessage`, `AssistantMessage` (with `remembered` for the memory mark), `TypingDots`, `FailedMessage`, `ProposalCard` and its receipts, `PinnedNote`, `Notice` and `FadeIn`. `Notice`, `PinnedNote` and `FadeIn` are also used by sign-in, tasks, the editors and profile.
+- **`app/(tabs)/index.tsx`:** the conversation, the composer and the memory marks. Animated views (`FadeIn`, the note's drop, the magnet, the typing dots) take plain `style`; layout around them uses classes.
 

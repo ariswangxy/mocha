@@ -31,7 +31,7 @@ export function RescuePin({ text }: { text: string }) {
     >
       <View className="bg-ink mt-[7px] size-2 rounded-full" />
       <Text className="text-body-sm flex-1" numberOfLines={open ? undefined : 1}>
-        <Text className="text-secondary text-ink-2 font-medium">Pinned by the rescue  </Text>
+        <Text className="text-meta text-ink-2 font-medium">Pinned by the rescue  </Text>
         {text}
       </Text>
     </Pressable>
@@ -48,7 +48,7 @@ export function RescuePinError({ onRetry }: { onRetry: () => void }) {
     >
       <View className="flex-row items-center gap-1.5">
         <View className="bg-ink size-2 rounded-full" />
-        <Text className="text-secondary text-ink-2 font-medium">Couldn’t load the rescue’s note</Text>
+        <Text className="text-meta text-ink-2 font-medium">Couldn’t load the rescue’s note</Text>
       </View>
       <Button variant="link" size="sm" className="px-3" onPress={onRetry}>
         <Text className="underline">Try again</Text>

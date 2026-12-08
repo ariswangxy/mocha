@@ -188,5 +188,12 @@ export const mochaColors = {
   'on-rail-2': colors.onRail2,
 } as const;
 
-/** `type` keys as Tailwind class names: `bodySm` is `text-body-sm`. */
-export const typeClassNames = Object.keys(type).map((k) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+/**
+ * `type` keys as Tailwind class names: `bodySm` is `text-body-sm`. The `secondary` role is
+ * `text-meta`, because `text-secondary` is already the colour of that name (accent soft), and one
+ * class can't be both a size and a colour.
+ */
+const TYPE_CLASS_ALIASES: Partial<Record<keyof typeof type, string>> = { secondary: 'meta' };
+export const typeClassNames = (Object.keys(type) as (keyof typeof type)[]).map(
+  (k) => TYPE_CLASS_ALIASES[k] ?? k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+);

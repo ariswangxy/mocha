@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
+import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import { categoryColor, colors, fonts, motion, paragraphGap, radius, shadow, space, type } from '@/theme';
+import { ArrowUpRight, BookmarkCheck, Check, CircleExclamationPoint, Pencil, Phone, RotateCcw } from 'lucide-react-native';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { cn, focusRing } from '@/lib/utils';
+import { categoryColor, colors, motion, shadow } from '@/theme';
 import type { FeedItem, ProposalData, ProposalItem } from '@/lib/types';
-import { focusRing, PillButton, TextButton } from './Form';
-import { Caption } from './Type';
+import { PetAvatar } from './PetAvatar';
 
 const native = Platform.OS !== 'web';
 
@@ -19,27 +23,67 @@ export function FadeIn({ children, delay = 0 }: { children: React.ReactNode; del
   return <Animated.View style={{ opacity: v, transform: [{ translateY }] }}>{children}</Animated.View>;
 }
 
-/** The person's own words: a soft cocoa-tinted bubble on the right. */
+// Every turn shares one rhythm: 10px above and below, so turns sit 20px apart, at the page inset.
+const turn = 'my-2.5 px-6';
+
+/** The person's own words: a soft accent bubble on the right, its tail corner tucked in. */
 export function UserMessage({ text }: { text: string }) {
   return (
-    <View style={styles.userRow}>
-      <View style={styles.userBubble}>
-        <Text style={styles.userText} selectable>{text}</Text>
+    <View className={cn(turn, 'items-end')}>
+      <View className="bg-secondary max-w-[82%] rounded-2xl rounded-br-md px-4 py-2.5">
+        <Text selectable className="text-message">
+          {text}
+        </Text>
       </View>
     </View>
   );
 }
 
-/** Mocha speaks unboxed, like a note from a friend. */
-export function AssistantMessage({ text }: { text: string }) {
+/** Mocha speaks unboxed, like a note from a friend: reading width, paragraphs 12px apart. */
+export function AssistantMessage({ text, remembered }: { text: string; remembered?: boolean }) {
   // Blank lines become paragraph gaps rather than a full empty line.
   const paragraphs = text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
   return (
-    <View style={styles.assistantRow}>
+    <View className={cn(turn, 'max-w-[680px] gap-3 pr-8')}>
       {paragraphs.map((t, i) => (
-        <Text key={i} selectable style={[styles.message, i > 0 && styles.paragraph]}>{t}</Text>
+        <Text key={i} selectable className="text-message">
+          {t}
+        </Text>
       ))}
+      {remembered ? <MemoryMark /> : null}
     </View>
+  );
+}
+
+/**
+ * A quiet line under a reply that saved something to the cat's memory. It opens the profile,
+ * where memories are listed and can be forgotten.
+ */
+function MemoryMark() {
+  return (
+    <Pressable
+      onPress={() => router.push('/profile')}
+      accessibilityRole="button"
+      accessibilityLabel="Saved to memory. Open profile and memory"
+      className={cn(
+        '-mx-2 -my-1 min-h-9 flex-row items-center gap-1.5 self-start rounded-full px-2 active:bg-pressed',
+        Platform.select({ web: 'hover:bg-hover transition-colors' }),
+        focusRing
+      )}
+    >
+      <Icon as={BookmarkCheck} size={14} strokeWidth={1.75} className="text-ink-2" />
+      <Text className="text-caption text-ink-2 font-medium">Saved to memory</Text>
+    </Pressable>
+  );
+}
+
+/** A small text action with an icon, 44px to touch: Retry, Edit, Call. */
+function InlineAction({ label, icon, onPress }: { label: string; icon: typeof Check; onPress: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" className="-mx-1 gap-1.5 px-2.5" onPress={onPress}>
+      <Icon as={icon} size={14} strokeWidth={2} className="text-foreground" />
+      <Text className="text-meta">{label}</Text>
+    </Button>
   );
 }
 
@@ -63,52 +107,48 @@ export function FailedMessage({
   onEdit: () => void;
 }) {
   return (
-    <View style={styles.userRow} accessibilityLiveRegion="polite">
-      <View style={[styles.userBubble, styles.userBubbleFailed]}>
-        <Text style={styles.userText} selectable>{text}</Text>
+    <View className={cn(turn, 'items-end')} accessibilityLiveRegion="polite">
+      <View className="bg-secondary max-w-[82%] rounded-2xl rounded-br-md px-4 py-2.5 opacity-70">
+        <Text selectable className="text-message">
+          {text}
+        </Text>
       </View>
-      <View style={styles.failedMeta}>
-        <Feather name="alert-circle" size={14} color={colors.danger} />
-        <Caption style={styles.failedLabel}>Not sent</Caption>
-        <InlineAction label="Retry" onPress={onRetry} />
-        <InlineAction label="Edit" onPress={onEdit} />
+      {/* What went wrong and what to do, left-aligned in a column that ends with the bubble. */}
+      <View className="mt-1 w-full max-w-[440px] items-start">
+        <View className="-ml-1 flex-row items-center gap-1">
+          <Icon as={CircleExclamationPoint} size={14} className="text-destructive" />
+          <Text className="text-meta text-destructive mr-1 font-medium">Not sent</Text>
+          <InlineAction label="Retry" icon={RotateCcw} onPress={onRetry} />
+          <InlineAction label="Edit" icon={Pencil} onPress={onEdit} />
+        </View>
+        <Text className="text-meta text-ink-2">{reason}</Text>
+        {/* The safety line is the one thing here that must be read: full ink, readable size. */}
+        <View className="border-hairline mt-3 items-start gap-0.5 self-stretch border-t pt-2">
+          <Text className="text-body-sm font-medium">
+            If {catName || 'your cat'} seems unwell, don’t wait for Mocha: call your rescue or a vet.
+          </Text>
+          {rescueCall ? (
+            <InlineAction label="Call your rescue" icon={Phone} onPress={() => Linking.openURL(rescueCall)} />
+          ) : (
+            <InlineAction label="Your rescue’s contact details" icon={ArrowUpRight} onPress={() => router.push('/profile')} />
+          )}
+        </View>
       </View>
-      <Caption style={styles.failedReason}>{reason}</Caption>
-      {/* The safety line is the one thing here that must be read: full ink, readable size. */}
-      <Text style={styles.failedSafety}>
-        If {catName || 'your cat'} seems unwell, don’t wait for Mocha: call your rescue or a vet.
-      </Text>
-      {rescueCall ? (
-        <InlineAction label="Call your rescue" onPress={() => Linking.openURL(rescueCall)} />
-      ) : (
-        <InlineAction label="Your rescue’s contact details" onPress={() => router.push('/profile')} />
-      )}
     </View>
   );
 }
 
-function InlineAction({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={8}
-      accessibilityRole="button"
-      style={({ hovered, pressed, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
-        styles.inlineAction,
-        (hovered || pressed) && { opacity: 0.6 },
-        focusRing(focused),
-      ]}
-    >
-      <Caption style={styles.inlineActionText}>{label}</Caption>
-    </Pressable>
-  );
-}
-
+/** A one-line status in the conversation (and on other screens): quiet by default, brick for errors. */
 export function Notice({ text, tone = 'quiet' }: { text: string; tone?: 'quiet' | 'error' }) {
+  const error = tone === 'error';
   return (
-    <View style={styles.noticeRow} accessibilityLiveRegion={tone === 'error' ? 'polite' : undefined}>
-      <View style={[styles.noticeDot, tone === 'error' && { backgroundColor: colors.danger }]} />
-      <Caption style={[styles.noticeText, tone === 'error' && { color: colors.danger }]}>{text}</Caption>
+    <View className="my-1 flex-row items-center gap-2 px-6" accessibilityLiveRegion={error ? 'polite' : undefined} role={error ? 'alert' : undefined}>
+      {error ? (
+        <Icon as={CircleExclamationPoint} size={14} className="text-destructive" />
+      ) : (
+        <View className="bg-placeholder size-[5px] rounded-full" />
+      )}
+      <Text className={cn('text-meta flex-1', error ? 'text-destructive' : 'text-ink-2')}>{text}</Text>
     </View>
   );
 }
@@ -139,16 +179,22 @@ export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; bus
   return (
     <PinnedNote accessibilityLabel="Mocha suggests">
       {data.items.map((item, i) => (
-        <View key={i} style={[styles.noteItem, hang && styles.noteItemHang, i > 0 && styles.noteItemBorder]}>
+        <View key={i} className={cn('py-2', hang && 'pl-4', i > 0 && 'border-hairline border-t')}>
           {/* A hanging category dot: titles line up whether or not an item has one. */}
-          {item.category ? <View style={[styles.catDot, styles.hangingDot, { backgroundColor: categoryColor[item.category] }]} /> : null}
-          <Text style={styles.noteTitle}>{item.title}</Text>
-          <Caption style={styles.noteDetail}>{one ? item.detail : `${item.verb} · ${item.detail}`}</Caption>
+          {item.category ? (
+            <View className="absolute left-0 top-[17px] size-2 rounded-full" style={{ backgroundColor: categoryColor[item.category] }} />
+          ) : null}
+          <Text className="text-section font-semibold">{item.title}</Text>
+          <Text className="text-meta text-ink-2 mt-0.5">{one ? item.detail : `${item.verb} · ${item.detail}`}</Text>
         </View>
       ))}
-      <View style={styles.noteActions}>
-        <PillButton label={one ? data.items[0].verb : data.items.length === 2 ? 'Add both' : `Add all ${data.items.length}`} size="sm" onPress={() => onDecide(true)} disabled={busy} />
-        <TextButton label="Not now" onPress={() => onDecide(false)} disabled={busy} />
+      <View className="mt-3 flex-row items-center gap-2">
+        <Button size="sm" onPress={() => onDecide(true)} disabled={busy}>
+          <Text>{one ? data.items[0].verb : data.items.length === 2 ? 'Add both' : `Add all ${data.items.length}`}</Text>
+        </Button>
+        <Button variant="ghost" size="sm" onPress={() => onDecide(false)} disabled={busy}>
+          <Text className="text-ink-2">Not now</Text>
+        </Button>
       </View>
     </PinnedNote>
   );
@@ -158,7 +204,7 @@ function ProposalReceipt({ data }: { data: ProposalData }) {
   const stamp = STAMP[data.status];
   return (
     <FadeIn>
-      <View style={styles.receipts}>
+      <View className="my-2 gap-1.5 px-6">
         {data.items.map((item, i) => (
           <ReceiptLine key={i} item={item} stamp={stamp} />
         ))}
@@ -170,29 +216,33 @@ function ProposalReceipt({ data }: { data: ProposalData }) {
 function ReceiptLine({ item, stamp }: { item: ProposalItem; stamp?: string }) {
   if (item.status === 'done') {
     return (
-      <View style={styles.receipt}>
-        <View style={styles.check}><Feather name="check" size={11} color={colors.onAccent} /></View>
-        <Text style={styles.receiptText}>
-          <Text style={styles.receiptStrong}>{DONE[item.verb] ?? 'Done'}</Text> · {item.title}
-          {item.detail ? <Text style={styles.receiptDetail}> · {item.detail}</Text> : null}
+      <View className="flex-row items-start gap-2">
+        <View className="bg-success mt-px size-[18px] items-center justify-center rounded-full">
+          <Icon as={Check} size={11} strokeWidth={3} className="text-primary-foreground" />
+        </View>
+        <Text className="text-meta flex-1">
+          <Text className="text-meta font-medium">{DONE[item.verb] ?? 'Done'}</Text> · {item.title}
+          {item.detail ? <Text className="text-meta text-ink-2"> · {item.detail}</Text> : null}
         </Text>
       </View>
     );
   }
   if (item.status === 'failed') {
     return (
-      <View style={styles.receipt}>
-        <Feather name="alert-circle" size={15} color={colors.danger} />
-        <Text style={[styles.receiptText, { color: colors.danger }]}>
+      <View className="flex-row items-start gap-2">
+        <Icon as={CircleExclamationPoint} size={15} className="text-destructive mt-px" />
+        <Text className="text-meta text-destructive flex-1">
           Couldn’t do “{item.title}”{item.error ? `. ${item.error}` : ''}
         </Text>
       </View>
     );
   }
   return (
-    <View style={styles.receipt}>
-      <Text style={styles.stamp}>{stamp ?? 'Not added'}</Text>
-      <Text style={[styles.receiptText, { color: colors.ink2 }]}>{item.title}</Text>
+    <View className="flex-row items-start gap-2">
+      <Badge variant="outline" className="border-ink-2/50 mt-px rounded px-1.5 py-0">
+        <Text className="text-ink-2">{stamp ?? 'Not added'}</Text>
+      </Badge>
+      <Text className="text-meta text-ink-2 flex-1">{item.title}</Text>
     </View>
   );
 }
@@ -223,13 +273,18 @@ export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel
   const rotate = drop.interpolate({ inputRange: [0, 1], outputRange: ['-2.2deg', '-0.5deg'] });
   const scale = snap.interpolate({ inputRange: [0, 1], outputRange: [1.35, 1] });
   return (
-    <Animated.View style={[styles.noteWrap, style, { opacity: drop, transform: [{ translateY }, { rotate }] }]}>
-      <View style={styles.note} accessibilityLabel={accessibilityLabel}>{children}</View>
-      <Animated.View style={[styles.magnet, pin === 'rescue' && styles.rescuePin, { transform: [{ scale }] }]} />
-    </Animated.View>
+    <View className="mx-6 mb-2 mt-5 max-w-[460px] self-start" style={style}>
+      <Animated.View style={{ opacity: drop, transform: [{ translateY }, { rotate }] }}>
+        <View className="bg-card rounded-note px-[22px] pb-4 pt-[22px]" style={{ boxShadow: shadow.note }} accessibilityLabel={accessibilityLabel}>
+          {children}
+        </View>
+        <Animated.View style={[pin === 'rescue' ? pinStyles.rescue : pinStyles.magnet, { transform: [{ scale }] }]} />
+      </Animated.View>
+    </View>
   );
 }
 
+/** Mocha is writing: three dots breathing in turn, in a small paper capsule where the reply will start. */
 export function TypingDots() {
   const dots = [useRef(new Animated.Value(0.25)).current, useRef(new Animated.Value(0.25)).current, useRef(new Animated.Value(0.25)).current];
   useEffect(() => {
@@ -247,19 +302,21 @@ export function TypingDots() {
     return () => anims.forEach((a) => a.stop());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <View style={[styles.assistantRow, styles.typing]} accessibilityLabel="Mocha is thinking">
-      {dots.map((d, i) => (
-        <Animated.View key={i} style={[styles.typingDot, { opacity: d }]} />
-      ))}
+    <View className={turn} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">
+      <View className="bg-card border-hairline h-9 flex-row items-center gap-1.5 self-start rounded-full border px-3.5">
+        {dots.map((d, i) => (
+          <Animated.View key={i} style={[pinStyles.dot, { opacity: d }]} />
+        ))}
+      </View>
     </View>
   );
 }
 
 /**
- * The start of a conversation: a short, personal question and one line of reassurance. In the
- * demo a quiet label says the cat is a sample. Below it, up to three things to say, as plain
- * rows with an arrow. On a fresh account those are the onboarding replies, and the first tap
- * wins, so a double tap can't send twice.
+ * The start of a conversation, made for this cat: her avatar, a short personal question and one
+ * line of reassurance. In the demo a quiet badge says she is a sample. Below, up to three things
+ * to say, as quiet paper rows. On a fresh account those are the onboarding replies, and the first
+ * tap wins, so a double tap can't send twice.
  */
 export function Intro({
   petName,
@@ -279,42 +336,55 @@ export function Intro({
   large?: boolean;
 }) {
   const [picked, setPicked] = useState(false);
+  const off = disabled || (once && picked);
   const choose = (t: string) => {
-    if (disabled || (once && picked)) return;
+    if (off) return;
     setPicked(true);
     onPick?.(t);
   };
   const name = petName?.trim();
   return (
-    <View style={[styles.intro, large && styles.introLarge]}>
+    <View className={cn('max-w-[620px] px-6 pb-4', large ? 'pt-10' : 'pt-6')}>
       <FadeIn>
-        {demo ? (
-          <Text style={styles.demoLabel}>Demo · {name ? `${name} is a sample foster kitten` : 'a sample foster kitten'}</Text>
+        {/* Phones already show her avatar in the top bar, so the intro carries it only on desktop. */}
+        {large || demo ? (
+        <View className="mb-5 flex-row items-center gap-3">
+          {large ? <PetAvatar size={40} /> : null}
+          {demo ? (
+            <Badge variant="secondary" className="px-2.5 py-1">
+              <Text>{name ? `Demo · ${name} is a sample foster kitten` : 'Demo · a sample foster kitten'}</Text>
+            </Badge>
+          ) : null}
+        </View>
         ) : null}
-        <Text style={styles.introTitle} accessibilityRole="header">
+        <Text role="heading" aria-level={2} className="font-voice-semibold text-hero">
           {name ? `How’s ${name} doing today?` : 'How can I help with your foster?'}
         </Text>
-        <Text style={styles.introBody}>I’m here for the little questions and the big worries.</Text>
+        <Text className="text-message text-ink-2 mt-1.5">I’m here for the little questions and the big worries.</Text>
       </FadeIn>
       {options.length ? (
         <FadeIn delay={160}>
-          <View style={styles.options}>
-            {options.slice(0, 3).map((t, i) => (
+          <View className="mt-6 max-w-[520px] gap-2">
+            {options.slice(0, 3).map((t) => (
               <Pressable
                 key={t}
                 onPress={() => choose(t)}
-                disabled={disabled || (once && picked)}
+                disabled={off}
                 accessibilityRole="button"
-                style={({ hovered, pressed, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
-                  styles.option,
-                  i > 0 && styles.optionDivider,
-                  (hovered || pressed) && styles.optionHover,
-                  (disabled || (once && picked)) && { opacity: 0.45 },
-                  focusRing(focused),
-                ]}
+                className={cn(
+                  'bg-card border-hairline group min-h-12 flex-row items-center gap-3 rounded-xl border px-4 py-3 active:bg-pressed',
+                  Platform.select({ web: 'hover:border-border hover:bg-well transition-colors duration-150' }),
+                  off && 'opacity-45',
+                  focusRing
+                )}
               >
-                <Text style={styles.optionText}>{t}</Text>
-                <Feather name="arrow-up-right" size={16} color={colors.muted} />
+                <Text className="text-body-sm flex-1">{t}</Text>
+                <Icon
+                  as={ArrowUpRight}
+                  size={16}
+                  strokeWidth={1.75}
+                  className={cn('text-placeholder', Platform.select({ web: 'group-hover:text-foreground transition-colors' }))}
+                />
               </Pressable>
             ))}
           </View>
@@ -328,81 +398,9 @@ export function feedKey(item: FeedItem) {
   return String(item.id);
 }
 
-const styles = StyleSheet.create({
-  // One rhythm for every turn: 10px above and below, so turns sit 20px apart.
-  userRow: { alignItems: 'flex-end', paddingHorizontal: space.lg, marginVertical: 10 },
-  userBubble: {
-    maxWidth: '82%',
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  userText: { fontFamily: fonts.sans, ...type.message, color: colors.ink },
-  userBubbleFailed: { opacity: 0.75 },
-  failedMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  failedLabel: { fontFamily: fonts.sansMedium, color: colors.ink },
-  failedReason: { color: colors.ink2, maxWidth: 440, marginTop: 4, textAlign: 'right' },
-  failedSafety: { fontFamily: fonts.sansMedium, ...type.bodySm, color: colors.ink, maxWidth: 440, marginTop: 6, marginBottom: 2, textAlign: 'right' },
-  inlineAction: { paddingHorizontal: 2, paddingVertical: 2, borderRadius: 4 },
-  inlineActionText: { fontFamily: fonts.sansMedium, color: colors.ink, textDecorationLine: 'underline' },
-  assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: 10, maxWidth: 680 },
-  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, marginVertical: 4 },
-  noticeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.muted },
-  noticeText: { flex: 1, color: colors.ink2 },
-  // The note: paper on the door, held by the magnet at its top edge.
-  noteWrap: { marginHorizontal: space.lg, marginTop: space.md + 4, marginBottom: space.sm, maxWidth: 460, alignSelf: 'flex-start' },
-  note: { backgroundColor: colors.surface, borderRadius: radius.note, boxShadow: shadow.note, paddingHorizontal: 22, paddingTop: 22, paddingBottom: 16 },
-  magnet: {
-    position: 'absolute',
-    top: -10,
-    alignSelf: 'center',
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.magnet,
-    boxShadow: shadow.magnet,
-  },
-  noteItem: { paddingVertical: 8 },
-  noteItemHang: { paddingLeft: 16 },
-  hangingDot: { position: 'absolute', left: 0, top: 17 },
-  rescuePin: { width: 16, height: 16, borderRadius: 8, top: -7, backgroundColor: colors.ink },
-  noteItemBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  catDot: { width: 8, height: 8, borderRadius: 4 },
-  noteTitle: { flexShrink: 1, fontFamily: fonts.sansBold, ...type.section, color: colors.ink },
-  message: { fontFamily: fonts.sans, ...type.message, color: colors.ink },
-  paragraph: { marginTop: paragraphGap },
-  noteDetail: { ...type.secondary, marginTop: 2 },
-  noteActions: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: 12 },
-  // Receipts: what the note left behind.
-  receipts: { paddingHorizontal: space.lg, marginVertical: space.sm, gap: 6 },
-  receipt: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  check: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  receiptText: { flex: 1, fontFamily: fonts.sans, ...type.secondary, color: colors.ink },
-  receiptStrong: { fontFamily: fonts.sansMedium },
-  receiptDetail: { color: colors.ink2 },
-  stamp: {
-    fontFamily: fonts.sansMedium,
-    ...type.caption,
-    color: colors.ink2,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(107, 87, 73, 0.5)',
-    marginTop: 1,
-  },
-  typing: { flexDirection: 'row', gap: 6, paddingVertical: 12 },
-  typingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink2 },
-  intro: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md, maxWidth: 620 },
-  introLarge: { paddingTop: space.xl },
-  demoLabel: { fontFamily: fonts.sansMedium, ...type.caption, color: colors.ink2, marginBottom: space.sm },
-  introTitle: { fontFamily: fonts.voiceBold, ...type.hero, color: colors.ink },
-  introBody: { fontFamily: fonts.sans, ...type.message, color: colors.ink2, marginTop: 6 },
-  // Suggestions: plain rows, an arrow on the right, a hairline between. No pills.
-  options: { marginTop: space.lg, maxWidth: 520 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.field },
-  optionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  optionHover: { backgroundColor: colors.hover },
-  optionText: { flex: 1, fontFamily: fonts.sans, ...type.bodySm, color: colors.ink },
+// Animated views take plain styles: NativeWind's className isn't relied on for Animated components.
+const pinStyles = StyleSheet.create({
+  magnet: { position: 'absolute', top: -10, alignSelf: 'center', width: 22, height: 22, borderRadius: 11, backgroundColor: colors.magnet, boxShadow: shadow.magnet },
+  rescue: { position: 'absolute', top: -7, alignSelf: 'center', width: 16, height: 16, borderRadius: 8, backgroundColor: colors.ink, boxShadow: shadow.magnet },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ink2 },
 });

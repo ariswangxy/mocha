@@ -223,7 +223,7 @@ function RescueNote() {
       <View className="border-hairline mt-5 gap-1 border-t px-3 pt-4" role="alert">
         <Text className="text-caption text-on-rail-2 font-medium">Couldn’t load the rescue’s note</Text>
         <Button variant="link" size="sm" className="-ml-3 self-start px-3" onPress={memories.retry}>
-          <Text className="text-secondary underline">Try again</Text>
+          <Text className="text-meta underline">Try again</Text>
         </Button>
       </View>
     );
