@@ -11,7 +11,7 @@ import { confirmAction } from '@/lib/confirm';
 import { fromHm, fromYmd, hm, RECURRENCES, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Recurrence } from '@/lib/types';
-import { colors, fonts, space } from '@/theme';
+import { colors, fonts, space, type } from '@/theme';
 
 function nineAm() {
   const d = new Date();
@@ -139,7 +139,7 @@ export default function TaskSheet() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  title: { fontFamily: fonts.display, ...type.heading, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   hint: { marginHorizontal: space.lg, marginTop: space.sm, color: colors.ink2 },
   notes: { textAlign: 'left', paddingVertical: 12, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },

@@ -60,9 +60,9 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
         Haptics.selectionAsync();
         onChange(v);
       }}
-      trackColor={{ true: colors.accent, false: 'rgba(46, 33, 26, 0.16)' }}
+      trackColor={{ true: colors.accent, false: colors.border }}
       thumbColor={colors.surface}
-      ios_backgroundColor="rgba(46, 33, 26, 0.16)"
+      ios_backgroundColor={colors.border}
       {...({ activeThumbColor: colors.surface } as object)}
     />
   );
@@ -164,16 +164,16 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 52,
-    paddingVertical: 8,
+    minHeight: 48,
+    paddingVertical: 6,
   },
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  rowLabel: { color: colors.ink2, width: 104 },
+  rowLabel: { ...type.bodySm, color: colors.ink2, width: 104 },
   rowValue: { flex: 1, alignItems: 'flex-end' },
   rowStacked: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 12, gap: 2 },
   rowLabelStacked: { width: 'auto' },
   rowValueStacked: { alignItems: 'stretch' },
-  input: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 6, textAlign: 'right', minWidth: 120 },
+  input: { fontFamily: fonts.sans, ...type.body, color: colors.ink, paddingVertical: 6, textAlign: 'right', minWidth: 120 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' },
   chip: {
     height: 34,
@@ -183,9 +183,9 @@ const styles = StyleSheet.create({
     boxShadow: shadow.buttonQuiet,
   },
   chipOn: { backgroundColor: colors.accentSoft, boxShadow: shadow.inputFocus },
-  chipText: { fontFamily: fonts.sans, ...type.uiSm, color: colors.ink },
-  chipTextOn: { fontFamily: fonts.sansBold },
-  textButton: { fontFamily: fonts.sansBold, ...type.ui },
+  chipText: { fontFamily: fonts.sans, ...type.button, color: colors.ink },
+  chipTextOn: { fontFamily: fonts.sansMedium },
+  textButton: { fontFamily: fonts.sansMedium, ...type.button },
   pill: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   sm: { height: 34, paddingHorizontal: 16 },
   md: { height: 42, paddingHorizontal: 20 },
@@ -193,6 +193,6 @@ const styles = StyleSheet.create({
   block: { alignSelf: 'stretch' },
   pillPrimary: { backgroundColor: colors.accent, boxShadow: shadow.button },
   pillSecondary: { backgroundColor: colors.surface, boxShadow: shadow.buttonQuiet },
-  pillText: { fontFamily: fonts.sansBold, ...type.ui },
-  pillTextSm: { ...type.uiSm },
+  pillText: { fontFamily: fonts.sansMedium, ...type.button },
+  pillTextSm: { ...type.button },
 });

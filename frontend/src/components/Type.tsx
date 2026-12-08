@@ -6,7 +6,7 @@ export function Display({ style, ...p }: TextProps) {
   return <Text accessibilityRole="header" {...p} style={[styles.display, style]} />;
 }
 
-/** Mocha's voice: Literata, the reading serif. Replies, notes, the welcome. */
+/** Literata, the reading serif. Only for the cat's name and the odd editorial line. */
 export function Voice({ style, ...p }: TextProps) {
   return <Text {...p} style={[styles.voice, style]} />;
 }
@@ -30,6 +30,6 @@ const styles = StyleSheet.create({
   display: { fontFamily: fonts.display, ...type.display, color: colors.ink },
   voice: { fontFamily: fonts.voice, ...type.voice, color: colors.ink },
   body: { fontFamily: fonts.sans, ...type.body, color: colors.ink },
-  label: { fontFamily: fonts.sansBold, ...type.uiSm, color: colors.ink2 },
-  caption: { fontFamily: fonts.sans, ...type.caption, color: colors.ink2 },
+  label: { fontFamily: fonts.sansBold, ...type.section, color: colors.ink },
+  caption: { fontFamily: fonts.sans, ...type.secondary, color: colors.ink2 },
 });

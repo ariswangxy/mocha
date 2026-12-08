@@ -7,7 +7,7 @@ import { router, type Tabs } from 'expo-router';
 import { useAuth } from '@/lib/auth';
 import { petSubtitle, useMemoriesState, usePetState } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
-import { colors, fonts, layout, shadow, space, type } from '@/theme';
+import { colors, fonts, layout, space, type } from '@/theme';
 import { focusRing } from './Form';
 import { PetAvatar } from './ScreenHeader';
 
@@ -19,7 +19,7 @@ const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   tasks: 'check-circle',
 };
 
-/** Phones: a cream bar with one hairline. Desktop: the cocoa rail. */
+/** Phones: a cream bar with one hairline. Desktop: the oatmeal rail. */
 export function TabBar(props: BottomTabBarProps) {
   return useWide() ? <Rail {...props} /> : <BottomBar {...props} />;
 }
@@ -57,7 +57,7 @@ function BottomBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarP
 }
 
 /**
- * Desktop: the cocoa enamel rail. Whose home this is (the cat's name plate), the three places,
+ * Desktop: the oatmeal rail. Whose home this is (the cat's name plate), the three places,
  * the rescue's latest instruction pinned where it can't be missed, and the profile.
  */
 function Rail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
@@ -101,7 +101,7 @@ function Rail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps)
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const label = (descriptors[route.key].options.title ?? route.name) as string;
-          const color = focused ? colors.ink : colors.onRail2;
+          const color = focused ? colors.onRail : colors.onRail2;
           return (
             <Pressable
               key={route.key}
@@ -130,7 +130,7 @@ function Rail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps)
           onPress={() => router.push('/profile')}
           accessibilityRole="button"
           accessibilityLabel={`Pinned by the rescue: ${pinned.content}`}
-          style={({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => [styles.pinned, hovered && { backgroundColor: '#44322A' }, focused && styles.railFocus]}
+          style={({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => [styles.pinned, hovered && styles.pinnedHover, focused && styles.railFocus]}
         >
           <View style={styles.pinnedHead}>
             <View style={styles.pin} />
@@ -178,36 +178,39 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   item: { flex: 1, alignItems: 'center', gap: 4, borderRadius: 10 },
-  label: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 16 },
-  labelOn: { fontFamily: fonts.sansBold },
+  label: { fontFamily: fonts.sansMedium, ...type.caption },
+  labelOn: { fontFamily: fonts.sansMedium },
   rail: {
     width: layout.sidebar,
     backgroundColor: colors.rail,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingTop: space.lg,
     paddingBottom: 14,
   },
   plate: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 14 },
-  name: { fontFamily: fonts.voiceBold, ...type.headingSm, color: colors.onRail },
-  plateSub: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.onRail2, marginTop: 1 },
+  name: { fontFamily: fonts.voiceBold, ...type.petName, color: colors.onRail },
+  plateSub: { fontFamily: fonts.sans, ...type.secondary, color: colors.onRail2, marginTop: 1 },
   nav: { marginTop: space.lg, gap: 2 },
   navItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, height: 40, borderRadius: 12 },
-  navItemOn: { backgroundColor: colors.bg, boxShadow: shadow.railItem },
-  hover: { backgroundColor: colors.railRaised },
+  // Selected: a flat tint and a heavier label. No pill, no shadow.
+  navItemOn: { backgroundColor: colors.railRaised },
+  hover: { backgroundColor: colors.hover },
   railFocus: { outlineStyle: 'solid', outlineWidth: 2, outlineColor: colors.onRail, outlineOffset: 2 } as object,
-  navLabel: { fontFamily: fonts.sansMedium, ...type.ui },
-  navLabelOn: { fontFamily: fonts.sansBold },
-  pinned: { marginTop: space.lg, padding: 14, borderRadius: 14, backgroundColor: colors.railRaised, gap: 6 },
+  navLabel: { fontFamily: fonts.sansMedium, ...type.nav },
+  navLabelOn: { fontFamily: fonts.sansMedium },
+  // The rescue's note sits on the rail itself, set off by one hairline rather than a card.
+  pinned: { marginTop: space.lg, paddingTop: space.md, paddingHorizontal: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, gap: 6 },
+  pinnedHover: { opacity: 0.75 },
   pinnedHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pin: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.onRail, boxShadow: 'inset 0px -2px 0px 0px rgba(0, 0, 0, 0.2)' },
+  pin: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.onRail2 },
   pinnedError: { gap: 8 },
   retry: { alignSelf: 'flex-start', borderRadius: 6, paddingVertical: 2 },
-  retryText: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.onRail, textDecorationLine: 'underline' },
+  retryText: { fontFamily: fonts.sansMedium, ...type.secondary, color: colors.onRail, textDecorationLine: 'underline' },
   placeholderDisc: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.railRaised },
   placeholderBar: { height: 10, borderRadius: 5, backgroundColor: colors.railRaised },
-  pinnedLabel: { fontFamily: fonts.sansBold, fontSize: 12, lineHeight: 16, color: colors.onRail2 },
-  pinnedText: { fontFamily: fonts.voice, fontSize: 14, lineHeight: 21, color: colors.onRail },
+  pinnedLabel: { fontFamily: fonts.sansMedium, ...type.caption, color: colors.onRail2 },
+  pinnedText: { fontFamily: fonts.sans, ...type.bodySm, color: colors.onRail },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },
-  profileLabel: { fontFamily: fonts.sansMedium, fontSize: 14, lineHeight: 18, color: colors.onRail },
-  who: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, color: colors.onRail2 },
+  profileLabel: { fontFamily: fonts.sansMedium, ...type.nav, color: colors.onRail },
+  who: { fontFamily: fonts.sans, ...type.caption, color: colors.onRail2 },
 });

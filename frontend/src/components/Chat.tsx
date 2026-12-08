@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
-import { categoryColor, colors, fonts, motion, radius, shadow, space, type } from '@/theme';
+import { categoryColor, colors, fonts, motion, paragraphGap, radius, shadow, space, type } from '@/theme';
 import type { FeedItem, ProposalData, ProposalItem } from '@/lib/types';
 import { focusRing, PillButton, TextButton } from './Form';
-import { Caption, Voice } from './Type';
+import { Caption } from './Type';
 
 const native = Platform.OS !== 'web';
 
@@ -30,11 +30,15 @@ export function UserMessage({ text }: { text: string }) {
   );
 }
 
-/** Mocha speaks unboxed, in Literata, like a note from a friend. */
+/** Mocha speaks unboxed, like a note from a friend. */
 export function AssistantMessage({ text }: { text: string }) {
+  // Blank lines become paragraph gaps rather than a full empty line.
+  const paragraphs = text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
   return (
     <View style={styles.assistantRow}>
-      <Voice selectable>{text}</Voice>
+      {paragraphs.map((t, i) => (
+        <Text key={i} selectable style={[styles.message, i > 0 && styles.paragraph]}>{t}</Text>
+      ))}
     </View>
   );
 }
@@ -251,56 +255,71 @@ export function TypingDots() {
   );
 }
 
-/** First launch: Mocha's first note, then two quick replies. Onboarding is a conversation. */
-export function Welcome({ onPick, disabled, large }: { onPick: (text: string) => void; disabled: boolean; large?: boolean }) {
+/**
+ * The start of a conversation: a short, personal question and one line of reassurance. In the
+ * demo a quiet label says the cat is a sample. Below it, up to three things to say, as plain
+ * rows with an arrow. On a fresh account those are the onboarding replies, and the first tap
+ * wins, so a double tap can't send twice.
+ */
+export function Intro({
+  petName,
+  demo,
+  options = [],
+  onPick,
+  disabled,
+  once,
+  large,
+}: {
+  petName?: string;
+  demo?: boolean;
+  options?: string[];
+  onPick?: (text: string) => void;
+  disabled?: boolean;
+  once?: boolean;
+  large?: boolean;
+}) {
   const [picked, setPicked] = useState(false);
   const choose = (t: string) => {
-    if (picked || disabled) return;
+    if (disabled || (once && picked)) return;
     setPicked(true);
-    onPick(t);
+    onPick?.(t);
   };
+  const name = petName?.trim();
   return (
-    <View style={[styles.welcome, large && styles.welcomeLarge]}>
+    <View style={[styles.intro, large && styles.introLarge]}>
       <FadeIn>
-        <Text style={styles.welcomeTitle} accessibilityRole="header">Your first foster.{'\n'}You’re not alone.</Text>
+        {demo ? (
+          <Text style={styles.demoLabel}>Demo · {name ? `${name} is a sample foster kitten` : 'a sample foster kitten'}</Text>
+        ) : null}
+        <Text style={styles.introTitle} accessibilityRole="header">
+          {name ? `How’s ${name} doing today?` : 'How can I help with your foster?'}
+        </Text>
+        <Text style={styles.introBody}>I’m here for the little questions and the big worries.</Text>
       </FadeIn>
-      <FadeIn delay={160}>
-        <Voice style={styles.welcomeBody}>
-          I’m here for every step: getting ready, the first nervous days, everyday care, and one day, saying goodbye. I’ll remember what matters about your cat, and nothing goes on your calendar unless you say so.
-        </Voice>
-        <Voice style={[styles.welcomeBody, { marginTop: space.md }]}>Where are you right now?</Voice>
-      </FadeIn>
-      <FadeIn delay={320}>
-        <View style={styles.quickReplies}>
-          {["I'm preparing for a foster cat", 'My foster cat is already here'].map((t) => (
-            <PillButton key={t} label={t} variant="secondary" onPress={() => choose(t)} />
-          ))}
-        </View>
-      </FadeIn>
-    </View>
-  );
-}
-
-/** Demo only: a few things to ask, until the visitor sends their first message. They wrap on phones. */
-export function Suggestions({ items, onPick, disabled }: { items: string[]; onPick: (text: string) => void; disabled: boolean }) {
-  return (
-    <View style={styles.suggestions}>
-      {items.map((t) => (
-        <Pressable
-          key={t}
-          onPress={() => onPick(t)}
-          disabled={disabled}
-          accessibilityRole="button"
-          style={({ hovered, pressed, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
-            styles.suggestion,
-            (hovered || pressed) && { backgroundColor: pressed ? colors.accentSoft : colors.well },
-            disabled && { opacity: 0.4 },
-            focusRing(focused),
-          ]}
-        >
-          <Text style={styles.suggestionText}>{t}</Text>
-        </Pressable>
-      ))}
+      {options.length ? (
+        <FadeIn delay={160}>
+          <View style={styles.options}>
+            {options.slice(0, 3).map((t, i) => (
+              <Pressable
+                key={t}
+                onPress={() => choose(t)}
+                disabled={disabled || (once && picked)}
+                accessibilityRole="button"
+                style={({ hovered, pressed, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
+                  styles.option,
+                  i > 0 && styles.optionDivider,
+                  (hovered || pressed) && styles.optionHover,
+                  (disabled || (once && picked)) && { opacity: 0.45 },
+                  focusRing(focused),
+                ]}
+              >
+                <Text style={styles.optionText}>{t}</Text>
+                <Feather name="arrow-up-right" size={16} color={colors.muted} />
+              </Pressable>
+            ))}
+          </View>
+        </FadeIn>
+      ) : null}
     </View>
   );
 }
@@ -310,26 +329,24 @@ export function feedKey(item: FeedItem) {
 }
 
 const styles = StyleSheet.create({
-  userRow: { alignItems: 'flex-end', paddingHorizontal: space.lg, marginVertical: space.sm },
+  // One rhythm for every turn: 10px above and below, so turns sit 20px apart.
+  userRow: { alignItems: 'flex-end', paddingHorizontal: space.lg, marginVertical: 10 },
   userBubble: {
     maxWidth: '82%',
     backgroundColor: colors.accentSoft,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
+    borderRadius: radius.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  userText: { fontFamily: fonts.sans, ...type.body, color: colors.ink },
+  userText: { fontFamily: fonts.sans, ...type.message, color: colors.ink },
   userBubbleFailed: { opacity: 0.75 },
   failedMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  failedLabel: { fontFamily: fonts.sansBold, color: colors.ink },
+  failedLabel: { fontFamily: fonts.sansMedium, color: colors.ink },
   failedReason: { color: colors.ink2, maxWidth: 440, marginTop: 4, textAlign: 'right' },
-  failedSafety: { fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 22, color: colors.ink, maxWidth: 440, marginTop: 6, marginBottom: 2, textAlign: 'right' },
+  failedSafety: { fontFamily: fonts.sansMedium, ...type.bodySm, color: colors.ink, maxWidth: 440, marginTop: 6, marginBottom: 2, textAlign: 'right' },
   inlineAction: { paddingHorizontal: 2, paddingVertical: 2, borderRadius: 4 },
-  inlineActionText: { fontFamily: fonts.sansBold, color: colors.ink, textDecorationLine: 'underline' },
-  assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: space.sm, maxWidth: 680 },
+  inlineActionText: { fontFamily: fonts.sansMedium, color: colors.ink, textDecorationLine: 'underline' },
+  assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: 10, maxWidth: 680 },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, marginVertical: 4 },
   noticeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.muted },
   noticeText: { flex: 1, color: colors.ink2 },
@@ -352,20 +369,21 @@ const styles = StyleSheet.create({
   rescuePin: { width: 16, height: 16, borderRadius: 8, top: -7, backgroundColor: colors.ink },
   noteItemBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
   catDot: { width: 8, height: 8, borderRadius: 4 },
-  noteTitle: { flexShrink: 1, fontFamily: fonts.voiceBold, ...type.title, color: colors.ink },
-  noteDetail: { fontSize: 14, lineHeight: 20, marginTop: 2 },
+  noteTitle: { flexShrink: 1, fontFamily: fonts.sansBold, ...type.section, color: colors.ink },
+  message: { fontFamily: fonts.sans, ...type.message, color: colors.ink },
+  paragraph: { marginTop: paragraphGap },
+  noteDetail: { ...type.secondary, marginTop: 2 },
   noteActions: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: 12 },
   // Receipts: what the note left behind.
   receipts: { paddingHorizontal: space.lg, marginVertical: space.sm, gap: 6 },
   receipt: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   check: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  receiptText: { flex: 1, fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.ink },
-  receiptStrong: { fontFamily: fonts.sansBold },
+  receiptText: { flex: 1, fontFamily: fonts.sans, ...type.secondary, color: colors.ink },
+  receiptStrong: { fontFamily: fonts.sansMedium },
   receiptDetail: { color: colors.ink2 },
   stamp: {
-    fontFamily: fonts.sansBold,
-    fontSize: 12,
-    lineHeight: 16,
+    fontFamily: fonts.sansMedium,
+    ...type.caption,
     color: colors.ink2,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -376,12 +394,15 @@ const styles = StyleSheet.create({
   },
   typing: { flexDirection: 'row', gap: 6, paddingVertical: 12 },
   typingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink2 },
-  welcome: { paddingHorizontal: space.lg, paddingTop: space.xl, maxWidth: 620 },
-  welcomeLarge: { paddingTop: space.xxl },
-  welcomeTitle: { fontFamily: fonts.voiceBold, ...type.hero, color: colors.ink, marginBottom: space.md },
-  welcomeBody: { color: colors.ink },
-  quickReplies: { marginTop: space.lg, gap: 10, alignItems: 'flex-start' },
-  suggestions: { paddingHorizontal: space.md, paddingBottom: space.sm, gap: 8, flexDirection: 'row', flexWrap: 'wrap' },
-  suggestion: { maxWidth: '100%', minHeight: 34, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 17, backgroundColor: colors.surface, boxShadow: shadow.buttonQuiet },
-  suggestionText: { fontFamily: fonts.sansMedium, fontSize: 14, lineHeight: 19, color: colors.ink },
+  intro: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md, maxWidth: 620 },
+  introLarge: { paddingTop: space.xl },
+  demoLabel: { fontFamily: fonts.sansMedium, ...type.caption, color: colors.ink2, marginBottom: space.sm },
+  introTitle: { fontFamily: fonts.voiceBold, ...type.hero, color: colors.ink },
+  introBody: { fontFamily: fonts.sans, ...type.message, color: colors.ink2, marginTop: 6 },
+  // Suggestions: plain rows, an arrow on the right, a hairline between. No pills.
+  options: { marginTop: space.lg, maxWidth: 520 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.field },
+  optionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  optionHover: { backgroundColor: colors.hover },
+  optionText: { flex: 1, fontFamily: fonts.sans, ...type.bodySm, color: colors.ink },
 });

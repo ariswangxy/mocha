@@ -191,6 +191,8 @@ function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) =>
         onPress={() => onToggle(task)}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: task.completed }}
+        // React Native Web doesn't pass accessibilityState through to the DOM; this does.
+        aria-checked={task.completed}
         accessibilityLabel={task.title}
         style={({ focused }: { pressed: boolean; focused?: boolean }) => [styles.check, task.completed && styles.checkOn, focusRing(focused)]}
       >
@@ -208,7 +210,7 @@ function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) =>
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  // Quick add: a paper pill with a cocoa ring.
+  // Quick add: the same paper field as the composer: 16px corners, a 1px border.
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -216,9 +218,10 @@ const styles = StyleSheet.create({
     marginHorizontal: space.lg,
     height: 46,
     paddingHorizontal: 16,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    boxShadow: shadow.input,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   addInput: {
     flex: 1,
@@ -247,6 +250,6 @@ const styles = StyleSheet.create({
   },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   doneText: { color: colors.ink2, textDecorationLine: 'line-through' },
-  overdue: { fontFamily: fonts.sansBold, color: colors.ink },
+  overdue: { fontFamily: fonts.sansMedium, color: colors.ink },
   doneToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, marginBottom: space.sm, alignSelf: 'flex-start' },
 });

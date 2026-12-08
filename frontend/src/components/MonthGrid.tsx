@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { addDays, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from 'date-fns';
 import * as Haptics from 'expo-haptics';
-import { colors, fonts, shadow } from '@/theme';
+import { colors, fonts, shadow, type } from '@/theme';
 import { today, ymd } from '@/lib/dates';
 import { focusRing } from './Form';
 
@@ -83,14 +83,14 @@ export const MonthGrid = memo(function MonthGrid({
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 14 },
   week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.sansBold, fontSize: 12, color: colors.ink2, paddingBottom: 8 },
+  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.sansMedium, fontSize: type.caption.fontSize, color: colors.ink2, paddingBottom: 8 },
   cell: { flex: 1, alignItems: 'center', paddingVertical: 3, borderRadius: 12 },
   cellHover: { backgroundColor: colors.hover },
   circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   // Chosen day: a cocoa disc; today: a cocoa ring.
   circleSel: { backgroundColor: colors.accent },
   circleToday: { boxShadow: shadow.inputFocus },
-  day: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
+  day: { fontFamily: fonts.sans, fontSize: type.bodySm.fontSize, color: colors.ink },
   dayOut: { color: colors.faint },
   dayToday: { fontFamily: fonts.sansMedium },
   daySel: { color: colors.onAccent, fontFamily: fonts.sansMedium },

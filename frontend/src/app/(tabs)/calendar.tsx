@@ -13,7 +13,7 @@ import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Occurrence } from '@/lib/types';
-import { categoryColor, categoryLabel, colors, fonts, space } from '@/theme';
+import { categoryColor, categoryLabel, colors, fonts, space, type } from '@/theme';
 
 const REPEAT: Record<string, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
 
@@ -87,7 +87,7 @@ export default function CalendarScreen() {
           </Pressable>
           {!isThisMonth ? (
             <Pressable hitSlop={8} onPress={() => { setMonth(startOfMonth(new Date())); setSelected(today()); }}>
-              <Caption style={{ color: colors.ink, fontFamily: fonts.sansBold, textDecorationLine: 'underline' }}>Back to today</Caption>
+              <Caption style={{ color: colors.ink, fontFamily: fonts.sansMedium, textDecorationLine: 'underline' }}>Back to today</Caption>
             </Pressable>
           ) : <View />}
           <Pressable hitSlop={12} onPress={() => shift(1)} accessibilityLabel="Next month" accessibilityRole="button" style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.navBtn, hovered && { backgroundColor: colors.hover }, focusRing(focused)]}>
@@ -139,7 +139,7 @@ export default function CalendarScreen() {
             style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.add, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }, focusRing(focused)]}
           >
             <Feather name="plus" size={16} color={colors.ink} />
-            <Body style={{ color: colors.ink, fontFamily: fonts.sansBold }}>Add to this day</Body>
+            <Body style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>Add to this day</Body>
           </Pressable>
           </View>
         </View>
@@ -163,9 +163,9 @@ const styles = StyleSheet.create({
   group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
   empty: { color: colors.ink2, marginVertical: 14 },
   item: { flexDirection: 'row', alignItems: 'flex-start', marginHorizontal: -10, paddingHorizontal: 10, paddingVertical: 12, gap: 12, borderRadius: 10 },
-  itemTitle: { fontFamily: fonts.sansBold },
+  itemTitle: { fontFamily: fonts.sansMedium },
   timeCol: { width: 64, paddingTop: 3 },
-  time: { color: colors.ink2, fontSize: 14, lineHeight: 20 },
+  time: { color: colors.ink2, ...type.secondary },
   catDot: { width: 9, height: 9, borderRadius: 5, marginTop: 8 },
   add: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: -10, paddingHorizontal: 10, paddingVertical: 14, borderRadius: 10 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },

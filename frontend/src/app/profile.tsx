@@ -1,38 +1,44 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SheetHeader } from '@/components/SheetHeader';
 import { PetAvatar } from '@/components/ScreenHeader';
 import { petSubtitle } from '@/lib/pet';
-import { Chips, DateTimeField, GrowingInput, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
+import { DateTimeField, focusRing, GrowingInput, Input, Row, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
 import { LoadError, SkeletonRows } from '@/components/States';
 import Feather from '@expo/vector-icons/Feather';
 import { phoneLink } from '@/lib/phone';
-import { Body, Caption, Voice } from '@/components/Type';
+import { Body, Caption, Label, Voice } from '@/components/Type';
 import { api, defaultServerUrl, getServerUrl, setServerUrl } from '@/lib/api';
 import { fromYmd, ymd } from '@/lib/dates';
 import { useAuth } from '@/lib/auth';
 import { confirmAction, notify } from '@/lib/confirm';
 import { ensurePermission, remindersSupported, syncNotifications } from '@/lib/notifications';
 import { useData } from '@/lib/store';
-import { STAGES, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
-import { colors, fonts, space } from '@/theme';
+import { STAGES, type FosterStage, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
+import { colors, fonts, radius, space, type } from '@/theme';
 
-// Contact and Vet are read in a hurry (an emergency line), so they wrap in full and offer a call.
 // Empty fields ask for what belongs there ("Add age"), never show example values that could
 // pass for her real details.
-const PET_FIELDS: { key: keyof Pet; label: string; placeholder: string; contact?: boolean }[] = [
+type Field = { key: keyof Pet; label: string; placeholder: string; contact?: boolean };
+const PET_FIELDS: Field[] = [
   { key: 'name', label: 'Name', placeholder: 'Add a name' },
   { key: 'age', label: 'Age', placeholder: 'Add age' },
   { key: 'sex', label: 'Sex', placeholder: 'Add sex' },
   { key: 'coat', label: 'Coat', placeholder: 'Add coat colour' },
   { key: 'weight', label: 'Weight', placeholder: 'Add weight' },
+];
+// Contact and Vet are read in a hurry (an emergency line), so they wrap in full and offer a call.
+const CONTACT_FIELDS: Field[] = [
   { key: 'foster_org', label: 'Rescue', placeholder: 'Add shelter or rescue' },
   { key: 'org_contact', label: 'Contact', placeholder: 'Add coordinator and phone', contact: true },
   { key: 'vet', label: 'Vet', placeholder: 'Add clinic and phone', contact: true },
 ];
+
+/** Memories shown before "Show all". */
+const MEMORY_PREVIEW = 4;
 
 const MEMORY_LABEL: Record<MemoryCategory, string> = {
   instruction: 'Rescue / vet instruction',
@@ -53,6 +59,8 @@ export default function ProfileSheet() {
   const [error, setError] = useState<string | null>(null); // a save or edit that failed
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Read first: the profile opens as an overview, and Edit turns its details into fields.
+  const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -73,6 +81,7 @@ export default function ProfileSheet() {
   const value = <K extends keyof Pet>(k: K): Pet[K] | undefined => (k in draft ? (draft[k] as Pet[K]) : pet?.[k]);
   const set = (patch: Partial<Pet>) => setDraft((d) => ({ ...d, ...patch }));
   const dirty = Object.keys(draft).length > 0;
+  const text = (k: keyof Pet) => ((value(k) as string | null | undefined) ?? '').trim();
 
   const save = async () => {
     setSaving(true);
@@ -80,17 +89,30 @@ export default function ProfileSheet() {
       if (dirty) setPet(await api.updatePet(draft));
       setDraft({});
       bump(['pet']);
-      router.back();
+      setEditing(false);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setSaving(false);
     }
   };
+  const cancelEdit = () => {
+    setDraft({});
+    setEditing(false);
+  };
+
+  const shown = pet ? { ...pet, ...draft } : null;
+  const details = [text('age'), text('sex'), text('coat')].filter(Boolean).join(' · ');
+  const journey = shown && (shown.foster_stage !== 'unknown' || shown.arrival_date) ? petSubtitle(shown) : '';
+  const stageLabel = STAGES.find((s) => s.value === value('foster_stage'))?.label;
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SheetHeader title="Profile" cancelLabel={dirty ? 'Cancel' : 'Close'} onSave={dirty ? save : undefined} canSave={!saving} />
+      {editing ? (
+        <SheetHeader title="Edit profile" cancelLabel="Cancel" onCancel={cancelEdit} onSave={save} canSave={!saving && dirty} />
+      ) : (
+        <SheetHeader title="Profile" cancelLabel="Close" onSave={pet ? () => setEditing(true) : undefined} saveLabel="Edit" />
+      )}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
         {error ? <Notice text={error} tone="error" /> : null}
 
@@ -110,84 +132,181 @@ export default function ProfileSheet() {
         <>
         {loadError ? <Notice text={`Couldn't refresh the profile. ${loadError}`} tone="error" /> : null}
 
-        {pet && value('name') ? (
-          <View style={styles.hero}>
-            <PetAvatar size={64} coat={(value('coat') as string) ?? undefined} />
-            <View style={{ flex: 1 }}>
-              <Voice style={styles.heroName} numberOfLines={1}>{value('name') as string}</Voice>
-              <Caption style={styles.heroSub}>{petSubtitle({ ...pet, ...draft })}</Caption>
-            </View>
+        {/* Who she is: a neutral cat, her name, one line of details, then where you are together. */}
+        <View style={styles.hero}>
+          <PetAvatar size={64} />
+          <View style={{ flex: 1 }}>
+            {text('name') ? (
+              <Voice style={styles.heroName} numberOfLines={1}>{text('name')}</Voice>
+            ) : (
+              <Voice style={[styles.heroName, styles.heroNameEmpty]}>Your foster cat</Voice>
+            )}
+            {details ? <Body style={styles.heroDetails}>{details}</Body> : null}
+            {journey ? <Caption style={styles.heroJourney}>{journey}</Caption> : null}
           </View>
-        ) : null}
+        </View>
 
-        <Section title="Your foster cat">
-          <Row label="Stage">
-            <Chips options={STAGES} value={value('foster_stage') ?? 'unknown'} onChange={(v) => set({ foster_stage: v })} />
-          </Row>
-          <Row label="Arrival">
-            <View style={styles.inline}>
-              {value('arrival_date') ? (
-                <DateTimeField mode="date" value={fromYmd(value('arrival_date') as string)} onChange={(d) => set({ arrival_date: ymd(d) })} />
-              ) : null}
-              <Toggle value={!!value('arrival_date')} onChange={(on) => set({ arrival_date: on ? ymd(new Date()) : null })} />
-            </View>
-          </Row>
-          {PET_FIELDS.map((f, i) => {
-            const text = (value(f.key) as string) ?? '';
-            const call = f.contact ? phoneLink(text) : null;
-            return (
-              <Row key={f.key} label={f.label} stacked={f.contact}>
-                {f.contact ? (
-                  <GrowingInput
-                    value={text}
-                    onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)}
-                    placeholder={f.placeholder}
-                    style={styles.contactInput}
-                  />
-                ) : (
-                  <Input value={text} onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)} placeholder={f.placeholder} />
-                )}
-                {call ? (
-                  <Pressable
-                    onPress={() => Linking.openURL(call)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Call ${f.label === 'Vet' ? 'the vet' : 'your rescue'}`}
-                    hitSlop={8}
-                    style={({ hovered, pressed }) => [styles.call, (hovered || pressed) && { opacity: 0.6 }]}
-                  >
-                    <Feather name="phone" size={14} color={colors.ink} />
-                    <Caption style={styles.callText}>Call</Caption>
-                  </Pressable>
-                ) : null}
+        {/* 1. Pet information and foster journey */}
+        <Block title="About her">
+          {editing ? (
+            <>
+              {PET_FIELDS.map((f) => (
+                <Row key={f.key} label={f.label}>
+                  <Input value={(value(f.key) as string) ?? ''} onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)} placeholder={f.placeholder} style={styles.field} />
+                </Row>
+              ))}
+              <Row label="Stage">
+                <StageSelect value={value('foster_stage') ?? 'unknown'} onChange={(v) => set({ foster_stage: v })} />
               </Row>
-            );
-          })}
-          <Input
-            value={(value('notes') as string) ?? ''}
-            onChangeText={(t) => set({ notes: t })}
-            placeholder="Anything else about them"
-            multiline
-            style={styles.notes}
-          />
-        </Section>
+              <Row label="Arrival">
+                <View style={styles.inline}>
+                  {value('arrival_date') ? (
+                    <DateTimeField mode="date" value={fromYmd(value('arrival_date') as string)} onChange={(d) => set({ arrival_date: ymd(d) })} />
+                  ) : null}
+                  <Toggle value={!!value('arrival_date')} onChange={(on) => set({ arrival_date: on ? ymd(new Date()) : null })} />
+                </View>
+              </Row>
+              <Row label="Notes" stacked last>
+                <Input
+                  value={(value('notes') as string) ?? ''}
+                  onChangeText={(t) => set({ notes: t })}
+                  placeholder="Anything else about them"
+                  multiline
+                  style={[styles.field, styles.notes]}
+                />
+              </Row>
+            </>
+          ) : (
+            <>
+              <Info label="Stage" value={stageLabel} />
+              <Info label="Arrival" value={value('arrival_date') ? formatDay(value('arrival_date') as string) : undefined} />
+              <Info label="Weight" value={text('weight')} />
+              {text('notes') ? <Info label="Notes" value={text('notes')} stacked /> : null}
+            </>
+          )}
+        </Block>
 
+        {/* 2. Memories */}
         <MemorySection memories={memories} onChanged={() => { bump(['memories']); load(); }} onError={setError} />
 
-        <SettingsSection name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} />
+        {/* 3. Rescue and veterinary contacts: always open, because they are needed in a hurry. */}
+        <Block title="Rescue and vet">
+          {CONTACT_FIELDS.map((f, i) => {
+            const t = text(f.key);
+            const call = f.contact ? phoneLink(t) : null;
+            const callButton = call ? (
+              <Pressable
+                onPress={() => Linking.openURL(call)}
+                accessibilityRole="button"
+                accessibilityLabel={`Call ${f.label === 'Vet' ? 'the vet' : 'your rescue'}`}
+                hitSlop={8}
+                style={({ hovered, pressed, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.call, (hovered || pressed) && { opacity: 0.6 }, focusRing(focused)]}
+              >
+                <Feather name="phone" size={14} color={colors.ink} />
+                <Caption style={styles.callText}>Call</Caption>
+              </Pressable>
+            ) : null;
+            return editing ? (
+              <Row key={f.key} label={f.label} stacked={f.contact} last={i === CONTACT_FIELDS.length - 1}>
+                {f.contact ? (
+                  <GrowingInput value={(value(f.key) as string) ?? ''} onChangeText={(v) => set({ [f.key]: v } as Partial<Pet>)} placeholder={f.placeholder} style={[styles.field, styles.contactInput]} minHeight={38} />
+                ) : (
+                  <Input value={(value(f.key) as string) ?? ''} onChangeText={(v) => set({ [f.key]: v } as Partial<Pet>)} placeholder={f.placeholder} style={styles.field} />
+                )}
+              </Row>
+            ) : (
+              <Info key={f.key} label={f.label} value={t} stacked={f.contact && !!t}>{callButton}</Info>
+            );
+          })}
+        </Block>
 
+        {/* 4. Account settings */}
+        <SettingsSection name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} />
         </>
         )}
-
-        <View style={styles.footer}>
-          <Voice style={styles.tagline}>Your first foster. You’re not alone.</Voice>
-        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
+/** A titled part of the profile: spacing and a heading set it apart, not a box. */
+function Block({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.block}>
+      <Label style={styles.blockTitle}>{title}</Label>
+      {children}
+    </View>
+  );
+}
+
+/** A read-only line: label on the left, value on the right (or below, for text read whole). */
+function Info({ label, value, stacked, children }: { label: string; value?: string | null; stacked?: boolean; children?: React.ReactNode }) {
+  const empty = !value;
+  return (
+    <View style={[styles.info, stacked && styles.infoStacked]}>
+      <Body style={styles.infoLabel}>{label}</Body>
+      <View style={stacked ? null : styles.infoValue}>
+        <Body style={[styles.infoText, !stacked && { textAlign: 'right' }, empty && styles.infoEmpty]}>{empty ? 'Not added' : value}</Body>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The foster stage, as one compact row that opens into the five stages. Each stage is a radio
+ * button, so the current one is announced as selected.
+ */
+function StageSelect({ value, onChange }: { value: FosterStage | 'unknown'; onChange: (v: FosterStage) => void }) {
+  const [open, setOpen] = useState(false);
+  const current = STAGES.find((s) => s.value === value);
+  return (
+    <View style={styles.stage}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityLabel={`Foster stage: ${current?.label ?? 'not set'}`}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.field, styles.stageButton, hovered && { borderColor: colors.ink2 }, focusRing(focused)]}
+      >
+        <Text style={[styles.stageText, !current && { color: colors.muted }]}>{current?.label ?? 'Choose a stage'}</Text>
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.ink2} />
+      </Pressable>
+      {open ? (
+        <View accessibilityRole="radiogroup" style={styles.stageList}>
+          {STAGES.map((s) => {
+            const on = s.value === value;
+            return (
+              <Pressable
+                key={s.value}
+                onPress={() => { onChange(s.value); setOpen(false); }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                aria-checked={on}
+                style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.stageOption, hovered && { backgroundColor: colors.hover }, focusRing(focused)]}
+              >
+                <Text style={[styles.stageText, on && { fontFamily: fonts.sansMedium }]}>{s.label}</Text>
+                {on ? <Feather name="check" size={16} color={colors.ink} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function formatDay(d: string) {
+  return fromYmd(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; onChanged: () => void; onError: (e: string) => void }) {
   const [editing, setEditing] = useState<number | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  // The rescue's instructions first; then the rest, a few at a time.
+  const ordered = [...memories].sort((a, b) => Number(b.category === 'instruction') - Number(a.category === 'instruction'));
+  const visible = showAll ? ordered : ordered.slice(0, MEMORY_PREVIEW);
   const [text, setText] = useState('');
   const [adding, setAdding] = useState('');
 
@@ -226,13 +345,15 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
   };
 
   return (
-    <Section title="Memory">
+    <Block title="Memories">
       {memories.length === 0 ? (
         <Caption style={styles.memoryEmpty}>Nothing yet. As you chat, the things that matter about your cat will collect here.</Caption>
       ) : null}
-      {memories.map((m) => (
+      {visible.map((m) => (
         <Pressable
           key={m.id}
+          accessibilityRole="button"
+          accessibilityHint="Edit or forget this memory"
           onPress={() => { setEditing(m.id); setText(m.content); }}
           onLongPress={() => remove(m)}
           style={styles.memory}
@@ -254,10 +375,15 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
               </View>
             </View>
           ) : (
-            <Body style={m.category === 'instruction' ? styles.pinnedText : null}>{m.content}</Body>
+            <Body>{m.content}</Body>
           )}
         </Pressable>
       ))}
+      {ordered.length > MEMORY_PREVIEW ? (
+        <View style={styles.showAll}>
+          <TextButton label={showAll ? 'Show fewer' : `Show all ${ordered.length}`} color={colors.ink2} onPress={() => setShowAll((v) => !v)} />
+        </View>
+      ) : null}
       <View style={styles.memoryAdd}>
         <TextInput
           value={adding}
@@ -266,10 +392,10 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
           placeholder="Add something to remember"
           placeholderTextColor={colors.muted}
           returnKeyType="done"
-          style={styles.memoryAddInput}
+          style={[styles.field, styles.memoryAddInput]}
         />
       </View>
-    </Section>
+    </Block>
   );
 }
 
@@ -322,9 +448,9 @@ function SettingsSection({ name, setName, onError, onReset }: {
     });
 
   return (
-    <Section title="Settings">
+    <Block title="Account">
       <Row label="Your name">
-        <Input value={name} onChangeText={setName} onBlur={saveName} placeholder="Optional" />
+        <Input value={name} onChangeText={setName} onBlur={saveName} placeholder="Optional" style={styles.field} />
       </Row>
       <Row label="Reminders">
         {!remindersSupported ? (
@@ -353,7 +479,7 @@ function SettingsSection({ name, setName, onError, onReset }: {
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
-          style={{ fontSize: 14 }}
+          style={{ ...type.secondary }}
         />
       </Row>
       <View style={styles.serverRow}>
@@ -375,38 +501,67 @@ function SettingsSection({ name, setName, onError, onReset }: {
           </View>
         )}
       </Row>
+      {/* Destructive, so it stands apart, and still asks first. */}
       <View style={styles.reset}>
         <TextButton label="Start a fresh conversation" color={colors.danger} onPress={reset} />
+        <Caption style={styles.resetHint}>Clears the chat. Her profile and memories stay.</Caption>
       </View>
-    </Section>
+    </Block>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   state: { marginHorizontal: space.lg, marginTop: space.lg },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginTop: space.md },
-  heroName: { fontFamily: fonts.voiceBold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
-  heroSub: { fontSize: 14, lineHeight: 20, marginTop: 2 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginTop: space.sm },
+  heroName: { fontFamily: fonts.voiceBold, ...type.petName },
+  heroNameEmpty: { color: colors.ink2 },
+  heroDetails: { ...type.bodySm, color: colors.ink, marginTop: 2 },
+  heroJourney: { marginTop: 2 },
+  // Sections: a heading and space between them; no boxes, no rules.
+  block: { marginTop: space.xl, marginHorizontal: space.lg },
+  blockTitle: { marginBottom: 4 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: 8 },
+  infoStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
+  infoLabel: { ...type.bodySm, color: colors.ink2, width: 96 },
+  infoValue: { flex: 1, alignItems: 'flex-end' },
+  infoText: { ...type.bodySm, color: colors.ink },
+  infoEmpty: { color: colors.muted },
+  // In edit mode, fields look like fields: paper, a 1px border, gentle corners.
+  field: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.field,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    textAlign: 'left',
+    minWidth: 0,
+    width: '100%',
+    maxWidth: 320,
+  },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  notes: { textAlign: 'left', marginTop: space.sm, marginBottom: space.sm, minHeight: 60, textAlignVertical: 'top' },
-  memoryEmpty: { color: colors.ink2, paddingVertical: 14, fontSize: 14, lineHeight: 20 },
-  memory: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  memoryLabel: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 16, color: colors.ink2, marginBottom: 2 },
-  memoryLabelPinned: { fontFamily: fonts.sansBold, color: colors.ink, marginBottom: 0 },
+  notes: { maxWidth: '100%', minHeight: 72, textAlignVertical: 'top' },
+  stage: { width: '100%', maxWidth: 320 },
+  stageButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 38 },
+  stageText: { fontFamily: fonts.sans, ...type.bodySm, color: colors.ink },
+  stageList: { marginTop: 4, borderWidth: 1, borderColor: colors.border, borderRadius: radius.field, backgroundColor: colors.surface, paddingVertical: 4 },
+  stageOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, paddingHorizontal: 10 },
+  memoryEmpty: { color: colors.ink2, paddingVertical: 10, ...type.bodySm },
+  memory: { paddingVertical: 10 },
+  memoryLabel: { fontFamily: fonts.sansMedium, ...type.caption, color: colors.ink2, marginBottom: 2 },
+  memoryLabelPinned: { color: colors.ink, marginBottom: 0 },
   pinnedHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink, boxShadow: 'inset 0px -1.5px 0px 0px rgba(0, 0, 0, 0.18)' },
-  pinnedText: { fontFamily: fonts.voice },
-  memoryInput: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 23, color: colors.ink, paddingVertical: 4 },
+  pin: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink },
+  memoryInput: { fontFamily: fonts.sans, ...type.body, color: colors.ink, paddingVertical: 4 },
   memoryActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
-  memoryAdd: {},
-  memoryAddInput: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 12 },
-  contactInput: { textAlign: 'left', minWidth: 0, lineHeight: 22 },
-  call: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingVertical: 4 },
+  showAll: { alignItems: 'flex-start', paddingVertical: 6 },
+  memoryAdd: { marginTop: space.sm },
+  memoryAddInput: { fontFamily: fonts.sans, ...type.bodySm, color: colors.ink, maxWidth: '100%' },
+  contactInput: { maxWidth: '100%', lineHeight: 22 },
+  call: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingVertical: 4, borderRadius: 4 },
   callText: { fontFamily: fonts.sansMedium, color: colors.ink },
   serverRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.sm },
-  reset: { alignItems: 'flex-start', paddingVertical: space.md },
-  footer: { alignItems: 'center', marginTop: space.xxl },
-  tagline: { color: colors.ink2, fontSize: 16, lineHeight: 24 },
+  reset: { alignItems: 'flex-start', gap: 4, marginTop: space.xl, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  resetHint: { color: colors.ink2 },
 });
-

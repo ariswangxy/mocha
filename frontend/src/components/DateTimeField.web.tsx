@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { colors, fonts, radius } from '@/theme';
+import { colors, fonts, radius, type } from '@/theme';
 
 /** Web build: the browser's own date/time input, styled to sit quietly in a form row. */
 export function DateTimeField({ value, mode, onChange }: { value: Date; mode: 'date' | 'time'; onChange: (d: Date) => void }) {
@@ -23,7 +23,9 @@ export function DateTimeField({ value, mode, onChange }: { value: Date; mode: 'd
       }}
       style={{
         fontFamily: fonts.sans,
-        fontSize: 16,
+        fontSize: type.body.fontSize,
+        // Tailwind's preflight makes inputs inherit the page's line height; keep the browser's own.
+        lineHeight: 'normal',
         color: colors.ink,
         background: colors.surface,
         border: `1px solid ${colors.hairline}`,

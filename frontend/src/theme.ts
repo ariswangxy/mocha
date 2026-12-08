@@ -1,6 +1,6 @@
 /**
  * Mocha's design tokens: "the fridge door" of a foster home. A cream door with white paper
- * notes and cocoa ink; a cocoa enamel rail on desktop; one caramel magnet that belongs to
+ * notes and cocoa ink; an oatmeal rail on desktop; one caramel magnet that belongs to
  * Mocha's suggestions and nothing else. Hierarchy comes from type and hairlines, not boxes:
  * only notes and the composer are raised paper. See DESIGN.md for the full system.
  *
@@ -16,6 +16,7 @@ export const colors = {
   muted: '#7A6658', // placeholders, resting icons (5.0:1)
   faint: '#9C8A7C', // de-emphasised but still tappable: days outside the month (3.1:1)
   hairline: 'rgba(46, 33, 26, 0.12)', // dividers and rings
+  border: 'rgba(46, 33, 26, 0.16)', // 1px borders on fields such as the composer
   accent: '#2E211A', // primary buttons: a cocoa pill
   onAccent: '#FAF6F0',
   accentText: '#2E211A',
@@ -27,10 +28,10 @@ export const colors = {
   success: '#5E7D58', // sage: the check on something that landed
   magnet: '#C47A3D', // caramel: Mocha's suggestions, and only those
   magnetInk: '#95561F', // caramel text on cream or paper (5.4:1)
-  rail: '#2E211A', // desktop sidebar: cocoa enamel
-  railRaised: '#3B2B22', // a pinned note on the rail
-  onRail: '#F6EDE2', // text on the rail (13.4:1)
-  onRail2: '#CDBBA8', // secondary text on the rail (8.4:1)
+  rail: '#F1ECE5', // desktop sidebar: oatmeal
+  railRaised: 'rgba(46, 33, 26, 0.07)', // hover and the selected item on the rail
+  onRail: '#2E211A', // text on the rail (13.3:1)
+  onRail2: '#6B5749', // secondary text on the rail (5.8:1)
   backdrop: '#F3ECE2', // web surround of the phone-width column
 } as const;
 
@@ -40,43 +41,51 @@ export const fonts = {
   sansMedium: 'HankenGrotesk_500Medium',
   sansBold: 'HankenGrotesk_600SemiBold',
   display: 'HankenGrotesk_600SemiBold', // screen titles
-  // Mocha's voice: Literata, a reading serif, for replies, the cat's name and notes' titles.
+  // Literata, a reading serif, is kept for the cat's name and the odd editorial heading.
+  // Everything people read at length (chat, notes, body text) is in Hanken Grotesk.
   voice: 'Literata_400Regular',
   voiceBold: 'Literata_600SemiBold',
 } as const;
 
-/** Type scale. Letter spacing in px. */
+/**
+ * Type scale: size, line height and tracking (px). Pair each with a family from `fonts`
+ * (`fontFamily: fonts.sans, ...type.body`) instead of setting sizes inline.
+ * Weights: 600 for headings only, 500 for navigation, buttons and small labels, 400 for reading.
+ */
 export const type = {
-  hero: { fontSize: 34, lineHeight: 40, letterSpacing: -0.6 }, // the welcome line, in Mocha's voice
-  display: { fontSize: 30, lineHeight: 36, letterSpacing: -0.75 }, // screen titles
-  headingSm: { fontSize: 22, lineHeight: 28, letterSpacing: -0.3 }, // the cat's name, editor titles
-  title: { fontSize: 19, lineHeight: 25, letterSpacing: -0.1 }, // a note's title
-  voice: { fontSize: 17, lineHeight: 27 }, // Mocha's replies
-  body: { fontSize: 16, lineHeight: 24 },
-  ui: { fontSize: 15, lineHeight: 20 },
-  uiSm: { fontSize: 14, lineHeight: 20 },
-  caption: { fontSize: 13, lineHeight: 18 },
+  hero: { fontSize: 30, lineHeight: 36, letterSpacing: -0.5 }, // editorial welcome line (Literata 600)
+  display: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6 }, // main page heading (Hanken 600)
+  petName: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 }, // the cat's name and the wordmark (Literata 600)
+  heading: { fontSize: 24, lineHeight: 30, letterSpacing: -0.4 }, // an editor sheet's title field (Hanken 600)
+  section: { fontSize: 16, lineHeight: 24 }, // section and note headings (Hanken 600)
+  voice: { fontSize: 17, lineHeight: 26 }, // editorial lines such as the tagline (Literata 400)
+  message: { fontSize: 16, lineHeight: 26 }, // chat messages, about 1.6x (Hanken 400)
+  body: { fontSize: 16, lineHeight: 24 }, // general body and form fields (Hanken 400)
+  bodySm: { fontSize: 15, lineHeight: 22 }, // compact body: pinned notes, field labels (Hanken 400/500)
+  nav: { fontSize: 15, lineHeight: 20 }, // navigation (Hanken 500)
+  button: { fontSize: 14, lineHeight: 20 }, // button and chip labels (Hanken 500)
+  secondary: { fontSize: 13, lineHeight: 18 }, // secondary information (Hanken 400; 500 for small labels)
+  caption: { fontSize: 12, lineHeight: 16 }, // captions and tiny labels (Hanken 400/500)
 } as const;
+
+/** Space between paragraphs of reading text. */
+export const paragraphGap = 12;
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
 /** Paper notes are almost square-cornered; controls are soft; buttons and chips are pills. */
-export const radius = { note: 8, sm: 12, md: 16, composer: 22, pill: 999 } as const;
+/** Corners: fields and small rows 8, notes 8, controls 12, the composer and quick-add 16, buttons as pills. */
+export const radius = { field: 8, note: 8, sm: 12, md: 16, pill: 999 } as const;
 
 export const shadow = {
   /** A paper note held to the door: a hairline edge and a soft drop below. */
   note: '0px 1px 0px 0px rgba(46, 33, 26, 0.06), 0px 14px 28px -14px rgba(46, 33, 26, 0.35)',
-  /** The composer strip. */
-  composer: '0px 0px 0px 1px rgba(46, 33, 26, 0.12), 0px 18px 36px -20px rgba(46, 33, 26, 0.3)',
-  composerFocus: '0px 0px 0px 1.5px #2E211A, 0px 18px 36px -20px rgba(46, 33, 26, 0.3)',
   /** The magnet: a domed disc with its own small drop. */
   magnet: 'inset 0px -3px 0px 0px rgba(0, 0, 0, 0.18), 0px 3px 6px 0px rgba(46, 33, 26, 0.3)',
   /** Primary pill: a faint top light and a short drop. */
   button: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.12), 0px 2px 4px -1px rgba(46, 33, 26, 0.3)',
   /** Secondary pill and chips: a cocoa ring. */
   buttonQuiet: 'inset 0px 0px 0px 1px rgba(46, 33, 26, 0.2)',
-  /** The selected sidebar item, a cream pill on the rail. */
-  railItem: '0px 1px 2px 0px rgba(0, 0, 0, 0.25)',
   input: 'inset 0px 0px 0px 1px rgba(46, 33, 26, 0.2)',
   inputFocus: 'inset 0px 0px 0px 1.5px #2E211A',
   inputError: 'inset 0px 0px 0px 1.5px #B3412E',
@@ -90,8 +99,8 @@ export const motion = {
   outQuint: [0.22, 1, 0.36, 1] as const,
 } as const;
 
-/** Web windows at least this wide get the desktop layout: the cocoa rail and centred screens. */
-export const layout = { wideMin: 860, sidebar: 264, content: 760, calendar: 1040 } as const;
+/** Web windows at least this wide get the desktop layout: the oatmeal rail and centred screens. */
+export const layout = { wideMin: 860, sidebar: 224, content: 760, calendar: 1040 } as const;
 
 /** Category magnets: muted, distinct from each other and from Mocha's caramel. Dots only. */
 export const categoryColor: Record<string, string> = {

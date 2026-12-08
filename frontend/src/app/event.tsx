@@ -11,7 +11,7 @@ import { confirmAction } from '@/lib/confirm';
 import { fromYmd, fromYmdhm, RECURRENCES, REMINDERS, ymd, ymdhm } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { EventCategory, Recurrence } from '@/lib/types';
-import { categoryLabel, colors, fonts, space } from '@/theme';
+import { categoryLabel, colors, fonts, space, type } from '@/theme';
 
 const CATEGORIES = (Object.keys(categoryLabel) as EventCategory[]).map((value) => ({ value, label: categoryLabel[value] }));
 
@@ -162,7 +162,7 @@ export default function EventSheet() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
+  title: { fontFamily: fonts.display, ...type.heading, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' },
   notes: { textAlign: 'left', paddingVertical: 12, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
   hint: { marginHorizontal: space.lg, marginTop: space.sm, color: colors.ink2 },

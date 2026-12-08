@@ -2,22 +2,23 @@ import { ReactNode, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Haptics from 'expo-haptics';
-import { coatColors, colors, fonts, radius, shadow, space } from '@/theme';
+import { colors, fonts, radius, shadow, space, type } from '@/theme';
 import { usePet, usePetState } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { focusRing } from './Form';
 import { Caption, Display } from './Type';
 
 /** Screen title on the left; on phones, the cat's coat on the right opens her profile. */
-export function ScreenHeader({ title, subtitle, left, voice }: { title: string; subtitle?: string; left?: ReactNode; voice?: boolean }) {
+export function ScreenHeader({ title, subtitle, left }: { title: string; subtitle?: string; left?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const wide = useWide(); // on desktop, the profile lives in the rail
   return (
     <View style={[styles.wrap, { paddingTop: wide ? space.xl + 8 : insets.top + space.md }]}>
       <View style={{ flex: 1 }}>
         {left}
-        <Display numberOfLines={1} style={voice ? styles.voiceTitle : null}>{title}</Display>
+        <Display numberOfLines={1}>{title}</Display>
         {subtitle ? <Caption style={styles.subtitle}>{subtitle}</Caption> : null}
       </View>
       {wide ? null : <ProfileButton />}
@@ -26,47 +27,22 @@ export function ScreenHeader({ title, subtitle, left, voice }: { title: string; 
 }
 
 /**
- * The cat's avatar: her coat, as three bands of colour taken from the Coat field. A ring of
- * the page colour lifts it off any ground (the rail, the cream). Before there is a coat to
- * show, it is Mocha's own mark instead, never an invented cat.
+ * The cat's avatar: a neutral cat in a warm disc, the same on the rail, the phone header and
+ * her profile. A hairline ring of the ground colour lifts it off any surface. While her record
+ * loads it is a quiet disc, so nothing flashes in before the page settles.
  */
-export function PetAvatar({ size = 36, coat, ring = colors.bg }: { size?: number; coat?: string; ring?: string }) {
+export function PetAvatar({ size = 36, ring = colors.bg }: { size?: number; ring?: string }) {
   const { data: pet, loading } = usePetState();
-  const known = (coat ?? pet?.coat ?? '').trim();
-  // While her record loads, a quiet disc: no "M" flashing before her coat appears.
-  if (!known && coat === undefined && loading && !pet) {
-    return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: ring === colors.rail ? colors.railRaised : colors.accentSoft }} />;
-  }
-  if (!known) {
-    const onRail = ring === colors.rail;
-    return (
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: onRail ? colors.onRail : colors.ink,
-          boxShadow: `0px 0px 0px 2px ${ring}, 0px 0px 0px 3px rgba(46, 33, 26, 0.12)`,
-        }}
-      >
-        <Text style={{ fontFamily: fonts.voiceBold, fontSize: size * 0.5, lineHeight: size * 0.62, color: onRail ? colors.ink : colors.onAccent }}>M</Text>
-      </View>
-    );
-  }
-  const [a, b, c] = coatColors(known);
+  const disc = { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accentSoft };
+  if (loading && !pet) return <View style={disc} />;
   return (
     <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: b,
-        backgroundImage: `linear-gradient(118deg, ${a} 0%, ${a} 30%, ${b} 30%, ${b} 52%, ${c} 52%, ${c} 70%, ${b} 70%, ${b} 100%)`,
-        boxShadow: `0px 0px 0px 2px ${ring}, 0px 0px 0px 3px rgba(46, 33, 26, 0.12)`,
-      }}
-    />
+      style={[disc, { alignItems: 'center', justifyContent: 'center', boxShadow: `0px 0px 0px 2px ${ring}, 0px 0px 0px 3px ${colors.hairline}` }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <MaterialCommunityIcons name="cat" size={Math.round(size * 0.56)} color={colors.ink2} />
+    </View>
   );
 }
 
@@ -133,8 +109,7 @@ export function RescuePinError({ onRetry }: { onRetry: () => void }) {
 const styles = StyleSheet.create({
   pinError: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pinRetry: { borderRadius: 6, paddingVertical: 2 },
-  pinRetryText: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink, textDecorationLine: 'underline' },
-  voiceTitle: { fontFamily: fonts.voiceBold, letterSpacing: -0.4 },
+  pinRetryText: { fontFamily: fonts.sansMedium, ...type.secondary, color: colors.ink, textDecorationLine: 'underline' },
   pinStrip: {
     marginHorizontal: space.lg,
     marginBottom: space.sm,
@@ -149,14 +124,14 @@ const styles = StyleSheet.create({
   pinRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink },
   pinInline: { marginTop: 7 },
-  pinLabel: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink2 },
-  pinText: { flex: 1, fontFamily: fonts.voice, fontSize: 15, lineHeight: 22, color: colors.ink },
+  pinLabel: { fontFamily: fonts.sansMedium, ...type.secondary, color: colors.ink2 },
+  pinText: { flex: 1, fontFamily: fonts.sans, ...type.bodySm, color: colors.ink },
   wrap: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingHorizontal: space.lg,
     paddingBottom: space.md,
   },
-  subtitle: { marginTop: 4, fontSize: 14, lineHeight: 20 },
+  subtitle: { marginTop: 4, ...type.secondary },
   avatarButton: { marginTop: 2 },
 });
