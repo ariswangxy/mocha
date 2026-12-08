@@ -213,7 +213,7 @@ export function TextButton({ label, onPress, tone = 'default', disabled, classNa
   className?: string;
 }) {
   return (
-    <Button variant="ghost" size="sm" className={cn('-mx-3 px-3', className)} onPress={onPress} disabled={disabled}>
+    <Button variant="ghost" size="sm" className={cn('-mx-3 px-3', Platform.select({ web: 'md:-mx-2.5 md:px-2.5' }), className)} onPress={onPress} disabled={disabled}>
       <Text className={cn(tone === 'quiet' && 'text-ink-2', tone === 'danger' && 'text-destructive')}>{label}</Text>
     </Button>
   );

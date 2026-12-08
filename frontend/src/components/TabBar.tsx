@@ -43,6 +43,7 @@ function useTabs({ state, descriptors, emitter, navigateToTab }: TabBarProps, on
         const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
         if (!current && !event.defaultPrevented) {
           onChange?.();
+          // Instant: a page-wide cross-fade showed both pages at once, so the switch is a clean cut.
           navigateToTab(route.key);
         }
       },
@@ -121,8 +122,8 @@ function Sidebar(props: TabBarProps) {
   return (
     <View className="bg-rail border-border border-r px-3 pb-3 pt-3" style={{ width: layout.sidebar }}>
       <View className="h-10 flex-row items-center gap-2 px-2" accessibilityRole="header">
-        <BrandMark size={24} />
-        <Text className="text-body font-semibold tracking-tight">Mocha</Text>
+        <BrandMark size={26} />
+        <Text className="text-body font-voice-semibold">Mocha</Text>
       </View>
       <NamePlate />
       <View className="mt-4 gap-px" role="tablist" aria-orientation="vertical">
@@ -197,7 +198,7 @@ function NavItem({ label, icon, current, onPress }: Omit<ReturnType<typeof useTa
   );
 }
 
-/** The rescue's latest instruction, as a small white card on the rail. Never disappears silently. */
+/** The rescue's latest instruction: a cocoa pin and two lines, straight on the rail. Never disappears silently. */
 function RescueNote() {
   const memories = useMemoriesState();
   const pinned = memories.data?.find((m) => m.category === 'instruction');
@@ -208,16 +209,12 @@ function RescueNote() {
         accessibilityRole="button"
         accessibilityLabel={`Pinned by the rescue: ${pinned.content}`}
         className={cn(
-          'bg-surface border-border mt-6 gap-1 rounded-lg border p-3 active:bg-well',
-          Platform.select({ web: 'hover:border-ink-2/40 transition-colors duration-100' }),
-          focusRing
+          'mt-6 flex-row items-start gap-2 px-2 py-1.5',
+          railPressable
         )}
       >
-        <View className="flex-row items-center gap-1.5">
-          <Icon as={Pin} size={12} strokeWidth={2} className="text-brand" />
-          <Text className="text-caption text-on-rail-2 font-medium">From the rescue</Text>
-        </View>
-        <Text className="text-meta" numberOfLines={3}>
+        <Icon as={Pin} size={14} strokeWidth={2} className="text-brand mt-0.5" />
+        <Text className="text-meta text-on-rail flex-1" numberOfLines={2}>
           {pinned.content}
         </Text>
       </Pressable>
@@ -249,13 +246,8 @@ function ProfileLink() {
     >
       <Icon as={Settings} size={16} strokeWidth={1.75} className="text-on-rail-2" />
       <Text className="text-nav text-on-rail-2 flex-1" numberOfLines={1}>
-        Profile
+        {who || 'Profile'}
       </Text>
-      {who ? (
-        <Text className="text-caption text-on-rail-2" numberOfLines={1}>
-          {who}
-        </Text>
-      ) : null}
     </Pressable>
   );
 }

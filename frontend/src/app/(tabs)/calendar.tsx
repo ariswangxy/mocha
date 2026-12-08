@@ -10,6 +10,7 @@ import { addMonths, format, startOfMonth } from 'date-fns';
 import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { MonthGrid, monthRange } from '@/components/MonthGrid';
+import { MochaNap } from '@/components/MochaCat';
 import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
@@ -125,7 +126,13 @@ export default function CalendarScreen() {
               ) : loading ? (
                 <SkeletonRows count={2} inset={0} />
               ) : dayItems.length === 0 ? (
-                <Text className="text-body-sm text-ink-2 my-4">Nothing planned. Ask Mocha to add a vet visit or a reminder, or add it yourself.</Text>
+                <View className="my-3 flex-row items-center gap-4">
+                  <MochaNap width={84} />
+                  <View className="flex-1">
+                    <Text className="text-body-sm font-medium">A quiet day</Text>
+                    <Text className="text-meta text-ink-2">Ask Mocha to plan a vet visit or a reminder.</Text>
+                  </View>
+                </View>
               ) : (
                 dayItems.map((o, i) => (
                   <View key={`${o.id}-${o.occurrence_start}`} className={i > 0 ? 'border-hairline border-t' : undefined}>

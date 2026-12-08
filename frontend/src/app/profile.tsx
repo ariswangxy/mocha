@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SheetHeader } from '@/components/ScreenHeader';
 import { PetAvatar } from '@/components/PetAvatar';
+import { MochaCat } from '@/components/MochaCat';
 import { petSubtitle } from '@/lib/pet';
 import { DateTimeField, GrowingInput, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Button } from '@/components/ui/button';
@@ -110,7 +111,8 @@ export default function ProfileSheet() {
 
   const shown = pet ? { ...pet, ...draft } : null;
   const details = [text('age'), text('sex'), text('coat')].filter(Boolean).join(' · ');
-  const journey = shown && (shown.foster_stage !== 'unknown' || shown.arrival_date) ? petSubtitle(shown) : '';
+  // Only the days together: the stage has its own row just below.
+  const journey = shown?.arrival_date ? petSubtitle(shown).split(' · ').pop() : '';
   const stageLabel = STAGES.find((s) => s.value === value('foster_stage'))?.label;
 
   return (
@@ -148,7 +150,7 @@ export default function ProfileSheet() {
 
         {/* Who she is, compact: her avatar, her name, one line of details, where you are together. */}
         <View className="mx-6 mt-2 flex-row items-center gap-4">
-          <PetAvatar size={56} />
+          <PetAvatar size={64} />
           <View className="min-w-0 flex-1">
             <Text className={cn('font-voice-semibold text-pet-name', !text('name') && 'text-ink-2')} numberOfLines={1}>
               {text('name') || 'Your foster cat'}
@@ -334,7 +336,10 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
   return (
     <Section title="Memories">
       {memories.length === 0 ? (
-        <Text className="text-body-sm text-ink-2 my-4">Nothing yet. As you chat, the things that matter about your cat will collect here.</Text>
+        <View className="my-3 flex-row items-center gap-3">
+          <MochaCat size={44} crop="head" mood="listen" still />
+          <Text className="text-body-sm text-ink-2 flex-1">Nothing yet. As you chat, what matters about your cat collects here.</Text>
+        </View>
       ) : null}
       {visible.map((m, i) => {
         const open = editing === m.id;
@@ -451,9 +456,9 @@ function SettingsSection({ name, setName, onError, onReset }: {
       </Row>
       <Row label="Reminders">
         {!remindersSupported ? (
-          <Text className="text-meta text-ink-2">In the phone app</Text>
+          <Text className="text-body-sm text-ink-2">In the phone app</Text>
         ) : notifOn ? (
-          <Text className="text-meta text-ink-2">On</Text>
+          <Text className="text-body-sm">On</Text>
         ) : (
           <TextButton
             label="Turn on"
@@ -488,21 +493,17 @@ function SettingsSection({ name, setName, onError, onReset }: {
       ) : null}
       <Row label="Account" last>
         {auth.state.status === 'signedIn' && auth.state.demo ? (
-          <View className="flex-row items-center gap-3">
-            <Text className="text-meta text-ink-2">Demo</Text>
-            <TextButton label="Exit demo" tone="quiet" onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut(), { destructive: false })} />
-          </View>
+          <TextButton label="Exit demo" tone="quiet" onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut(), { destructive: false })} />
         ) : (
           <View className="flex-row items-center gap-3">
-            <Text className="text-meta text-ink-2">{auth.state.status === 'signedIn' ? auth.state.username : ''}</Text>
+            <Text className="text-body-sm">{auth.state.status === 'signedIn' ? auth.state.username : ''}</Text>
             <TextButton label="Sign out" tone="quiet" onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut(), { destructive: false })} />
           </View>
         )}
       </Row>
-      {/* Destructive, so it stands apart below the group, and still asks first. */}
-      <View className="mt-6 items-start gap-0.5">
+      {/* Destructive, so it stands apart below the group; the dialog explains what stays. */}
+      <View className="mt-6 items-start">
         <TextButton label="Start a fresh conversation" tone="danger" onPress={reset} />
-        <Text className="text-meta text-ink-2">Clears the chat. The profile and memories stay.</Text>
       </View>
     </Section>
   );

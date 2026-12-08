@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RescuePin, RescuePinError } from '@/components/RescuePin';
 import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
-import { AssistantMessage, FadeIn, FailedMessage, Intro, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, type Prompt } from '@/components/Chat';
+import { AssistantMessage, FadeIn, FailedMessage, Intro, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, WELCOME_BEATS, type Prompt } from '@/components/Chat';
+import { transitionName, withViewTransition } from '@/lib/motion';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useMemoriesState, usePet } from '@/lib/pet';
@@ -20,8 +21,8 @@ import { colors, layout, shadow, space } from '@/theme';
 
 /** Fresh accounts: onboarding starts as a conversation. */
 const ONBOARDING_REPLIES: Prompt[] = [
-  { label: 'Preparing for a foster', text: "I'm preparing for a foster cat", icon: House },
-  { label: 'My foster is here', text: 'My foster cat is already here', icon: Cat },
+  { label: 'Getting ready', text: "I'm preparing for a foster cat", icon: House },
+  { label: 'Already here', text: 'My foster cat is already here', icon: Cat },
 ];
 
 /**
@@ -35,7 +36,7 @@ const DEMO_GREETING_PREFIX = 'Hi! This is a demo of Mocha';
 const DEMO_SUGGESTIONS: Prompt[] = [
   { label: 'Still hiding', text: "She's still hiding under the bed. Is that normal?", icon: EyeOff },
   { label: 'Dewormer reminder', text: 'Remind me to give her dewormer on Saturday at 9am', icon: BellPlus },
-  { label: 'Vet visit questions', text: 'What should I ask at her vet check-up?', icon: Stethoscope },
+  { label: 'Vet questions', text: 'What should I ask at her vet check-up?', icon: Stethoscope },
 ];
 
 type Failed = { text: string; reason: string };
@@ -59,6 +60,9 @@ export default function AgentScreen() {
   const memoriesState = useMemoriesState();
   const memories = memoriesState.data;
   const tempId = useRef(-1);
+  // What arrived while you watched: only these animate in, never history loading or scrolling back.
+  const arrived = useRef(new Set<number>());
+  const welcoming = useRef(false);
   // Replies that saved something to the cat's memory, marked with a quiet line. This session only:
   // the feed doesn't record it, so a reload shows the memory count in the header instead.
   const [remembered, setRemembered] = useState<Set<number>>(() => new Set());
@@ -110,13 +114,23 @@ export default function AgentScreen() {
     if (!message || thinking) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const optimistic: FeedItem = { id: tempId.current--, kind: 'user', text: message, data: null, created_at: new Date().toISOString() };
-    setFeed((f) => [...f.map(dismissPending), optimistic]);
-    setDraft('');
-    setFailed(null);
-    setActionError(null);
-    setThinking(true);
+    arrived.current.add(optimistic.id);
+    // From the welcome, one continuous move: the composer glides to the foot and Mocha shrinks
+    // into her thinking spot while the welcome gives way to the conversation.
+    const start = () => {
+      setFeed((f) => [...f.map(dismissPending), optimistic]);
+      setDraft('');
+      setFailed(null);
+      setActionError(null);
+      setThinking(true);
+    };
+    // Wait for the change to land: a send that fails at once must not be overtaken by it.
+    if (welcoming.current) await withViewTransition(start);
+    else start();
     try {
       const res = await api.send(message);
+      // The server's copy of your message replaces the one already on screen without a second entrance.
+      res.items.forEach((i) => i.kind !== 'user' && arrived.current.add(i.id));
       merge(res.items);
       markRemembered(res.items, res.changed);
       bump(res.changed);
@@ -138,6 +152,7 @@ export default function AgentScreen() {
     try {
       const res = await api.decide(item.data.action_id, approve);
       Haptics.notificationAsync(approve ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+      res.items.forEach((i) => i.kind !== 'user' && arrived.current.add(i.id));
       merge(res.items);
       markRemembered(res.items, res.changed);
       bump(res.changed);
@@ -167,23 +182,27 @@ export default function AgentScreen() {
   }, [shown, feed.length, thinking, failed, actionError, loadError]);
 
   const renderItem = ({ item }: { item: Row }) => {
+    // Your words rise from the composer; Mocha's come into focus; her suggestion follows a beat later.
+    const enter = (node: React.ReactNode, props: Omit<React.ComponentProps<typeof FadeIn>, 'children'> = {}) =>
+      arrived.current.has(item.id) ? <FadeIn {...props}>{node}</FadeIn> : node;
     switch (item.kind) {
       case 'user':
-        return <FadeIn><UserMessage text={item.text} /></FadeIn>;
+        return enter(<UserMessage text={item.text} />, { y: 10, duration: 300 });
       case 'assistant':
-        return <FadeIn><AssistantMessage text={item.text} remembered={remembered.has(item.id)} /></FadeIn>;
+        return enter(<AssistantMessage text={item.text} remembered={remembered.has(item.id)} />, { y: 6, duration: 440, blur: true });
       case 'notice':
-        return <FadeIn><Notice text={item.text} /></FadeIn>;
+        return enter(<Notice text={item.text} />);
       case 'proposal':
-        return item.data ? (
-          <FadeIn><ProposalCard data={item.data} busy={busyAction === item.id} onDecide={(a) => decide(item, a)} /></FadeIn>
-        ) : null;
+        return item.data
+          ? enter(<ProposalCard data={item.data} busy={busyAction === item.id} onDecide={(a) => decide(item, a)} />, { delay: 160, duration: 440, y: 10 })
+          : null;
       case 'typing':
         return <TypingDots />;
       case 'error':
         return <Notice text={item.text} tone="error" />;
       case 'failed':
         return failed ? (
+          <FadeIn duration={260} y={4}>
           <FailedMessage
             text={failed.text}
             reason={failed.reason}
@@ -195,24 +214,26 @@ export default function AgentScreen() {
               setFailed(null);
             }}
           />
+          </FadeIn>
         ) : null;
     }
   };
 
   const showWelcome = loaded && shown.length === 0 && !thinking && !failed && !loadError;
+  useEffect(() => {
+    welcoming.current = showWelcome;
+  }, [showWelcome]);
   const showLoadError = loaded && feed.length === 0 && !failed && !!loadError;
-  // The very first message failed: keep the intro above it, so the page still explains itself
-  // and the other quick reply stays one tap away.
-  const welcomeAboveFailure = loaded && shown.length === 0 && !!failed && !loadError;
   const wide = useWide();
   // The page title, with what Mocha remembers as its quiet caption.
   const memoryCount = memories?.length ?? 0;
   const pinned = memories?.find((m) => m.category === 'instruction');
   const subtitle = memoryCount ? `${memoryCount} ${memoryCount === 1 ? 'memory' : 'memories'}` : undefined;
   // The demo's three prompts, until the visitor has said something; a fresh account's onboarding replies.
-  const showSuggestions = demo && loaded && !thinking && !feed.some((i) => i.kind === 'user');
+  // Gone for good once anything has been sent, a failed send included.
+  const showSuggestions = loaded && !thinking && !failed && !feed.some((i) => i.kind === 'user');
   const suggestions = (
-    <Suggestions options={demo ? (showSuggestions ? DEMO_SUGGESTIONS : []) : ONBOARDING_REPLIES} onPick={send} disabled={thinking} once={!demo} />
+    <Suggestions options={showSuggestions ? (demo ? DEMO_SUGGESTIONS : ONBOARDING_REPLIES) : []} onPick={send} disabled={thinking} once={!demo} />
   );
   const composer = (
     <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} />
@@ -222,7 +243,7 @@ export default function AgentScreen() {
     <View className="bg-background flex-1">
       <ScreenHeader title="Chat" subtitle={subtitle} />
       {/* Phones: the rescue's note under the header, out of the way while typing. */}
-      {wide || showWelcome || welcomeAboveFailure || composing ? null : pinned ? (
+      {wide || showWelcome || composing ? null : pinned ? (
         <View className="mt-3"><RescuePin text={pinned.content} /></View>
       ) : memoriesState.error && !memories ? (
         <View className="mt-3"><RescuePinError onRetry={memoriesState.retry} /></View>
@@ -240,8 +261,10 @@ export default function AgentScreen() {
           <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: space.xl }} keyboardShouldPersistTaps="handled">
             <PageColumn width={640}>
               {actionError ? <Notice text={actionError} tone="error" /> : null}
-              <Intro petName={pet?.name} />
-              <View className="mt-6">{composer}</View>
+              <Intro petName={pet?.name} listening={composing || draft.trim().length > 0} />
+              <FadeIn delay={WELCOME_BEATS.composer} duration={480}>
+                <View className="mt-6">{composer}</View>
+              </FadeIn>
               <View className="mt-4">{suggestions}</View>
             </PageColumn>
           </ScrollView>
@@ -312,7 +335,7 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide }: {
   // One line: the text and the button share a centre. More lines: the button stays at the foot.
   const multiline = contentHeight > INPUT_MIN + 2;
   return (
-    <View className={cn('px-4 pt-2', wide ? 'pb-5' : 'pb-3')}>
+    <View ref={transitionName('composer')} className={cn('px-4 pt-2', wide ? 'pb-5' : 'pb-3')}>
       <View
         className={cn(
           'bg-card min-h-[56px] flex-row gap-2 rounded-xl border py-1.5 pl-3.5 pr-2',

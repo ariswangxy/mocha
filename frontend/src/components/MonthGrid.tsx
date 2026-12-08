@@ -4,7 +4,9 @@ import { addDays, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, star
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/ui/text';
 import { today, ymd } from '@/lib/dates';
+import Svg, { Path } from 'react-native-svg';
 import { cn, focusRing } from '@/lib/utils';
+import { colors } from '@/theme';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -67,6 +69,12 @@ export const MonthGrid = memo(function MonthGrid({
                 aria-selected={isSel}
                 className={cn('group flex-1 items-center rounded-lg py-1', focusRing)}
               >
+                {/* Today wears two small ears: the disc becomes a cat's head. */}
+                {isToday ? (
+                  <Svg width={38} height={10} viewBox="0 0 38 10" style={{ position: 'absolute', top: -1 }} pointerEvents="none">
+                    <Path d="M7 10 L8.5 1.5 L15 7 Z M31 10 L29.5 1.5 L23 7 Z" fill={isSel ? colors.accent : colors.accentSoft} stroke={isSel ? colors.accent : colors.accentSoft} strokeWidth={2} strokeLinejoin="round" />
+                  </Svg>
+                ) : null}
                 <View
                   className={cn(
                     'size-[38px] items-center justify-center rounded-full',

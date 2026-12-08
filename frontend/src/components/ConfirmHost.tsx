@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Text } from '@/components/ui/text';
 import { setConfirmHost, type ConfirmRequest } from '@/lib/confirm';
+import { transitionName, withViewTransition } from '@/lib/motion';
 
 /**
  * Web only: shows `confirmAction` and `notify` in the registry Dialog instead of the browser's
@@ -21,7 +22,8 @@ export function ConfirmHost() {
     return () => setConfirmHost(null);
   }, []);
 
-  const close = () => setOpen(false);
+  // Leaving is a view transition: the paper sinks and fades (150ms) as the scrim lifts.
+  const close = () => withViewTransition(() => setOpen(false));
   const confirm = () => {
     const run = request?.onConfirm;
     close();
@@ -29,9 +31,9 @@ export function ConfirmHost() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
       {request ? (
-        <DialogContent className="max-w-[400px]">
+        <DialogContent ref={transitionName('dialog')} className="max-w-[400px]">
           <DialogHeader>
             <DialogTitle>{request.title}</DialogTitle>
             {request.message ? <DialogDescription>{request.message}</DialogDescription> : null}

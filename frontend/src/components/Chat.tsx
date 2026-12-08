@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowUpRight, BookmarkCheck, Check, CircleExclamationPoint, Pencil, Phone, RotateCcw, Sparkles } from 'lucide-react-native';
-import { BrandMark } from './BrandMark';
+import { BookmarkCheck, Check, CircleExclamationPoint, Pencil, RotateCcw, Sparkles } from 'lucide-react-native';
+import { MochaCat, useReduceMotion } from './MochaCat';
+import { transitionName } from '@/lib/motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -13,14 +14,48 @@ import type { ProposalData, ProposalItem } from '@/lib/types';
 
 const native = Platform.OS !== 'web';
 
-/** Fades and lifts new content in, once. */
-export function FadeIn({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+/**
+ * Brings new content in once: it rises `y` px as it fades up, and on the web can come into focus
+ * from a light blur. Under reduced motion it only fades, quickly.
+ */
+export function FadeIn({
+  children,
+  delay = 0,
+  duration = 320,
+  y = 8,
+  blur = false,
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  duration?: number;
+  y?: number;
+  blur?: boolean;
+}) {
   const [v] = useState(() => new Animated.Value(0));
+  const reduce = useReduceMotion();
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 320, delay, easing: Easing.bezier(...motion.decelerate), useNativeDriver: native }).start();
-  }, [v, delay]);
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
-  return <Animated.View style={{ opacity: v, transform: [{ translateY }] }}>{children}</Animated.View>;
+    const a = Animated.timing(v, {
+      toValue: 1,
+      duration: reduce ? 160 : duration,
+      delay: reduce ? 0 : delay,
+      easing: Easing.bezier(...motion.outQuint),
+      useNativeDriver: native,
+    });
+    a.start();
+    return () => a.stop();
+  }, [v, delay, duration, reduce]);
+  const lift = reduce ? 0 : y;
+  return (
+    <Animated.View
+      style={{
+        opacity: v,
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [lift, 0] }) }],
+        ...(blur && !reduce && !native ? { filter: v.interpolate({ inputRange: [0, 1], outputRange: ['blur(4px)', 'blur(0px)'] }) } : null),
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 // Every turn shares one rhythm: 10px above and below, so turns sit 20px apart, at the page inset.
@@ -60,6 +95,23 @@ export function AssistantMessage({ text, remembered }: { text: string; remembere
  * where memories are listed and can be forgotten.
  */
 function MemoryMark() {
+  // The bookmark settles in just after the reply: something was kept. Reduced motion: it's there.
+  const [v] = useState(() => new Animated.Value(0));
+  const reduce = useReduceMotion();
+  useEffect(() => {
+    if (reduce) return v.setValue(1);
+    const a = Animated.timing(v, { toValue: 1, duration: 420, delay: 360, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native });
+    a.start();
+    return () => a.stop();
+  }, [v, reduce]);
+  const mark = {
+    opacity: v,
+    transform: [
+      { scale: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.5, 1.08, 1] }) },
+      { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-3, 0] }) },
+    ],
+  };
+  const words = { opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] }) };
   return (
     <Pressable
       onPress={() => router.push('/profile')}
@@ -71,8 +123,12 @@ function MemoryMark() {
         focusRing
       )}
     >
-      <Icon as={BookmarkCheck} size={14} strokeWidth={1.75} className="text-ink-2" />
-      <Text className="text-caption text-ink-2 font-medium">Saved to memory</Text>
+      <Animated.View style={mark}>
+        <Icon as={BookmarkCheck} size={14} strokeWidth={1.75} className="text-ink-2" />
+      </Animated.View>
+      <Animated.View style={words}>
+        <Text className="text-caption text-ink-2 font-medium">Saved to memory</Text>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -114,7 +170,7 @@ export function FailedMessage({
         </Text>
       </View>
       {/* What went wrong and what to do, left-aligned in a column that ends with the bubble. */}
-      <View className="mt-1.5 w-full max-w-[440px] items-start gap-1">
+      <View className="mt-1.5 w-full max-w-[440px] items-start">
         <View className="flex-row items-start gap-1.5">
           <Icon as={CircleExclamationPoint} size={14} className="text-destructive mt-0.5" />
           <Text className="text-meta text-ink-2 flex-1">
@@ -122,17 +178,24 @@ export function FailedMessage({
             {reason}
           </Text>
         </View>
-        <View className="-ml-1 flex-row flex-wrap items-center gap-x-1">
+        <View className="-ml-1 flex-row items-center gap-x-1">
           <InlineAction label="Retry" icon={RotateCcw} onPress={onRetry} />
           <InlineAction label="Edit" icon={Pencil} onPress={onEdit} />
-          {rescueCall ? (
-            <InlineAction label="Call rescue" icon={Phone} onPress={() => Linking.openURL(rescueCall)} />
-          ) : (
-            <InlineAction label="Rescue contact" icon={Phone} onPress={() => router.push('/profile')} />
-          )}
         </View>
-        {/* The one line here that must be read: kept, at full ink. */}
-        <Text className="text-meta font-medium">If {catName || 'your cat'} seems unwell, call your rescue or a vet now.</Text>
+        {/* The one line here that must be read: at full ink, and it is the way to the rescue. */}
+        <Pressable
+          onPress={() => (rescueCall ? Linking.openURL(rescueCall) : router.push('/profile'))}
+          accessibilityRole={rescueCall ? 'link' : 'button'}
+          className={cn(
+            '-mx-1.5 rounded-md px-1.5 py-1 active:bg-pressed',
+            Platform.select({ web: 'hover:bg-hover transition-colors duration-150' }),
+            focusRing
+          )}
+        >
+          <Text className="text-meta font-medium">
+            If {catName || 'your cat'} seems unwell, <Text className="text-meta font-medium underline">{rescueCall ? 'call your rescue' : 'contact your rescue'}</Text> or a vet now.
+          </Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -173,7 +236,9 @@ const STAMP: Partial<Record<ProposalData['status'], string>> = { declined: 'Not 
  * stamped line when it was skipped or turned down.
  */
 export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; busy: boolean; onDecide: (approve: boolean) => void }) {
-  if (data.status !== 'pending') return <ProposalReceipt data={data} />;
+  // Decided here and now, not on an earlier visit: that's the moment Mocha gets to be pleased.
+  const [seenPending] = useState(data.status === 'pending');
+  if (data.status !== 'pending') return <ProposalReceipt data={data} fresh={seenPending} />;
   const one = data.items.length === 1;
   const hang = data.items.some((it) => it.category);
   return (
@@ -218,26 +283,52 @@ function SuggestionCard({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ProposalReceipt({ data }: { data: ProposalData }) {
+function ProposalReceipt({ data, fresh }: { data: ProposalData; fresh: boolean }) {
   const stamp = STAMP[data.status];
+  const landed = fresh && data.items.some((it) => it.status === 'done');
+  const lines = (
+    <View className={cn('gap-1.5', landed && 'flex-1')}>
+      {data.items.map((item, i) => (
+        <ReceiptLine key={i} item={item} stamp={stamp} pop={fresh} />
+      ))}
+    </View>
+  );
   return (
     <FadeIn>
-      <View className="my-2 gap-1.5 px-6">
-        {data.items.map((item, i) => (
-          <ReceiptLine key={i} item={item} stamp={stamp} />
-        ))}
-      </View>
+      {landed ? (
+        <View className="my-2 flex-row items-center gap-2 pl-4 pr-6">
+          <MochaCat size={36} crop="head" mood="happy" />
+          {lines}
+        </View>
+      ) : (
+        <View className="my-2 px-6">{lines}</View>
+      )}
     </FadeIn>
   );
 }
 
-function ReceiptLine({ item, stamp }: { item: ProposalItem; stamp?: string }) {
+/** The check lands like a stamp: a quick press from small to full size. Reduced motion: it's just there. */
+function Stamp({ children, pop }: { children: React.ReactNode; pop: boolean }) {
+  const [s] = useState(() => new Animated.Value(pop ? 0.4 : 1));
+  useEffect(() => {
+    if (!pop) return;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (reduce) return s.setValue(1);
+      Animated.timing(s, { toValue: 1, duration: 360, delay: 120, easing: Easing.bezier(0.34, 1.56, 0.64, 1), useNativeDriver: native }).start();
+    });
+  }, [pop, s]);
+  return <Animated.View style={{ transform: [{ scale: s }] }}>{children}</Animated.View>;
+}
+
+function ReceiptLine({ item, stamp, pop }: { item: ProposalItem; stamp?: string; pop: boolean }) {
   if (item.status === 'done') {
     return (
       <View className="flex-row items-start gap-2">
-        <View className="bg-success mt-px size-[18px] items-center justify-center rounded-full">
-          <Icon as={Check} size={11} strokeWidth={3} className="text-primary-foreground" />
-        </View>
+        <Stamp pop={pop}>
+          <View className="bg-success mt-px size-[18px] items-center justify-center rounded-full">
+            <Icon as={Check} size={11} strokeWidth={3} className="text-primary-foreground" />
+          </View>
+        </Stamp>
         <Text className="text-meta flex-1">
           <Text className="text-meta font-medium">{DONE[item.verb] ?? 'Done'}</Text> · {item.title}
           {item.detail ? <Text className="text-meta text-ink-2"> · {item.detail}</Text> : null}
@@ -302,7 +393,7 @@ export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel
   );
 }
 
-/** Mocha is writing: three dots breathing in turn, in a small paper capsule where the reply will start. */
+/** Mocha is thinking: her head tilted, eyes up, beside three dots breathing in turn. */
 export function TypingDots() {
   const dots = [useRef(new Animated.Value(0.25)).current, useRef(new Animated.Value(0.25)).current, useRef(new Animated.Value(0.25)).current];
   useEffect(() => {
@@ -310,8 +401,8 @@ export function TypingDots() {
       Animated.loop(
         Animated.sequence([
           Animated.delay(i * 160),
-          Animated.timing(d, { toValue: 1, duration: 420, useNativeDriver: native }),
-          Animated.timing(d, { toValue: 0.25, duration: 420, useNativeDriver: native }),
+          Animated.timing(d, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: native }),
+          Animated.timing(d, { toValue: 0.25, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: native }),
           Animated.delay((2 - i) * 160),
         ]),
       ),
@@ -320,13 +411,19 @@ export function TypingDots() {
     return () => anims.forEach((a) => a.stop());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <View className={turn} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">
-      <View className="bg-card border-hairline h-9 flex-row items-center gap-1.5 self-start rounded-full border px-3.5">
-        {dots.map((d, i) => (
-          <Animated.View key={i} style={[pinStyles.dot, { opacity: d }]} />
-        ))}
+    <FadeIn duration={240} y={4}>
+      <View className={cn(turn, '-ml-1.5 flex-row items-center gap-1')} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">
+        {/* Shares the welcome cat's name: on the first send she shrinks down into this spot. */}
+        <View ref={transitionName('mocha')}>
+          <MochaCat size={40} crop="head" mood="think" />
+        </View>
+        <View className="h-9 flex-row items-center gap-1.5 px-1">
+          {dots.map((d, i) => (
+            <Animated.View key={i} style={[pinStyles.dot, { opacity: d }]} />
+          ))}
+        </View>
       </View>
-    </View>
+    </FadeIn>
   );
 }
 
@@ -335,29 +432,24 @@ export function TypingDots() {
  * centred, with the composer and the prompts under it (see the chat screen). It goes once anything
  * is sent.
  */
-export function Intro({ petName }: { petName?: string }) {
+export function Intro({ petName, listening }: { petName?: string; listening?: boolean }) {
   const name = petName?.trim();
   const title = name ? `How’s ${name} doing today?` : 'How can I help with your foster?';
+  // The entrance, in order: Mocha settles onto the page, then the question; the chat screen
+  // brings the composer and the prompts in after them (WELCOME_BEATS).
   return (
-    <FadeIn>
-      <View className="items-center px-6">
-        <BrandMark size={44} halo />
-        <Text className="text-meta text-brand mt-5 font-medium">{greeting()}</Text>
-        <Text role="heading" aria-level={2} className="text-hero mt-1 text-center font-semibold">{title}</Text>
-      </View>
-    </FadeIn>
+    <View className="items-center px-6">
+      <FadeIn duration={620} y={14}>
+        {/* While you type she looks down at what you're writing. */}
+        <View ref={transitionName('mocha')}>
+          <MochaCat size={124} mood={listening ? 'listen' : 'idle'} greet />
+        </View>
+      </FadeIn>
+      <FadeIn delay={WELCOME_BEATS.question} duration={480}>
+        <Text role="heading" aria-level={2} className="text-hero mt-4 text-center font-semibold">{title}</Text>
+      </FadeIn>
+    </View>
   );
-}
-
-/**
- * Things to say, as compact chips that send when pressed: the onboarding replies on a fresh
- * account (the first tap wins, so a double tap can't send twice), the demo prompts until the first
- * message.
- */
-/** "Good morning" and so on, by the device's clock: the welcome says hello like a person would. */
-function greeting() {
-  const h = new Date().getHours();
-  return h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
 /** A suggested prompt: a short `label` on the chip, the full `text` it sends. */
@@ -368,23 +460,27 @@ export function Suggestions({ options, onPick, disabled, once }: { options: Prom
   const off = disabled || (once && picked);
   if (!options.length) return null;
   return (
-    <FadeIn delay={120}>
-      <View className="flex-row flex-wrap justify-center gap-2 px-6">
-        {options.slice(0, 3).map(({ label, text: t, icon }) => (
-          <Prompt key={t} label={label} text={t} icon={icon} off={off} onPress={() => {
+    <View className="flex-row flex-wrap justify-center gap-2 px-6">
+      {options.slice(0, 3).map(({ label, text: t, icon }, i) => (
+        <FadeIn key={t} delay={WELCOME_BEATS.prompts + i * 60} duration={420} y={6}>
+          <Prompt label={label} text={t} icon={icon} off={off} onPress={() => {
             if (off) return;
             setPicked(true);
             onPick(t);
           }} />
-        ))}
-      </View>
-    </FadeIn>
+        </FadeIn>
+      ))}
+    </View>
   );
 }
 
+/** When each part of the welcome arrives (ms): one sequence, under 800ms end to end. */
+export const WELCOME_BEATS = { question: 140, composer: 220, prompts: 300 } as const;
+
 /**
- * One suggested prompt: a cocoa icon that says what it's about, the words, and on hover a hair of
- * lift, a firmer border and the arrow turning cocoa. Pressing settles it back.
+ * One suggested prompt: a cocoa icon that says what it's about, and the words. On hover the chip
+ * stays put (so it never slides out from under the pointer): its border warms, a soft shadow
+ * gathers under it and the icon leans in. Pressing settles it to 0.98.
  */
 function Prompt({ label, text, icon, off, onPress }: { label: string; text: string; icon: typeof Check; off?: boolean; onPress: () => void }) {
   const [hover, setHover] = useState(false);
@@ -399,13 +495,18 @@ function Prompt({ label, text, icon, off, onPress }: { label: string; text: stri
       accessibilityHint={`Sends: ${text}`}
       className={cn(
         'bg-card border-border group min-h-9 flex-row items-center gap-2 rounded-lg border px-3 py-1.5 active:scale-[0.98] active:bg-well',
-        Platform.select({ web: 'hover:border-brand/30 hover:-translate-y-px transition-all duration-150 ease-out' }),
+        Platform.select({ web: 'hover:border-brand/30 transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out' }),
         off && 'opacity-45',
         focusRing
       )}
-      style={hover && !off ? { boxShadow: shadow.lift } : undefined}
+      style={{ boxShadow: hover && !off ? shadow.lift : '0px 0px 0px 0px rgba(36, 36, 36, 0)' }}
     >
-      <Icon as={icon} size={15} strokeWidth={1.75} className="text-brand" />
+      <Icon
+        as={icon}
+        size={15}
+        strokeWidth={1.75}
+        className={cn('text-brand', Platform.select({ web: 'transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110' }))}
+      />
       <Text className="text-meta">{label}</Text>
     </Pressable>
   );
