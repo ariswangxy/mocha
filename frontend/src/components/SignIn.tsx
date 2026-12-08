@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, TextInputProps, TextStyle, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, TextStyle, useWindowDimensions, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeIn, Notice } from '@/components/Chat';
 import { PillButton, TextButton } from '@/components/Form';
 import { Caption, Display, Label, Serif } from '@/components/Type';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { colors, fonts, space } from '@/theme';
+import { colors, fonts, layout, radius, space } from '@/theme';
 
 /** Shown instead of the app until someone signs in. */
 export function SignIn() {
   const insets = useSafeAreaInsets();
+  const wide = useWindowDimensions().width >= layout.wideMin;
   const { signIn, startDemo } = useAuth();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [signup, setSignup] = useState<'open' | 'invite' | 'closed' | null>(null);
@@ -69,35 +71,24 @@ export function SignIn() {
     }
   };
 
-  return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xl }]}
-      >
-        <FadeIn><Display>Mocha</Display></FadeIn>
-        <FadeIn delay={90}><Serif style={styles.tagline}>Your first foster. You’re not alone.</Serif></FadeIn>
-
-        {serverDown ? (
-          <View style={styles.error}><Notice text="Mocha's server isn't reachable right now. Please try again in a little while." tone="error" /></View>
-        ) : null}
-
-        {demo && !showForm ? (
-          <FadeIn key="demo" delay={180}>
-            <Serif style={styles.intro}>
-              An AI companion for first-time foster cat caregivers. It remembers your cat, answers everyday questions, and
-              suggests reminders and tasks. Nothing is added until you approve it.
-            </Serif>
-            {error ? <View style={styles.error}><Notice text={error} tone="error" /></View> : null}
-            <View style={styles.actions}>
-              <PillButton label={busy ? 'Setting up…' : 'Try the demo'} onPress={tryDemo} disabled={busy} />
-              <Caption>A sample foster kitten and a real AI. No sign-up.</Caption>
-              <TextButton label="Have an account? Sign in" color={colors.ink2} onPress={() => { setShowForm(true); setTried(false); }} />
-            </View>
-          </FadeIn>
-        ) : (
-        <FadeIn key="form" delay={180}>
-        <Serif style={styles.intro}>
+  const body =
+    demo && !showForm ? (
+      <FadeIn key="demo" delay={180}>
+        <Serif style={[styles.intro, wide && styles.first]}>
+          {wide
+            ? 'See how it works with a sample foster kitten, already settled in.'
+            : 'An AI companion for first-time foster cat caregivers. It remembers your cat, answers everyday questions, and suggests reminders and tasks. Nothing is added until you approve it.'}
+        </Serif>
+        {error ? <View style={styles.error}><Notice text={error} tone="error" /></View> : null}
+        <View style={styles.actions}>
+          <PillButton label={busy ? 'Setting up…' : 'Try the demo'} onPress={tryDemo} disabled={busy} />
+          <Caption>A sample foster kitten and a real AI. No sign-up.</Caption>
+          <TextButton label="Have an account? Sign in" color={colors.ink2} onPress={() => { setShowForm(true); setTried(false); }} />
+        </View>
+      </FadeIn>
+    ) : (
+      <FadeIn key="form" delay={180}>
+        <Serif style={[styles.intro, wide && styles.first]}>
           {creating
             ? needsInvite
               ? 'Create an account. You need all three: a username, a password, and the invite code you were given.'
@@ -145,12 +136,64 @@ export function SignIn() {
             <TextButton label="Try the demo instead" color={colors.ink2} onPress={() => { setShowForm(false); setError(null); }} />
           ) : null}
         </View>
-        </FadeIn>
-        )}
+      </FadeIn>
+    );
+
+  const down = serverDown ? (
+    <View style={styles.error}><Notice text="Mocha's server isn't reachable right now. Please try again in a little while." tone="error" /></View>
+  ) : null;
+
+  if (wide) {
+    // Desktop: Mocha's pitch on the left, the form in a card on the right.
+    return (
+      <ScrollView style={styles.wideScreen} contentContainerStyle={styles.wideContent} keyboardShouldPersistTaps="handled">
+        <View style={styles.wideRow}>
+          <View style={styles.pitch}>
+            <FadeIn><Display style={styles.bigTitle}>Mocha</Display></FadeIn>
+            <FadeIn delay={90}><Serif style={styles.bigTagline}>Your first foster. You’re not alone.</Serif></FadeIn>
+            <FadeIn delay={180}>
+              <Serif style={styles.pitchLead}>An AI companion for first-time foster cat caregivers.</Serif>
+              <View style={styles.points}>
+                {POINTS.map((p) => (
+                  <View key={p} style={styles.point}>
+                    <View style={styles.dot} />
+                    <Serif style={styles.pointText}>{p}</Serif>
+                  </View>
+                ))}
+              </View>
+            </FadeIn>
+          </View>
+          <FadeIn delay={120}>
+            <View style={styles.card}>
+              {down}
+              {body}
+            </View>
+          </FadeIn>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xl }]}
+      >
+        <FadeIn><Display>Mocha</Display></FadeIn>
+        <FadeIn delay={90}><Serif style={styles.tagline}>Your first foster. You’re not alone.</Serif></FadeIn>
+        {down}
+        {body}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+
+const POINTS = [
+  'Remembers your cat: the rescue’s instructions, habits, what helps.',
+  'Answers the everyday questions of a first foster, calmly.',
+  'Suggests reminders and tasks. Nothing is added until you approve it.',
+];
 
 function validateUsername(raw: string, creating: boolean): string | null {
   const name = raw.trim().toLowerCase();
@@ -164,8 +207,9 @@ function validateUsername(raw: string, creating: boolean): string | null {
 }
 
 /** A labelled input with an underline that warms to the accent on focus, and a hint or problem below. */
-function Field({ label, hint, problem, onFocus, onBlur, ...props }: TextInputProps & { label: string; hint?: string; problem?: string | null }) {
+function Field({ label, hint, problem, onFocus, onBlur, secureTextEntry, ...props }: TextInputProps & { label: string; hint?: string; problem?: string | null }) {
   const [focus] = useState(() => new Animated.Value(0));
+  const [hidden, setHidden] = useState(true);
   const to = (v: number) => Animated.timing(focus, { toValue: v, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start();
   const note = problem ?? hint;
   return (
@@ -177,9 +221,21 @@ function Field({ label, hint, problem, onFocus, onBlur, ...props }: TextInputPro
           {...props}
           onFocus={(e) => { to(1); onFocus?.(e); }}
           onBlur={(e) => { to(0); onBlur?.(e); }}
-          style={[styles.input, problem ? { borderBottomColor: colors.danger } : null]}
+          secureTextEntry={secureTextEntry && hidden}
+          style={[styles.input, secureTextEntry && styles.inputWithEye, problem ? { borderBottomColor: colors.danger } : null]}
         />
         <Animated.View pointerEvents="none" style={[styles.focusLine, { transform: [{ scaleX: focus }] }]} />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setHidden((h) => !h)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+            style={({ pressed }) => [styles.eye, { opacity: pressed ? 0.5 : 1 }]}
+          >
+            <Feather name={hidden ? 'eye' : 'eye-off'} size={18} color={colors.ink2} />
+          </Pressable>
+        ) : null}
       </View>
       {note ? (
         <FadeIn key={note}>
@@ -206,6 +262,29 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.hairline,
     // The underline is the focus cue on web; hide the browser's own ring (outlineStyle 'none' is web-only, so not in RN's types).
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null),
+  },
+  inputWithEye: { paddingRight: 40 },
+  eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 36, alignItems: 'flex-end', justifyContent: 'center' },
+  first: { marginTop: 0 },
+  wideScreen: { flex: 1, backgroundColor: colors.backdrop },
+  wideContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl, paddingHorizontal: space.xl },
+  wideRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 72, width: '100%', maxWidth: 1040, alignSelf: 'center' },
+  pitch: { flex: 1, maxWidth: 460 },
+  bigTitle: { fontSize: 64, lineHeight: 72, letterSpacing: -1 },
+  bigTagline: { fontSize: 22, lineHeight: 30, color: colors.ink2, marginTop: space.sm },
+  pitchLead: { marginTop: space.xl, fontSize: 18, lineHeight: 27 },
+  points: { marginTop: space.lg, gap: space.md },
+  point: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, marginTop: 9 },
+  pointText: { flex: 1, color: colors.ink2 },
+  card: {
+    width: 420,
+    backgroundColor: colors.bg,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+    padding: space.xl,
+    boxShadow: '0 18px 48px rgba(31, 36, 48, 0.08)',
   },
   focusLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: colors.accent },
   note: { marginTop: 6 },

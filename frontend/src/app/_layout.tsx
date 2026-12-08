@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -9,7 +9,7 @@ import { Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces/400Regul
 import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
 import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
 import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { colors } from '@/theme';
+import { colors, layout } from '@/theme';
 import { SignIn } from '@/components/SignIn';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
@@ -44,18 +44,24 @@ export default function RootLayout() {
 /**
  * On the web, a wide window shows Mocha as a phone-width column on a warm backdrop, so a
  * desktop visitor sees it as it looks on a phone. Phones (and narrow browsers) are unchanged.
+ * The sign-in page is the exception: on a wide window it lays itself out across the page.
  */
 function Frame({ children }: { children: ReactNode }) {
+  const { state } = useAuth();
+  const wide = useWindowDimensions().width >= layout.wideMin;
   if (Platform.OS !== 'web') return <>{children}</>;
+  // Same views either way (only styles change), so resizing never remounts the screen and loses input.
+  const full = wide && state.status !== 'signedIn';
   return (
     <View style={frame.backdrop}>
-      <View style={frame.column}>{children}</View>
+      <View style={full ? frame.full : frame.column}>{children}</View>
     </View>
   );
 }
 
 const frame = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.backdrop, alignItems: 'center' },
+  full: { flex: 1, width: '100%' },
   column: {
     flex: 1,
     width: '100%',
