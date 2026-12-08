@@ -396,6 +396,7 @@ Cocoa, round and few: one primary per moment.
 ### Chips
 - **Style:** 34px pill (44px to touch), transparent with a 1px `border`, Hanken 400 14px; hover `hover`, press `pressed`. In a row they wrap and sit right-aligned, 6px apart.
 - **Selected:** `accent-soft` fill, a 1px cocoa border, text at 500. Single choice, exposed as a radio group.
+- **Narrow screens:** below a 600px window (every phone), a choice that would wrap (an event's Type, Repeat and Remind; a task's Repeat) is the registry `Select` instead: a 44px paper trigger showing the current value, opening a paper menu of the same options with a check on the current one. Same values, same order.
 
 ### Inputs / Fields
 - **Sign-in fields:** 46px tall, 12px radius, paper, quiet ring; focus is a 1.5px cocoa inset ring; error is a 1.5px brick ring with a brick caption below.
@@ -453,21 +454,33 @@ No box. Single-letter weekdays in 12px 500 `ink-2`; 38px day discs; the selected
 - **Rows:** at least 56px. The shared round Checkbox at left, then the title and one line of when it's due. The row opens the task; the checkbox, a separate control laid over the row, ticks it off. Done tasks read `ink-2` with a line through. Overdue says "Still open · …" at 500 in cocoa, never red.
 
 ### Task and Event Editors
-Sheets with Cancel · Title · Save. The title field, then one hairline group of rows: for a task, due date and time (each a switch that reveals its field) and Repeat chips; for an event, Type chips, an All day switch, date, time, Repeat chips, Ends (Never or a date) and Remind chips. A `secondary` note says where reminders land. Then Notes, and for an existing item a brick "Delete task" / "Delete event" text button that asks first.
+Sheets with Cancel · Title · Save. The title field, then one hairline group of rows: for a task, due date and time (each a switch that reveals its field) and Repeat; for an event, Type, an All day switch, date, time, Repeat, Ends (Never or a date) and Remind. Type, Repeat and Remind are chips where there's room and a Select on phones (see Chips). A `secondary` note says where reminders land. Then Notes, and for an existing item a brick "Delete task" / "Delete event" text button that asks first.
 
 ### Profile
 A sheet that opens read-only, with Close · Profile · Edit; Edit turns the details into fields, with Cancel · Edit profile · Save.
 - **Identity:** a 56px avatar, the cat's name in Literata `petName`, one line of age, sex and coat, and the stage and days together in `secondary` `ink-2`.
-- **About her:** stage, arrival and weight (and notes, when there are some) as read rows. In edit mode: name, age, sex, coat and weight as fields, Stage as the registry `Select` of the five stages, Arrival as a date with a switch, and Notes as a textarea.
+- **About {name}** ("About your cat" without one): stage, arrival and weight (and notes, when there are some) as read rows. In edit mode: name, age, sex, coat and weight as fields, Stage as the registry `Select` of the five stages, Arrival as a date with a switch, and Notes as a textarea.
 - **Memories:** the rescue's instructions first (a 6px cocoa pin and the label in cocoa), then the rest with their category in `caption` `ink-2`, four at a time with "Show all N". A row opens in place as a textarea with "Forget" (brick) and a small "Done" button; a long press forgets, after asking. An input at the foot adds one.
 - **Rescue and vet:** rescue, contact and vet as read rows; contact and vet wrap in full and offer an outline "Call" button when they hold a phone number. Always shown, because they're needed in a hurry.
-- **Account:** your name (saved when you leave the field), reminders, the server address with "Test" (phone and development only), and the account with "Sign out" or "Exit demo" in `ink-2`. Below the group, the brick "Start a fresh conversation" with a line saying what it keeps.
+- **Account:** your name (saved when you leave the field), reminders, the server address with "Test" (phone and development only), and the account with "Sign out" or "Exit demo" in `ink-2`. Below the group, the brick "Start a fresh conversation" with a line saying what it keeps ("Clears the chat. The profile and memories stay.").
 
 ### Pet Avatar
 A Lucide cat outline (stroke 1.75, half the disc's size, in `ink-2`) on an `accent-soft` disc, with a 2px ring of the colour it sits on and a 1px hairline beyond. One component everywhere (`PetAvatar`): 36px in the sidebar, 38px in the phone top bar, 64px on the profile. While her record loads it is a plain disc.
 
 ### App Mark
 The same "M" is the app's mark everywhere outside the app: the app icon (cream `#F6EDE2` Literata 600 "M" on full-bleed cocoa `#2E211A`), the favicon (the same on a cocoa disc), the Android adaptive icon (cream "M" inside the safe zone over cocoa) and its monochrome variant. The web page's background and theme colour are the cream door `#FAF6F0`, set in `public/index.html` so loading never flashes white. The Android notification accent is `ink-2` `#6B5749`, never caramel.
+
+### Confirmations
+Anything that removes or ends something asks first: deleting an event or task, forgetting a memory, starting a fresh conversation, signing out and leaving the demo. On the web the question is the registry `Dialog`: the title as a question ("Delete this task?"), an optional `ink-2` line with the consequence ("All repeats of it will be removed."), then a ghost "Cancel" and the action named by its verb ("Delete", "Forget", "Start fresh", "Sign out"). The action is brick when it removes something and cocoa when it only leaves (Sign out, Exit demo). Cancel, Escape, the close button and a tap on the scrim all mean no; nothing happens until the action is pressed. Plain notices ("Reminders are off") use the same dialog with one "OK". On iOS and Android the system alert asks the same question with the same verbs.
+
+### Copy
+- Name the cat wherever the interface speaks about her by default: "About Biscuit", "How's Biscuit doing today?"; without a name, "your cat". Don't assume a gender in interface text; Mocha's own replies may use the pronouns the person uses.
+- One word per thing: Mocha (the companion), the rescue, the vet, event (calendar), task, memory, profile.
+- Buttons say what they do: "Add event", "Add task", "Delete task", "Forget", "Start fresh". Never "OK" for an action, never "Confirm".
+- Explanations stay to one line, and only where the consequence isn't obvious.
+
+### Theme
+Mocha is light only (`userInterfaceStyle: "light"`, no dark tokens): the cream door is the identity. The Tailwind config keeps `darkMode: 'class'` and the registry's `dark:` classes are inert. A dark theme would be its own piece of design work, not a toggle.
 
 ## Do's and Don'ts
 
@@ -536,6 +549,6 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 
 ### Forms and screens
 - **`components/Form.tsx`:** `Section` (a titled hairline group; `plain` drops the rules), `Row`, `Input` (the inline, unboxed editor value), `GrowingInput`, `TitleField`, `Toggle` (the platform switch; the registry has none installed), `Chips` (radios) and `TextButton` (`tone` `default`, `quiet` or `danger`, on a ghost `Button`, 44px to touch). `focusRing()` and `PillButton` remain only for sign-in, which hasn't moved yet.
-- **`components/MonthGrid.tsx`**, **`app/(tabs)/calendar.tsx`**, **`app/(tabs)/tasks.tsx`**, **`app/event.tsx`**, **`app/task.tsx`** and **`app/profile.tsx`** use the registry `Button`, `Text`, `Icon`, `Checkbox`, `Input`, `Textarea`, `Select` and `Skeleton`. Confirmations still go through `confirmAction` (`lib/confirm.ts`), which is the platform's own dialog.
+- **`components/MonthGrid.tsx`**, **`app/(tabs)/calendar.tsx`**, **`app/(tabs)/tasks.tsx`**, **`app/event.tsx`**, **`app/task.tsx`** and **`app/profile.tsx`** use the registry `Button`, `Text`, `Icon`, `Checkbox`, `Input`, `Textarea`, `Select` and `Skeleton`. Confirmations go through `confirmAction` and `notify` (`lib/confirm.ts`). On the web, `components/ConfirmHost.tsx`, mounted once in the root layout, shows them in the registry `Dialog`; until it mounts, the browser's own dialog stands in. Native keeps the system alert. `Choice` (in `Form.tsx`) is chips at 600px and wider, the registry `Select` below.
 - **Rows that open something** keep their divider on a plain wrapper and put the rounded hover tint on the pressable inside, so hairlines stay straight. A control inside such a row (the task checkbox) is a sibling laid over it, never a child, because on the web both are buttons.
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SheetHeader } from '@/components/ScreenHeader';
-import { Chips, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
+import { Chips, Choice, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { Notice } from '@/components/Chat';
@@ -103,7 +103,7 @@ export default function EventSheet() {
         <TitleField value={title} onChangeText={setTitle} placeholder="Vet check-up, medication…" autoFocus={!editing} label="Event" />
         <Section>
           <Row label="Type">
-            <Chips options={CATEGORIES} value={category} onChange={setCategory} />
+            <Choice label="Type" options={CATEGORIES} value={category} onChange={setCategory} />
           </Row>
           <Row label="All day">
             <Toggle value={allDay} onChange={setAllDay} label="All day" />
@@ -117,7 +117,7 @@ export default function EventSheet() {
             </Row>
           ) : null}
           <Row label="Repeat">
-            <Chips options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
+            <Choice label="Repeat" options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
           </Row>
           {recurrence !== 'none' ? (
             <Row label="Ends">
@@ -128,7 +128,7 @@ export default function EventSheet() {
             </Row>
           ) : null}
           <Row label="Remind" last>
-            <Chips options={REMINDERS} value={reminder} onChange={setReminder} />
+            <Choice label="Remind" options={REMINDERS} value={reminder} onChange={setReminder} />
           </Row>
         </Section>
         {/* The web can't notify; the setting still applies on the phone app, so say where it lands. */}

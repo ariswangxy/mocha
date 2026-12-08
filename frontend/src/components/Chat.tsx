@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn, focusRing } from '@/lib/utils';
 import { categoryColor, colors, motion, shadow } from '@/theme';
-import type { FeedItem, ProposalData, ProposalItem } from '@/lib/types';
+import type { ProposalData, ProposalItem } from '@/lib/types';
 import { PetAvatar } from './PetAvatar';
 
 const native = Platform.OS !== 'web';
@@ -394,9 +394,6 @@ export function Intro({
   );
 }
 
-export function feedKey(item: FeedItem) {
-  return String(item.id);
-}
 
 // Animated views take plain styles: NativeWind's className isn't relied on for Animated components.
 const pinStyles = StyleSheet.create({

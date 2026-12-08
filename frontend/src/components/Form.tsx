@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, Text as RNText, TextInput, type TextInputProps, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Switch, Text as RNText, TextInput, type TextInputProps, useWindowDimensions, View } from 'react-native';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import * as Haptics from 'expo-haptics';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -148,6 +149,53 @@ export function TitleField({ label, ...props }: TextInputProps & { label: string
       {...props}
       className={cn('text-foreground text-heading mx-6 py-2 font-semibold', Platform.select({ web: 'outline-none' }))}
     />
+  );
+}
+
+/** Below this window width a choice is a Select: chips would wrap into ragged rows beside the label. */
+const CHIPS_MIN_WIDTH = 600;
+
+/**
+ * One choice from a short list: chips where there's room to see them all at once, the registry
+ * Select on phones and narrow windows. The same radios either way, the same values.
+ */
+export function Choice<T extends string | number | null>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  /** What is being chosen, for screen readers ("Type", "Repeat", "Remind"). */
+  label: string;
+}) {
+  const { width } = useWindowDimensions();
+  if (width >= CHIPS_MIN_WIDTH) return <Chips options={options} value={value} onChange={onChange} />;
+  // Select values are strings; the option's index stands in for numbers and null.
+  const index = options.findIndex((o) => o.value === value);
+  const current = index >= 0 ? { value: String(index), label: options[index].label } : undefined;
+  return (
+    <Select
+      value={current}
+      onValueChange={(o) => {
+        if (!o) return;
+        Haptics.selectionAsync();
+        onChange(options[Number(o.value)].value);
+      }}
+    >
+      <SelectTrigger className="min-w-[160px]" accessibilityLabel={`${label}: ${current?.label ?? 'not set'}`}>
+        <SelectValue placeholder="Choose" />
+      </SelectTrigger>
+      <SelectContent className="w-[200px]" align="end">
+        {options.map((o, i) => (
+          <SelectItem key={String(o.value)} value={String(i)} label={o.label}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

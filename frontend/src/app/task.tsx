@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SheetHeader } from '@/components/ScreenHeader';
-import { Chips, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
+import { Choice, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { Notice } from '@/components/Chat';
@@ -108,7 +108,7 @@ export default function TaskSheet() {
                 </View>
               </Row>
               <Row label="Repeat" last>
-                <Chips options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
+                <Choice label="Repeat" options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
               </Row>
             </>
           ) : null}

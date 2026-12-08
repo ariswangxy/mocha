@@ -159,7 +159,7 @@ export default function ProfileSheet() {
         </View>
 
         {/* 1. Pet information and foster journey */}
-        <Section title="About her">
+        <Section title={text('name') ? `About ${text('name')}` : 'About your cat'}>
           {editing ? (
             <>
               {PET_FIELDS.map((f) => (
@@ -461,7 +461,7 @@ function SettingsSection({ name, setName, onError, onReset }: {
               const ok = await ensurePermission(true);
               setNotifOn(ok);
               if (ok) syncNotifications();
-              else notify('Reminders are off', 'You can allow notifications for Expo Go (or Mocha) in iOS Settings.');
+              else notify('Reminders are off', 'To get them, allow notifications for Mocha in your phone’s Settings.');
             }}
           />
         )}
@@ -490,19 +490,19 @@ function SettingsSection({ name, setName, onError, onReset }: {
         {auth.state.status === 'signedIn' && auth.state.demo ? (
           <View className="flex-row items-center gap-3">
             <Text className="text-meta text-ink-2">Demo</Text>
-            <TextButton label="Exit demo" tone="quiet" onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut())} />
+            <TextButton label="Exit demo" tone="quiet" onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut(), { destructive: false })} />
           </View>
         ) : (
           <View className="flex-row items-center gap-3">
             <Text className="text-meta text-ink-2">{auth.state.status === 'signedIn' ? auth.state.username : ''}</Text>
-            <TextButton label="Sign out" tone="quiet" onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut())} />
+            <TextButton label="Sign out" tone="quiet" onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut(), { destructive: false })} />
           </View>
         )}
       </Row>
       {/* Destructive, so it stands apart below the group, and still asks first. */}
       <View className="mt-6 items-start gap-0.5">
         <TextButton label="Start a fresh conversation" tone="danger" onPress={reset} />
-        <Text className="text-meta text-ink-2">Clears the chat. Her profile and memories stay.</Text>
+        <Text className="text-meta text-ink-2">Clears the chat. The profile and memories stay.</Text>
       </View>
     </Section>
   );
