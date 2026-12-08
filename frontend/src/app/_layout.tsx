@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { ReactNode, useEffect, useState } from 'react';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -34,10 +34,39 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="dark" />
-      <Gate />
+      <Frame>
+        <Gate />
+      </Frame>
     </AuthProvider>
   );
 }
+
+/**
+ * On the web, a wide window shows Mocha as a phone-width column on a warm backdrop, so a
+ * desktop visitor sees it as it looks on a phone. Phones (and narrow browsers) are unchanged.
+ */
+function Frame({ children }: { children: ReactNode }) {
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return (
+    <View style={frame.backdrop}>
+      <View style={frame.column}>{children}</View>
+    </View>
+  );
+}
+
+const frame = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, alignItems: 'center' },
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    backgroundColor: colors.bg,
+    overflow: 'hidden',
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+  },
+});
 
 /** The app itself, once someone is signed in. Each account gets fresh client state. */
 function Gate() {

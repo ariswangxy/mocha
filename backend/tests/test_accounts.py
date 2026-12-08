@@ -46,7 +46,7 @@ def test_signup_login_logout(anon):
     assert anon.post("/auth/login", json={"username": "nobody", "password": "whatever123"}).status_code == 401
     token = anon.post("/auth/login", json={"username": "SAM", "password": "another long password"}).json()["token"]
     with make_client(token) as c:
-        assert c.get("/auth/me").json() == {"username": "sam"}
+        assert c.get("/auth/me").json() == {"username": "sam", "demo": False, "expires_at": None}
         assert c.post("/auth/logout").status_code == 204
         assert c.get("/auth/me").status_code == 401
 
@@ -207,3 +207,15 @@ def test_single_user_database_is_set_aside(tmp_path):
     assert (tmp_path / "old.pre-accounts.db").exists()
     assert db.query("SELECT * FROM users") == []
     assert json.dumps([dict(r) for r in db.query("PRAGMA table_info(pet)")]).count("user_id") == 1
+
+
+def test_cleanup_never_drops_a_window_that_is_still_open(client, monkeypatch):
+    """Long windows (the demo allowance) start far in the past; cleanup must go by their end."""
+    from app import ratelimit
+
+    monkeypatch.setattr(ratelimit.random, "random", lambda: 0.0)  # clean up on every hit
+    ratelimit.hit("long", 2, 10 * 365 * 86400)
+    ratelimit.hit("long", 2, 10 * 365 * 86400)
+    with pytest.raises(Exception) as e:
+        ratelimit.hit("long", 2, 10 * 365 * 86400)
+    assert e.value.status_code == 429

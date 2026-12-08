@@ -4,17 +4,25 @@ import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { differenceInCalendarDays } from 'date-fns';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { AssistantMessage, FadeIn, Notice, ProposalCard, TypingDots, UserMessage, Welcome } from '@/components/Chat';
+import { AssistantMessage, FadeIn, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, Welcome } from '@/components/Chat';
 import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { fromYmd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import { STAGES, type FeedItem, type Pet } from '@/lib/types';
 import { colors, fonts, radius, space } from '@/theme';
 
+const DEMO_SUGGESTIONS = [
+  "She's still hiding under the bed. Is that normal?",
+  'Remind me to give her dewormer on Saturday at 9am',
+  'What should I ask at her vet check-up?',
+];
+
 type Row = FeedItem | { id: number; kind: 'typing' } | { id: number; kind: 'error'; text: string };
 
 export default function AgentScreen() {
   const { versions, bump } = useData();
+  const { state: auth } = useAuth();
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [hasOlder, setHasOlder] = useState(true);
@@ -136,6 +144,7 @@ export default function AgentScreen() {
   };
 
   const showWelcome = loaded && feed.length === 0 && !thinking;
+  const showSuggestions = auth.status === 'signedIn' && auth.demo && loaded && !thinking && !feed.some((i) => i.kind === 'user');
 
   return (
     <View style={styles.screen}>
@@ -161,6 +170,7 @@ export default function AgentScreen() {
             keyboardShouldPersistTaps="handled"
           />
         )}
+        {showSuggestions ? <Suggestions items={DEMO_SUGGESTIONS} onPick={send} disabled={thinking} /> : null}
         <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} disabled={thinking} catName={pet?.name} />
       </KeyboardAvoidingView>
     </View>

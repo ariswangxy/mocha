@@ -149,6 +149,24 @@ export function Welcome({ onPick, disabled }: { onPick: (text: string) => void; 
   );
 }
 
+/** Demo only: a few things to ask, until the visitor sends their first message. */
+export function Suggestions({ items, onPick, disabled }: { items: string[]; onPick: (text: string) => void; disabled: boolean }) {
+  return (
+    <View style={styles.suggestions}>
+      {items.map((t) => (
+        <Pressable
+          key={t}
+          disabled={disabled}
+          onPress={() => onPick(t)}
+          style={({ pressed }) => [styles.quickReply, styles.suggestion, pressed && { backgroundColor: colors.accentSoft }]}
+        >
+          <Text style={styles.suggestionText}>{t}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export function feedKey(item: FeedItem) {
   return String(item.id);
 }
@@ -207,4 +225,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   quickReplyText: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.accentText },
+  suggestions: { paddingHorizontal: space.md, gap: 8, alignItems: 'flex-start' },
+  suggestion: { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface },
+  suggestionText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.accentText },
 });

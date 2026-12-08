@@ -16,12 +16,12 @@ def hit(key: str, limit: int, window_seconds: int, message: str = "Too many requ
     start = now - now % window_seconds
     with db.tx() as c:
         hits = c.execute(
-            """INSERT INTO rate_limits (key, window_start, hits) VALUES (?, ?, 1)
+            """INSERT INTO rate_limits (key, window_start, hits, expires_at) VALUES (?, ?, 1, ?)
                ON CONFLICT (key, window_start) DO UPDATE SET hits = rate_limits.hits + 1
                RETURNING hits""",
-            (key, start),
+            (key, start, start + window_seconds),
         ).fetchone()["hits"]
-        if random.random() < 0.02:  # now and then, drop windows nobody will look at again
-            c.execute("DELETE FROM rate_limits WHERE window_start < ?", (now - 2 * 86400,))
+        if random.random() < 0.02:  # now and then, drop windows that have ended
+            c.execute("DELETE FROM rate_limits WHERE expires_at < ?", (now,))
     if hits > limit:
         raise HTTPException(429, message, headers={"Retry-After": str(start + window_seconds - now)})

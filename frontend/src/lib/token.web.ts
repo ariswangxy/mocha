@@ -1,7 +1,7 @@
 /** Web build: browsers have no keychain, so the sign-in token lives in localStorage. */
 const KEY = 'mocha.session';
 
-export type Saved = { token: string; username: string };
+export type Saved = { token: string; username: string; demo?: boolean };
 
 export async function loadSession(): Promise<Saved | null> {
   try {

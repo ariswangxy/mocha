@@ -79,7 +79,7 @@ To try the web version locally, run `npx expo start --web` (it uses the backend 
 ### 3. Tests
 
 ```bash
-cd backend && .venv/bin/python -m pytest -q        # 38 tests on SQLite, no API key needed
+cd backend && .venv/bin/python -m pytest -q        # 46 tests on SQLite, no API key needed
 cd frontend && npx tsc --noEmit                    # typecheck
 cd frontend && npm run build:web                   # production web build → frontend/dist
 ```
@@ -111,12 +111,25 @@ One Vercel project serves both halves from the same domain:
    |---|---|---|
    | `OPENAI_API_KEY` | your key | Mark it **Sensitive**. Production (and Preview if you use previews). |
    | `MOCHA_SIGNUP_CODE` | an invite code you choose | Needed to create accounts. Without it, sign-up is closed on Vercel. |
+   | `MOCHA_DEMO` | `on` | Shows **Try the demo** on the first screen (see below). Leave it unset to hide the demo. |
    | `DATABASE_URL` | added by the Neon integration | Don't type it yourself. |
    | `MOCHA_MODEL`, `MOCHA_REASONING_EFFORT` | optional | Defaults: `gpt-5.4-mini`, `low`. |
    | `MOCHA_CHAT_PER_10MIN`, `MOCHA_CHAT_PER_DAY`, `MOCHA_GLOBAL_CHAT_PER_DAY`, `MOCHA_API_PER_MINUTE`, `MOCHA_LOGIN_PER_15MIN`, `MOCHA_SIGNUP_PER_HOUR` | optional | Rate limits. Defaults: 20, 200, 1000, 120, 10, 5. |
 
 4. **Redeploy** (Deployments → ⋯ → Redeploy), so the build sees the new variables.
 5. **Check it:** `https://<your-app>.vercel.app/api/health` should show `"database":"postgres"` and `"signup":"invite"`. Then open the site, tap **New here? Create an account**, and enter the invite code.
+
+### Demo mode (for a portfolio)
+
+With `MOCHA_DEMO=on`, the first screen leads with **Try the demo**. One tap creates a throwaway account for that visitor, with nothing to fill in. It comes seeded with a sample foster kitten (Biscuit, day 4 of settling in), a vet visit and rescue check-ins on the calendar, a few tasks, rescue instructions in memory, and a welcome message with suggested questions. The AI is the real one, so visitors see the actual agent, its tool calls and the confirmation step.
+
+- Each visitor gets their own account, so nobody sees anyone else's chat.
+- A demo account gets `MOCHA_DEMO_CHAT_LIMIT` model turns (default 15). It and its data are deleted after `MOCHA_DEMO_HOURS` (default 24), and the next demo start sweeps expired ones.
+- New demos are limited per IP (`MOCHA_DEMO_PER_HOUR`, default 10), and `MOCHA_GLOBAL_CHAT_PER_DAY` still caps total OpenAI use.
+- Demo accounts can't be signed into with a password, and **Exit demo** in Profile leaves.
+- Real accounts still need the invite code: "Have an account? Sign in" is one tap away.
+
+On a wide browser the app shows as a centered phone-width column, so desktop visitors see it the way it looks on a phone.
 
 **Phone builds pointed at the deployment:** set `EXPO_PUBLIC_API_URL=https://<your-app>.vercel.app/api` when building (EAS environment variables, or `frontend/.env` for Expo Go). A production build without it shows a clear error instead of guessing a local address.
 
@@ -164,6 +177,7 @@ Locally the routes are at the root (`http://localhost:8000/tasks`); on Vercel th
 | GET | `/health` | status, model, database engine, sign-up mode |
 | POST | `/auth/signup` | `{username, password, invite_code?}` → `{token, username}` |
 | POST | `/auth/login` | `{username, password}` → `{token, username}` |
+| POST | `/auth/demo` | `{timezone}` → a new seeded demo account (only with `MOCHA_DEMO=on`) |
 | GET / POST | `/auth/me`, `/auth/logout` | who am I · revoke this token |
 | GET/PATCH | `/pet`, `/settings` | profile, caregiver name, time zone |
 | GET | `/events?start=&end=` | occurrences in range (recurrences expanded) |
@@ -178,7 +192,7 @@ Locally the routes are at the root (`http://localhost:8000/tasks`); on Vercel th
 
 ## Configuration
 
-All settings are in [.env.example](.env.example): `OPENAI_API_KEY`, `MOCHA_MODEL`, `MOCHA_REASONING_EFFORT`, `DATABASE_URL`, `MOCHA_DB_PATH`, `MOCHA_SIGNUP_CODE`, `MOCHA_TOKEN_DAYS`, the rate limits, `MOCHA_SESSION_IDLE_HOURS`, `MOCHA_SESSION_MAX_ITEMS`, and `EXPO_PUBLIC_API_URL` for the app.
+All settings are in [.env.example](.env.example): `OPENAI_API_KEY`, `MOCHA_MODEL`, `MOCHA_REASONING_EFFORT`, `DATABASE_URL`, `MOCHA_DB_PATH`, `MOCHA_SIGNUP_CODE`, `MOCHA_TOKEN_DAYS`, `MOCHA_DEMO` and its limits, the rate limits, `MOCHA_SESSION_IDLE_HOURS`, `MOCHA_SESSION_MAX_ITEMS`, and `EXPO_PUBLIC_API_URL` for the app.
 
 ## Known limitations (MVP)
 

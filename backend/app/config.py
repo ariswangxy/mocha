@@ -38,6 +38,13 @@ MAX_AGENT_STEPS = 8
 SIGNUP_CODE = os.getenv("MOCHA_SIGNUP_CODE", "").strip()
 TOKEN_DAYS = int(os.getenv("MOCHA_TOKEN_DAYS", "180"))
 
+# Demo mode: a "Try the demo" button that creates a throwaway account with a sample cat,
+# no sign-up needed (for portfolio visitors). Demo accounts are deleted after DEMO_HOURS.
+DEMO_ENABLED = os.getenv("MOCHA_DEMO", "off").strip().lower() in ("on", "1", "true", "yes")
+DEMO_HOURS = int(os.getenv("MOCHA_DEMO_HOURS", "24"))
+DEMO_CHAT_LIMIT = int(os.getenv("MOCHA_DEMO_CHAT_LIMIT", "15"))  # model turns per demo account
+DEMO_PER_HOUR = int(os.getenv("MOCHA_DEMO_PER_HOUR", "10"))  # new demo accounts per IP
+
 # ---------- rate limits (0 turns a limit off) ----------
 
 CHAT_PER_10MIN = int(os.getenv("MOCHA_CHAT_PER_10MIN", "20"))  # model turns per user

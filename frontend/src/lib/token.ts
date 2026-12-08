@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 /** The sign-in token lives in the iOS Keychain / Android Keystore. */
 const KEY = 'mocha.session';
 
-export type Saved = { token: string; username: string };
+export type Saved = { token: string; username: string; demo?: boolean };
 
 export async function loadSession(): Promise<Saved | null> {
   const raw = await SecureStore.getItemAsync(KEY);

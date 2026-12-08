@@ -16,6 +16,7 @@ export const colors = {
   accentText: '#8A5A00', // accent when used as text or links
   accentSoft: '#FFF0C2',
   danger: '#D93A30',
+  backdrop: '#F6EFD9', // web on a wide screen: the warm surround of the phone-width column
 } as const;
 
 export const fonts = {

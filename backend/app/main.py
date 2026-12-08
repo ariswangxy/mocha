@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError
 
-from . import auth, config, db, ratelimit, repo
+from . import auth, config, db, demo, ratelimit, repo
 from .agent import loop
 from .schemas import (
     ActionDecision,
@@ -92,7 +92,7 @@ def health() -> dict:
         raise HTTPException(503, "The database isn't reachable. Check DATABASE_URL.")
     allowed, needs_code = auth.signup_open()
     return {"ok": True, "model": config.MODEL, "database": db.engine(),
-            "signup": "invite" if needs_code else ("open" if allowed else "closed")}
+            "signup": "invite" if needs_code else ("open" if allowed else "closed"), "demo": config.DEMO_ENABLED}
 
 
 # ---------- accounts ----------
@@ -110,6 +110,11 @@ class SignUp(Credentials):
 class Session(BaseModel):
     token: str
     username: str
+    demo: bool = False
+
+
+class DemoRequest(BaseModel):
+    timezone: str | None = Field(default=None, max_length=64)
 
 
 @app.post("/auth/signup", response_model=Session, status_code=201)
@@ -131,9 +136,19 @@ def login(body: Credentials, request: Request):
     return Session(token=auth.issue_token(user_id), username=auth.normalize_username(body.username))
 
 
+@app.post("/auth/demo", response_model=Session, status_code=201)
+def start_demo(body: DemoRequest, request: Request):
+    if not config.DEMO_ENABLED:
+        raise HTTPException(404, "The demo isn't available on this server.")
+    ratelimit.hit(f"demo:ip:{auth.client_ip(request)}", config.DEMO_PER_HOUR, 3600,
+                  "You've started a few demos already. Try again in a little while.")
+    token, username = demo.create_demo_account(body.timezone)
+    return Session(token=token, username=username, demo=True)
+
+
 @api.get("/auth/me")
 def me(user: dict = Depends(auth.require_user)) -> dict:
-    return {"username": user["username"]}
+    return {"username": user["username"], "demo": user["demo"], "expires_at": user["expires_at"]}
 
 
 @api.post("/auth/logout", status_code=204)
@@ -141,9 +156,12 @@ def logout(request: Request):
     auth.revoke_token(auth.bearer(request) or "")
 
 
-def _chat_limits() -> None:
+def _chat_limits(user: dict) -> None:
     """Model calls cost money: cap them per user and for the whole server."""
     u = db.uid()
+    if user["demo"]:  # a fixed allowance for the life of a demo account
+        ratelimit.hit(f"chat:demo:{u}", config.DEMO_CHAT_LIMIT, 10 * 365 * 86400,
+                      "That's the end of the demo chat. Thanks for trying Mocha!")
     ratelimit.hit(f"chat:user:{u}:10m", config.CHAT_PER_10MIN, 600, "You're sending messages quickly. Give it a few minutes.")
     ratelimit.hit(f"chat:user:{u}:day", config.CHAT_PER_DAY, 86400, "That's Mocha's limit for today. It resets tomorrow.")
     ratelimit.hit("chat:global:day", config.GLOBAL_CHAT_PER_DAY, 86400, "Mocha is resting for today. Please try again tomorrow.")
@@ -267,8 +285,8 @@ def chat_feed(before_id: int | None = None, limit: int = Query(50, ge=1, le=200)
 
 
 @api.post("/chat", response_model=ChatResponse)
-def chat(body: ChatRequest):
-    _chat_limits()
+def chat(body: ChatRequest, user: dict = Depends(auth.require_user)):
+    _chat_limits(user)
     try:
         return loop.handle_message(body.message.strip(), body.timezone)
     except loop.Busy as e:
@@ -278,9 +296,9 @@ def chat(body: ChatRequest):
 
 
 @api.post("/chat/actions/{action_id}", response_model=ChatResponse)
-def decide(action_id: int, body: ActionDecision):
+def decide(action_id: int, body: ActionDecision, user: dict = Depends(auth.require_user)):
     if body.approve:
-        _chat_limits()  # approving runs the model once more for the follow-up
+        _chat_limits(user)  # approving runs the model once more for the follow-up
     try:
         return loop.handle_decision(action_id, body.approve, body.timezone)
     except loop.ChatError as e:

@@ -110,16 +110,18 @@ async function request<T>(method: string, path: string, body?: unknown, timeoutM
   return data as T;
 }
 
+type AuthSession = { token: string; username: string; demo: boolean };
+
 const AGENT_TIMEOUT = 180000; // a turn can include several model calls
 
 export const api = {
   health: () =>
-    request<{ ok: boolean; model: string; database: string; signup: 'open' | 'invite' | 'closed' }>('GET', '/health', undefined, 8000),
+    request<{ ok: boolean; model: string; database: string; signup: 'open' | 'invite' | 'closed'; demo: boolean }>('GET', '/health', undefined, 8000),
 
   signup: (username: string, password: string, invite_code?: string) =>
-    request<{ token: string; username: string }>('POST', '/auth/signup', { username, password, invite_code: invite_code || null }),
-  login: (username: string, password: string) =>
-    request<{ token: string; username: string }>('POST', '/auth/login', { username, password }),
+    request<AuthSession>('POST', '/auth/signup', { username, password, invite_code: invite_code || null }),
+  login: (username: string, password: string) => request<AuthSession>('POST', '/auth/login', { username, password }),
+  demo: () => request<AuthSession>('POST', '/auth/demo', { timezone: deviceTimezone() }, 30000),
   logout: () => request<void>('POST', '/auth/logout', undefined, 5000),
 
   getPet: () => request<Pet>('GET', '/pet'),

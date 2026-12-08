@@ -297,10 +297,17 @@ function SettingsSection({ name, setName, onError, onReset }: {
       </>
       ) : null}
       <Row label="Account" last>
-        <View style={styles.inline}>
-          <Caption>{auth.state.status === 'signedIn' ? auth.state.username : ''}</Caption>
-          <TextButton label="Sign out" color={colors.ink2} onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut())} />
-        </View>
+        {auth.state.status === 'signedIn' && auth.state.demo ? (
+          <View style={styles.inline}>
+            <Caption>Demo</Caption>
+            <TextButton label="Exit demo" color={colors.ink2} onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut())} />
+          </View>
+        ) : (
+          <View style={styles.inline}>
+            <Caption>{auth.state.status === 'signedIn' ? auth.state.username : ''}</Caption>
+            <TextButton label="Sign out" color={colors.ink2} onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut())} />
+          </View>
+        )}
       </Row>
       <View style={styles.reset}>
         <TextButton label="Start a fresh conversation" color={colors.danger} onPress={reset} />

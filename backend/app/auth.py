@@ -126,10 +126,11 @@ def revoke_token(token: str) -> None:
 
 
 def _lookup(token: str):
+    now = int(time.time())
     return db.query_one(
-        """SELECT u.id, u.username FROM auth_tokens t JOIN users u ON u.id = t.user_id
-           WHERE t.token_hash = ? AND t.created_at >= ?""",
-        (_token_hash(token), int(time.time()) - config.TOKEN_DAYS * 86400),
+        """SELECT u.id, u.username, u.is_demo, u.expires_at FROM auth_tokens t JOIN users u ON u.id = t.user_id
+           WHERE t.token_hash = ? AND t.created_at >= ? AND (u.expires_at IS NULL OR u.expires_at > ?)""",
+        (_token_hash(token), now - config.TOKEN_DAYS * 86400, now),
     )
 
 
@@ -150,7 +151,7 @@ async def require_user(request: Request) -> dict:
         raise HTTPException(401, "Please sign in again.", headers={"WWW-Authenticate": "Bearer"})
     db.set_user(row["id"])
     await run_in_threadpool(ratelimit.hit, f"api:user:{row['id']}", config.API_PER_MINUTE, 60)
-    return {"id": row["id"], "username": row["username"]}
+    return {"id": row["id"], "username": row["username"], "demo": bool(row["is_demo"]), "expires_at": row["expires_at"]}
 
 
 def client_ip(request: Request) -> str:
