@@ -28,9 +28,10 @@ export function DateTimeField({ value, mode, onChange }: { value: Date; mode: 'd
         lineHeight: 'normal',
         color: colors.ink,
         background: colors.surface,
-        border: `1px solid ${colors.hairline}`,
-        borderRadius: radius.sm,
-        padding: '6px 10px',
+        border: `1px solid ${colors.border}`,
+        borderRadius: radius.field,
+        padding: '7px 10px',
+        minHeight: 38,
         colorScheme: 'light',
       }}
     />

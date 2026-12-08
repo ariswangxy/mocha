@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import Feather from '@expo/vector-icons/Feather';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react-native';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { cn, focusRing } from '@/lib/utils';
 import { addMonths, format, startOfMonth } from 'date-fns';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { MonthGrid, monthRange } from '@/components/MonthGrid';
-import { Body, Caption, Label } from '@/components/Type';
-import { focusRing } from '@/components/Form';
 import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Occurrence } from '@/lib/types';
-import { categoryColor, categoryLabel, colors, fonts, space, type } from '@/theme';
+import { categoryColor, categoryLabel, colors, space } from '@/theme';
 
 const REPEAT: Record<string, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
 
@@ -69,104 +71,93 @@ export default function CalendarScreen() {
 
   const isThisMonth = format(month, 'yyyy-MM') === today().slice(0, 7);
 
+  const loading = !error && loadedMonth !== ymd(month);
+  const goToday = () => {
+    setMonth(startOfMonth(new Date()));
+    setSelected(today());
+  };
+
   return (
-    <View style={styles.screen}>
-      <ScreenHeader
-        title={format(month, 'MMMM')}
-        subtitle={format(month, 'yyyy')}
-      />
+    <View className="bg-background flex-1">
+      <ScreenHeader title={format(month, 'MMMM')} subtitle={format(month, 'yyyy')} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: space.xxl }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
-        <View style={wide ? styles.columns : null}>
-        <View style={[styles.month, wide && styles.monthCol]}>
-        <View style={styles.monthNav}>
-          <Pressable hitSlop={12} onPress={() => shift(-1)} accessibilityLabel="Previous month" accessibilityRole="button" style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.navBtn, hovered && { backgroundColor: colors.hover }, focusRing(focused)]}>
-            <Feather name="chevron-left" size={20} color={colors.ink} />
-          </Pressable>
-          {!isThisMonth ? (
-            <Pressable hitSlop={8} onPress={() => { setMonth(startOfMonth(new Date())); setSelected(today()); }}>
-              <Caption style={{ color: colors.ink, fontFamily: fonts.sansMedium, textDecorationLine: 'underline' }}>Back to today</Caption>
-            </Pressable>
-          ) : <View />}
-          <Pressable hitSlop={12} onPress={() => shift(1)} accessibilityLabel="Next month" accessibilityRole="button" style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.navBtn, hovered && { backgroundColor: colors.hover }, focusRing(focused)]}>
-            <Feather name="chevron-right" size={20} color={colors.ink} />
-          </Pressable>
-        </View>
-
-        <MonthGrid month={month} selected={selected} marked={marked} busy={busy} onSelect={(d) => {
-          setSelected(d);
-          const m = startOfMonth(fromYmd(d));
-          if (m.getTime() !== month.getTime()) setMonth(m);
-        }} />
-        </View>
-
-        <View style={wide ? styles.agendaSide : styles.agenda}>
-          <Label style={styles.agendaTitle}>{agendaTitle(selected)}</Label>
-          <View style={styles.group}>
-          {error ? (
-            <LoadError title="Couldn't load the calendar" message={error} onRetry={load} />
-          ) : loadedMonth !== ymd(month) ? (
-            <SkeletonRows count={2} inset={0} />
-          ) : dayItems.length === 0 ? (
-            <Body style={styles.empty}>Nothing planned. Ask Mocha to add a vet visit or a reminder, or add it yourself.</Body>
-          ) : null}
-          {!error && loadedMonth === ymd(month) && dayItems.map((o) => (
-            <Pressable
-              key={`${o.id}-${o.occurrence_start}`}
-              onPress={() => router.push({ pathname: '/event', params: { id: String(o.id) } })}
-              style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.item, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }, focusRing(focused)]}
-            >
-              <View style={styles.timeCol}>
-                <Caption style={styles.time}>{o.all_day ? 'All day' : timeLabel(o.occurrence_start)}</Caption>
-              </View>
-              <View style={[styles.catDot, { backgroundColor: categoryColor[o.category] }]} />
-              <View style={{ flex: 1 }}>
-                <Body style={styles.itemTitle}>{o.title}</Body>
-                <Caption>
-                  {[categoryLabel[o.category], REPEAT[o.recurrence], o.reminder_minutes !== null ? 'Reminder' : null]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Caption>
-                {o.notes ? <Caption numberOfLines={2} style={{ marginTop: 2, color: colors.ink2 }}>{o.notes}</Caption> : null}
-              </View>
-            </Pressable>
-          ))}
-          <View style={styles.divider} />
-          <Pressable
-            onPress={() => router.push({ pathname: '/event', params: { date: selected } })}
-            style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.add, (pressed || hovered) && { backgroundColor: pressed ? colors.pressed : colors.hover }, focusRing(focused)]}
-          >
-            <Feather name="plus" size={16} color={colors.ink} />
-            <Body style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>Add to this day</Body>
-          </Pressable>
+        <View className={wide ? 'flex-row items-start gap-8 pr-4' : undefined}>
+          <View className={cn('mx-4', wide && 'flex-[3]')}>
+            {/* Compact controls: back to today when you've wandered, then previous and next. */}
+            <View className="mb-2 flex-row items-center justify-end gap-1 px-2">
+              {!isThisMonth || selected !== today() ? (
+                <Button variant="ghost" size="sm" className="mr-auto px-3" onPress={goToday}>
+                  <Text>Today</Text>
+                </Button>
+              ) : null}
+              <Button variant="ghost" size="icon" className="size-9" hitSlop={4} onPress={() => shift(-1)} accessibilityLabel="Previous month">
+                <Icon as={ChevronLeft} size={20} />
+              </Button>
+              <Button variant="ghost" size="icon" className="size-9" hitSlop={4} onPress={() => shift(1)} accessibilityLabel="Next month">
+                <Icon as={ChevronRight} size={20} />
+              </Button>
+            </View>
+            <MonthGrid month={month} selected={selected} marked={marked} busy={busy} onSelect={(d) => {
+              setSelected(d);
+              const m = startOfMonth(fromYmd(d));
+              if (m.getTime() !== month.getTime()) setMonth(m);
+            }} />
           </View>
-        </View>
+
+          {/* The chosen day: its title and the one way to add something, then its plan between hairlines. */}
+          <View className={wide ? 'flex-[2] pt-1' : 'mx-6 mt-6'}>
+            <View className="mb-2 min-h-11 flex-row items-center gap-3">
+              <Text role="heading" aria-level={2} className="text-section flex-1 font-semibold">
+                {agendaTitle(selected)}
+              </Text>
+              <Button size="sm" className="gap-1.5 pl-3" onPress={() => router.push({ pathname: '/event', params: { date: selected } })}>
+                <Icon as={Plus} size={16} strokeWidth={2.25} />
+                <Text>Add event</Text>
+              </Button>
+            </View>
+            <View className="border-hairline border-y">
+              {error ? (
+                <LoadError title="Couldn't load the calendar" message={error} onRetry={load} inset={0} />
+              ) : loading ? (
+                <SkeletonRows count={2} inset={0} />
+              ) : dayItems.length === 0 ? (
+                <Text className="text-body-sm text-ink-2 my-4">Nothing planned. Ask Mocha to add a vet visit or a reminder, or add it yourself.</Text>
+              ) : (
+                dayItems.map((o, i) => (
+                  <View key={`${o.id}-${o.occurrence_start}`} className={i > 0 ? 'border-hairline border-t' : undefined}>
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/event', params: { id: String(o.id) } })}
+                    accessibilityRole="button"
+                    className={cn(
+                      '-mx-2.5 flex-row items-start gap-3 rounded-lg px-2.5 py-3 active:bg-pressed',
+                      Platform.select({ web: 'hover:bg-hover transition-colors duration-150' }),
+                      focusRing
+                    )}
+                  >
+                    <Text className="text-meta text-ink-2 w-16 pt-[3px]">{o.all_day ? 'All day' : timeLabel(o.occurrence_start)}</Text>
+                    <View className="mt-2 size-2 rounded-full" style={{ backgroundColor: categoryColor[o.category] }} />
+                    <View className="min-w-0 flex-1">
+                      <Text className="font-medium">{o.title}</Text>
+                      <Text className="text-meta text-ink-2">
+                        {[categoryLabel[o.category], REPEAT[o.recurrence], o.reminder_minutes !== null ? 'Reminder' : null].filter(Boolean).join(' · ')}
+                      </Text>
+                      {o.notes ? (
+                        <Text className="text-meta text-ink-2 mt-0.5" numberOfLines={2}>
+                          {o.notes}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                  </View>
+                ))
+              )}
+            </View>
+          </View>
         </View>
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  // The month sits straight on the page; the day's plan is a list between hairlines.
-  month: { marginHorizontal: space.md, paddingBottom: space.sm },
-  monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 6, paddingBottom: space.sm },
-  navBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
-  monthCol: { flex: 3 },
-  agendaSide: { flex: 2, marginRight: space.md, paddingTop: 52 },
-  agenda: { marginTop: space.lg, marginHorizontal: space.lg },
-  agendaTitle: { marginBottom: space.sm, color: colors.ink },
-  group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  empty: { color: colors.ink2, marginVertical: 14 },
-  item: { flexDirection: 'row', alignItems: 'flex-start', marginHorizontal: -10, paddingHorizontal: 10, paddingVertical: 12, gap: 12, borderRadius: 10 },
-  itemTitle: { fontFamily: fonts.sansMedium },
-  timeCol: { width: 64, paddingTop: 3 },
-  time: { color: colors.ink2, ...type.secondary },
-  catDot: { width: 9, height: 9, borderRadius: 5, marginTop: 8 },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: -10, paddingHorizontal: 10, paddingVertical: 14, borderRadius: 10 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.hairline },
-});

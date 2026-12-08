@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SheetHeader } from '@/components/ScreenHeader';
-import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
+import { Chips, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
+import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
 import { Notice } from '@/components/Chat';
-import { Caption } from '@/components/Type';
 import { remindersSupported } from '@/lib/notifications';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { fromHm, fromYmd, hm, RECURRENCES, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Recurrence } from '@/lib/types';
-import { colors, fonts, space, type } from '@/theme';
+import { space } from '@/theme';
 
 function nineAm() {
   const d = new Date();
@@ -86,31 +87,24 @@ export default function TaskSheet() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="bg-background flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <SheetHeader title={editing ? (completed ? 'Completed task' : 'Task') : 'New task'} onSave={save} canSave={!!title.trim() && !saving && !loading} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
         {error ? <Notice text={error} tone="error" /> : null}
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Buy litter, prep the safe room…"
-          placeholderTextColor={colors.muted}
-          style={styles.title}
-          autoFocus={!editing && !params.title}
-        />
+        <TitleField value={title} onChangeText={setTitle} placeholder="Buy litter, prep the safe room…" autoFocus={!editing && !params.title} label="Task" />
         <Section>
           <Row label="Due date" last={!hasDate}>
-            <View style={styles.inline}>
+            <View className="flex-row items-center gap-2.5">
               {hasDate ? <DateTimeField mode="date" value={dueDate} onChange={setDueDate} /> : null}
-              <Toggle value={hasDate} onChange={setHasDate} />
+              <Toggle value={hasDate} onChange={setHasDate} label="Due date" />
             </View>
           </Row>
           {hasDate ? (
             <>
               <Row label="Time">
-                <View style={styles.inline}>
+                <View className="flex-row items-center gap-2.5">
                   {hasTime ? <DateTimeField mode="time" value={dueTime} onChange={setDueTime} /> : null}
-                  <Toggle value={hasTime} onChange={setHasTime} />
+                  <Toggle value={hasTime} onChange={setHasTime} label="Time" />
                 </View>
               </Row>
               <Row label="Repeat" last>
@@ -120,28 +114,19 @@ export default function TaskSheet() {
           ) : null}
         </Section>
         {hasDate && hasTime ? (
-          <Caption style={styles.hint}>
+          <Text className="text-meta text-ink-2 mx-6 mt-2">
             {remindersSupported ? "You'll get a reminder at this time." : 'Reminders arrive on your phone, in the Mocha app.'}
-          </Caption>
+          </Text>
         ) : null}
-        <Section title="Notes">
-          <Input value={notes} onChangeText={setNotes} placeholder="Details" multiline style={styles.notes} />
+        <Section title="Notes" plain>
+          <Textarea value={notes} onChangeText={setNotes} placeholder="Details" accessibilityLabel="Notes" />
         </Section>
         {editing ? (
-          <View style={styles.delete}>
-            <TextButton label="Delete task" color={colors.danger} onPress={remove} />
+          <View className="mx-6 mt-6 items-start">
+            <TextButton label="Delete task" tone="danger" onPress={remove} />
           </View>
         ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontFamily: fonts.display, ...type.heading, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  hint: { marginHorizontal: space.lg, marginTop: space.sm, color: colors.ink2 },
-  notes: { textAlign: 'left', paddingVertical: 12, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
-  delete: { alignItems: 'flex-start', marginTop: space.lg, marginHorizontal: space.lg },
-});

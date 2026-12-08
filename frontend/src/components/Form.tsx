@@ -1,48 +1,74 @@
-import { ReactNode, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Switch, Text as RNText, TextInput, type TextInputProps, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, fonts, radius, shadow, space, type } from '@/theme';
-import { Body, Label } from './Type';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { cn, focusRing as focusRingClass } from '@/lib/utils';
+import { colors, fonts, shadow, type } from '@/theme';
 
-/** One labelled row in a grouped card. */
-/** A labelled form row. `stacked` puts the label above a full-width value, for text that must be read whole. */
-export function Row({ label, children, last, stacked }: { label: string; children: ReactNode; last?: boolean; stacked?: boolean }) {
-  return (
-    <View style={[styles.row, stacked && styles.rowStacked, !last && styles.rowBorder]}>
-      <Body style={[styles.rowLabel, stacked && styles.rowLabelStacked]}>{label}</Body>
-      <View style={stacked ? styles.rowValueStacked : styles.rowValue}>{children}</View>
-    </View>
-  );
-}
+/**
+ * Form parts for the editors and the profile: a titled group of rows between hairlines, labelled
+ * rows, chips, a switch and quiet text actions. Built on NativeWind and the registry; see the
+ * Forms section of DESIGN.md.
+ */
 
 /** A titled group of rows, set straight on the page between hairlines: no box. */
-export function Section({ title, children, plain }: { title?: string; children: ReactNode; plain?: boolean }) {
+export function Section({ title, children, plain, className }: { title?: string; children: ReactNode; plain?: boolean; className?: string }) {
   return (
-    <View style={styles.section}>
-      {title ? <Label style={styles.sectionTitle}>{title}</Label> : null}
-      <View style={plain ? null : styles.group}>{children}</View>
+    <View className={cn('mx-6 mt-8', className)}>
+      {title ? (
+        <Text role="heading" aria-level={2} className="text-section mb-2 font-semibold">
+          {title}
+        </Text>
+      ) : null}
+      <View className={plain ? undefined : 'border-hairline border-y'}>{children}</View>
     </View>
   );
 }
 
-/** The keyboard focus ring for web Pressables: cocoa, 2px, offset so it never touches the fill. */
-export function focusRing(focused?: boolean) {
-  return Platform.OS === 'web' && focused
-    ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: colors.focus, outlineOffset: 2 } as object)
-    : Platform.OS === 'web'
-      ? ({ outlineStyle: 'none' } as object)
-      : null;
+/**
+ * A labelled form row, at least 48px: an `ink-2` label on the left and the value on the right.
+ * `stacked` puts the label above a full-width value, for text that must be read whole.
+ */
+export function Row({ label, children, last, stacked }: { label: string; children: ReactNode; last?: boolean; stacked?: boolean }) {
+  return (
+    <View
+      className={cn(
+        'min-h-12',
+        stacked ? 'gap-1.5 py-3' : 'flex-row items-center gap-4 py-1.5',
+        !last && 'border-hairline border-b'
+      )}
+    >
+      <Text className={cn('text-body-sm text-ink-2', !stacked && 'w-[104px]')}>{label}</Text>
+      <View className={stacked ? 'items-stretch' : 'flex-1 items-end'}>{children}</View>
+    </View>
+  );
 }
 
-export function Input(props: TextInputProps) {
-  return <TextInput placeholderTextColor={colors.muted} {...props} style={[styles.input, props.style]} />;
+/** An inline value in an editor row: no box, right-aligned body text (`multiline` reads left). */
+export function Input({ className, style, ...props }: TextInputProps & { className?: string }) {
+  return (
+    <TextInput
+      placeholderTextColor={colors.muted}
+      {...props}
+      className={cn(
+        'text-foreground font-sans text-body min-w-[120px] py-1.5',
+        props.multiline ? 'text-left' : 'text-right',
+        Platform.select({ web: 'outline-none' }),
+        className
+      )}
+      style={style}
+    />
+  );
 }
 
 /** A multiline input that is exactly as tall as its text (the web's textarea otherwise reserves two lines). */
-export function GrowingInput({ minHeight = 24, style, ...props }: TextInputProps & { minHeight?: number }) {
+export function GrowingInput({ minHeight = 24, style, ...props }: TextInputProps & { minHeight?: number; className?: string }) {
   const [height, setHeight] = useState<number | null>(null);
   return (
-    <Input
+    <TextInput
+      placeholderTextColor={colors.muted}
       {...props}
       multiline
       {...(Platform.OS === 'web' ? { rows: 1 } : null)}
@@ -52,7 +78,8 @@ export function GrowingInput({ minHeight = 24, style, ...props }: TextInputProps
   );
 }
 
-export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+/** An on/off switch in cocoa. (The registry has no switch installed; this is the platform's.) */
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
     <Switch
       value={value}
@@ -60,6 +87,7 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
         Haptics.selectionAsync();
         onChange(v);
       }}
+      accessibilityLabel={label}
       trackColor={{ true: colors.accent, false: colors.border }}
       thumbColor={colors.surface}
       ios_backgroundColor={colors.border}
@@ -68,7 +96,10 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
   );
 }
 
-/** Pill chips for picking one option: a cocoa ring at rest; chosen is a warm tint with a firmer ring. */
+/**
+ * Pill chips for picking one option, exposed as radios. At rest a quiet ring; chosen is
+ * `accent-soft` with a firmer cocoa ring and medium weight. 34px drawn, 44px to touch.
+ */
 export function Chips<T extends string | number | null>({
   options,
   value,
@@ -79,7 +110,7 @@ export function Chips<T extends string | number | null>({
   onChange: (v: T) => void;
 }) {
   return (
-    <View style={styles.chips}>
+    <View className="flex-row flex-wrap justify-end gap-1.5 py-1" role="radiogroup">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -89,15 +120,18 @@ export function Chips<T extends string | number | null>({
               Haptics.selectionAsync();
               onChange(o.value);
             }}
-            style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [
-              styles.chip,
-              on ? styles.chipOn : (hovered || pressed) && { backgroundColor: pressed ? colors.pressed : colors.hover },
-              focusRing(focused),
-            ]}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
+            aria-checked={on}
+            hitSlop={{ top: 5, bottom: 5 }}
+            className={cn(
+              'h-[34px] items-center justify-center rounded-full border px-3.5',
+              on ? 'bg-secondary border-ink' : 'border-border active:bg-pressed',
+              Platform.select({ web: cn(!on && 'hover:bg-hover', 'transition-colors duration-150') }),
+              focusRingClass
+            )}
           >
-            <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+            <Text className={cn('text-button', on && 'font-medium')}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -105,23 +139,48 @@ export function Chips<T extends string | number | null>({
   );
 }
 
+/** An editor's title: a large Hanken 600 field at the page inset, no box, labelled for screen readers. */
+export function TitleField({ label, ...props }: TextInputProps & { label: string }) {
+  return (
+    <TextInput
+      placeholderTextColor={colors.muted}
+      accessibilityLabel={label}
+      {...props}
+      className={cn('text-foreground text-heading mx-6 py-2 font-semibold', Platform.select({ web: 'outline-none' }))}
+    />
+  );
+}
+
 export { DateTimeField } from './DateTimeField';
 
-export function TextButton({ label, onPress, color = colors.ink, disabled }: { label: string; onPress: () => void; color?: string; disabled?: boolean }) {
+/**
+ * A quiet text action, 44px to touch: `default` cocoa, `quiet` ink-2 (ways out such as Cancel or
+ * Sign out), `danger` brick (destructive, and it still asks first).
+ */
+export function TextButton({ label, onPress, tone = 'default', disabled, className }: {
+  label: string;
+  onPress: () => void;
+  tone?: 'default' | 'quiet' | 'danger';
+  disabled?: boolean;
+  className?: string;
+}) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={10}
-      accessibilityRole="button"
-      style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
-        { opacity: disabled ? 0.35 : pressed ? 0.5 : hovered ? 0.7 : 1, borderRadius: 6 },
-        focusRing(focused),
-      ]}
-    >
-      <Text style={[styles.textButton, { color }]}>{label}</Text>
-    </Pressable>
+    <Button variant="ghost" size="sm" className={cn('-mx-3 px-3', className)} onPress={onPress} disabled={disabled}>
+      <Text className={cn(tone === 'quiet' && 'text-ink-2', tone === 'danger' && 'text-destructive')}>{label}</Text>
+    </Button>
   );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Legacy, for the screens not yet migrated (sign-in and the shared load error): keep as is.
+
+/** The keyboard focus ring for web Pressables: cocoa, 2px, offset so it never touches the fill. */
+export function focusRing(focused?: boolean) {
+  return Platform.OS === 'web' && focused
+    ? ({ outlineStyle: 'solid', outlineWidth: 2, outlineColor: colors.focus, outlineOffset: 2 } as object)
+    : Platform.OS === 'web'
+      ? ({ outlineStyle: 'none' } as object)
+      : null;
 }
 
 /**
@@ -152,41 +211,13 @@ export function PillButton({ label, onPress, disabled, variant = 'primary', size
         focusRing(focused),
       ]}
     >
-      <Text style={[styles.pillText, size === 'sm' && styles.pillTextSm, { color: primary ? colors.onAccent : colors.ink }]}>{label}</Text>
+      <RNText style={[styles.pillText, size === 'sm' && styles.pillTextSm, { color: primary ? colors.onAccent : colors.ink }]}>{label}</RNText>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: space.xl, marginHorizontal: space.lg },
-  sectionTitle: { marginBottom: space.sm },
-  group: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 48,
-    paddingVertical: 6,
-  },
-  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  rowLabel: { ...type.bodySm, color: colors.ink2, width: 104 },
-  rowValue: { flex: 1, alignItems: 'flex-end' },
-  rowStacked: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 12, gap: 2 },
-  rowLabelStacked: { width: 'auto' },
-  rowValueStacked: { alignItems: 'stretch' },
-  input: { fontFamily: fonts.sans, ...type.body, color: colors.ink, paddingVertical: 6, textAlign: 'right', minWidth: 120 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' },
-  chip: {
-    height: 34,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    boxShadow: shadow.buttonQuiet,
-  },
-  chipOn: { backgroundColor: colors.accentSoft, boxShadow: shadow.inputFocus },
-  chipText: { fontFamily: fonts.sans, ...type.button, color: colors.ink },
-  chipTextOn: { fontFamily: fonts.sansMedium },
-  textButton: { fontFamily: fonts.sansMedium, ...type.button },
-  pill: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
+  pill: { borderRadius: 999, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   sm: { height: 34, paddingHorizontal: 16 },
   md: { height: 42, paddingHorizontal: 20 },
   lg: { height: 46, paddingHorizontal: 22 },

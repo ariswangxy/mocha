@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SheetHeader } from '@/components/ScreenHeader';
-import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
+import { Chips, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
+import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
 import { Notice } from '@/components/Chat';
-import { Caption } from '@/components/Type';
 import { remindersSupported } from '@/lib/notifications';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { fromYmd, fromYmdhm, RECURRENCES, REMINDERS, ymd, ymdhm } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { EventCategory, Recurrence } from '@/lib/types';
-import { categoryLabel, colors, fonts, space, type } from '@/theme';
+import { categoryLabel, space } from '@/theme';
 
 const CATEGORIES = (Object.keys(categoryLabel) as EventCategory[]).map((value) => ({ value, label: categoryLabel[value] }));
 
@@ -95,24 +96,17 @@ export default function EventSheet() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="bg-background flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <SheetHeader title={editing ? 'Event' : 'New event'} onSave={save} canSave={!!title.trim() && !saving && !loading} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
         {error ? <Notice text={error} tone="error" /> : null}
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Vet check-up, medication…"
-          placeholderTextColor={colors.muted}
-          style={styles.title}
-          autoFocus={!editing}
-        />
+        <TitleField value={title} onChangeText={setTitle} placeholder="Vet check-up, medication…" autoFocus={!editing} label="Event" />
         <Section>
           <Row label="Type">
             <Chips options={CATEGORIES} value={category} onChange={setCategory} />
           </Row>
           <Row label="All day">
-            <Toggle value={allDay} onChange={setAllDay} />
+            <Toggle value={allDay} onChange={setAllDay} label="All day" />
           </Row>
           <Row label="Date">
             <DateTimeField mode="date" value={start} onChange={(d) => setStart((s) => { const n = new Date(d); n.setHours(s.getHours(), s.getMinutes()); return n; })} />
@@ -127,7 +121,7 @@ export default function EventSheet() {
           </Row>
           {recurrence !== 'none' ? (
             <Row label="Ends">
-              <View style={styles.inline}>
+              <View className="flex-row flex-wrap items-center justify-end gap-2">
                 {hasUntil ? <DateTimeField mode="date" value={until} onChange={setUntil} /> : null}
                 <Chips options={[{ value: 'never', label: 'Never' }, { value: 'on', label: 'On date' }] as const} value={hasUntil ? 'on' : 'never'} onChange={(v) => setHasUntil(v === 'on')} />
               </View>
@@ -139,32 +133,17 @@ export default function EventSheet() {
         </Section>
         {/* The web can't notify; the setting still applies on the phone app, so say where it lands. */}
         {!remindersSupported && reminder !== null ? (
-          <Caption style={styles.hint}>Reminders arrive on your phone, in the Mocha app.</Caption>
+          <Text className="text-meta text-ink-2 mx-6 mt-2">Reminders arrive on your phone, in the Mocha app.</Text>
         ) : null}
-        <Section title="Notes">
-          <Input
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Dose, instructions, what to bring…"
-            multiline
-            style={styles.notes}
-          />
+        <Section title="Notes" plain>
+          <Textarea value={notes} onChangeText={setNotes} placeholder="Dose, instructions, what to bring…" accessibilityLabel="Notes" />
         </Section>
         {editing ? (
-          <View style={styles.delete}>
-            <TextButton label="Delete event" color={colors.danger} onPress={remove} />
+          <View className="mx-6 mt-6 items-start">
+            <TextButton label="Delete event" tone="danger" onPress={remove} />
           </View>
         ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  title: { fontFamily: fonts.display, ...type.heading, color: colors.ink, marginHorizontal: space.lg, paddingVertical: space.sm, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' },
-  notes: { textAlign: 'left', paddingVertical: 12, minHeight: 90, textAlignVertical: 'top', lineHeight: 22 },
-  hint: { marginHorizontal: space.lg, marginTop: space.sm, color: colors.ink2 },
-  delete: { alignItems: 'flex-start', marginTop: space.lg, marginHorizontal: space.lg },
-});

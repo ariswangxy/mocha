@@ -174,8 +174,16 @@ components:
     textColor: "{colors.cocoa-ink}"
     rounded: "{rounded.md}"
     border: "1px {colors.border}"
-    padding: "0 16px"
-    height: "46px"
+    padding: "0 6px 0 14px"
+    height: "52px"
+  input-profile-field:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.cocoa-ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.field}"
+    border: "1px {colors.border}"
+    padding: "0 14px"
+    height: "44px"
   composer:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.cocoa-ink}"
@@ -235,6 +243,18 @@ components:
     textColor: "{colors.on-accent}"
     rounded: "{rounded.pill}"
     size: "38px"
+  calendar-day-today:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.cocoa-ink}"
+    rounded: "{rounded.pill}"
+    size: "38px"
+  task-checkbox:
+    rounded: "{rounded.pill}"
+    border: "1.5px {colors.faint}"
+    size: "22px"
+  task-checkbox-checked:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
 ---
 
 # Design System: Mocha
@@ -374,15 +394,19 @@ Cocoa, round and few: one primary per moment.
 - **Naming:** a suggestion's primary button names what it will do: the verb for one item ("Add task", "Add to calendar"), "Add both" for two, "Add all N" for more. Never "Confirm" or "OK".
 
 ### Chips
-- **Style:** 34px pill, transparent with the quiet ring, Hanken 400 14px.
-- **Selected:** `accent-soft` fill, 1.5px cocoa ring, text at 500. Single choice, exposed as radios.
+- **Style:** 34px pill (44px to touch), transparent with a 1px `border`, Hanken 400 14px; hover `hover`, press `pressed`. In a row they wrap and sit right-aligned, 6px apart.
+- **Selected:** `accent-soft` fill, a 1px cocoa border, text at 500. Single choice, exposed as a radio group.
 
 ### Inputs / Fields
 - **Sign-in fields:** 46px tall, 12px radius, paper, quiet ring; focus is a 1.5px cocoa inset ring; error is a 1.5px brick ring with a brick caption below.
-- **Form rows:** at least 48px, inside a hairline group; a 104px `ink-2` label at left in `bodySm`. `stacked` rows put the label above text that must be read whole. In the event and task editors values are inline and right-aligned with no box; in the profile's edit mode they are `field`s (paper, 1px `border`, 8px radius) so they read as editable.
-- **Profile read rows:** label and value at `bodySm`, at least 44px, no dividers; a missing value reads "Not added" in `muted`, never an example.
+- **Form rows:** at least 48px, in a hairline group with a hairline between rows; a 104px `ink-2` label at left in `bodySm`. `stacked` rows put the label above text that must be read whole. In the event and task editors values are inline and right-aligned with no box (chips, switches, date and time fields); in the profile's edit mode they are the registry `Input` (44px, paper, 1px `border`, 8px radius, up to 320px wide) so they read as editable.
+- **Editor title:** a large field at the page inset, Hanken 600 `heading` (24/30), no box, with a placeholder that says what belongs there ("Vet check-up, medication…").
+- **Notes:** the registry `Textarea` (paper, 1px `border`, 8px radius, at least 88px), under a "Notes" heading with no group rules.
+- **Date and time fields:** the platform's own picker (the browser's input on the web, the compact control on iOS, a dialog on Android), drawn as a 38px paper field with a 1px `border` and 8px radius.
+- **Switches:** the platform switch, cocoa when on, `border` when off.
+- **Profile read rows:** label and value at `bodySm`, at least 48px, in a hairline group; a missing value reads "Not added" in `muted`, never an example.
 - **Composer:** a paper field, 16px radius, 1px `border` that turns `ink-2` on focus, no shadow. It starts one line and 52px tall with the placeholder "Ask Mocha anything…" and the send disc centred, grows with the text to 144px, then scrolls inside (the disc then sits at the foot). The send disc is a registry `Button` drawn at 38px with a 44px touch target, inline on the right: the cocoa primary with a cream Lucide arrow when there is text, `well` with a `faint` arrow when empty, a spinner on `well` while sending. Enter sends and Shift+Enter starts a line on the web. It sits in its own row below the conversation (16px side inset; 24px below on desktop, 12px on phones), so it never covers a message.
-- **Quick add (tasks):** a 46px paper field with 16px corners and a 1px `border`, matching the composer.
+- **Quick add (tasks):** a 52px paper field with 16px corners and a 1px `border`, matching the composer, with a muted plus icon. Once there is text, a quiet "Details" (opens the full editor with the title filled in) and a small primary "Add" appear inside it; return also adds.
 
 ### Navigation
 - **Top bar:** one bar for every screen (`ScreenHeader`). Pages: 64px tall at the page inset, the title in `heading` (Hanken 600 24/30, one line), an optional caption under it in `caption` `ink-2` (wraps to two lines rather than cut off: "Remembers 4 things about Biscuit", "3 open", the year), and an optional action at the end. On a phone the end defaults to the cat's avatar, which opens Profile; on desktop the profile lives in the sidebar. Sheets (profile, event, task) use the same bar with a centred `section` title between a quiet action on the left ("Cancel", "Close", in `ink-2`) and the main one on the right ("Save", "Edit"); both are ghost buttons, 44px to touch. No eyebrows, rules or decoration.
@@ -411,10 +435,33 @@ Once decided, a note never vanishes. Approved items become a line: an 18px sage 
 ### Welcome and States
 - **Intro:** the start of every conversation, made for this cat. A row with her 40px avatar (desktop only: phones already show it in the top bar) and, in the demo, a `secondary` badge ("Demo · Biscuit is a sample foster kitten"); then a Literata `hero` question with the cat's name ("How's Biscuit doing today?", or "How can I help with your foster?" with no name) and one `ink-2` line ("I'm here for the little questions and the big worries."). Below, up to three suggestions as quiet paper rows (at least 48px, 16px radius, a hairline edge, 8px apart, max 520px) in Hanken 15/22 with a Lucide arrow on the right; on hover the edge firms to `border` and the fill to `well`, and the arrow turns cocoa. They are the onboarding replies on a fresh account (the first tap wins, so a double tap can't send twice) and the demo prompts until the first message. In the demo the intro stays at the head of the conversation. Each block fades up 8px over 320ms, 160ms apart.
 - **Skeleton rows:** `accent-soft` bars between hairlines, breathing 0.55 to 1 opacity over 900ms; still under reduced motion.
-- **Load error:** title in Hanken 500, message in `ink-2`, a small secondary "Try again" pill. The route error centres the same block at max 360px.
+- **Load error:** title in Hanken 500, message in `secondary` `ink-2`, a small outline "Try again" button (registry `Button`). The route error centres the same block at max 360px.
 
 ### Month Grid
-No box. Single-letter weekdays in 12px 500 `ink-2`; 38px day discs; the selected day is a cocoa disc with cream text, today is a 1.5px cocoa ring, out-of-month days are `faint`. A 6px category dot under days with events.
+No box. Single-letter weekdays in 12px 500 `ink-2`; 38px day discs; the selected day is a cocoa disc with cream text at 500; today, when not selected, is an `accent-soft` disc with text at 600; out-of-month days are `faint`. Hover and press tint the disc. A 6px category dot under days with events (one-off events and the first day of a repeating one). Each day is announced with its full date, "today" and "has events".
+
+### Calendar
+- **Top bar:** the month as the title and the year as its caption.
+- **Controls:** above the grid, right-aligned: previous and next as 36px ghost icon buttons (44px to touch), and a ghost "Today" at the left once you've moved off today.
+- **The day:** its title in `section` ("Today · Tue, Dec 8") with the one primary action beside it, a small "Add event" button with a plus, which opens the editor on that date. Below, the day's plan between hairlines: a 64px time column in `secondary` `ink-2` ("All day" for all-day events), an 8px category dot, the title at 500 and one line of category, repeat and reminder, then up to two lines of notes. Each row opens the event; hover and press tint it with 8px corners while the dividers stay straight. Empty: "Nothing planned. Ask Mocha to add a vet visit or a reminder, or add it yourself."
+- **Desktop:** the month (flex 3) beside the day (flex 2); phones stack them.
+
+### Tasks
+- **Top bar:** "Tasks" with "N open" or "All clear".
+- **Adding:** the quick-add field is the one way in (see Inputs).
+- **Groups:** Today (overdue, due today and undated) and Upcoming, each a `section` heading with its count in `ink-2`, rows between hairlines. Completed sits below as a ghost toggle ("Completed 2" with a chevron) that opens the done list.
+- **Rows:** at least 56px. The shared round Checkbox at left, then the title and one line of when it's due. The row opens the task; the checkbox, a separate control laid over the row, ticks it off. Done tasks read `ink-2` with a line through. Overdue says "Still open · …" at 500 in cocoa, never red.
+
+### Task and Event Editors
+Sheets with Cancel · Title · Save. The title field, then one hairline group of rows: for a task, due date and time (each a switch that reveals its field) and Repeat chips; for an event, Type chips, an All day switch, date, time, Repeat chips, Ends (Never or a date) and Remind chips. A `secondary` note says where reminders land. Then Notes, and for an existing item a brick "Delete task" / "Delete event" text button that asks first.
+
+### Profile
+A sheet that opens read-only, with Close · Profile · Edit; Edit turns the details into fields, with Cancel · Edit profile · Save.
+- **Identity:** a 56px avatar, the cat's name in Literata `petName`, one line of age, sex and coat, and the stage and days together in `secondary` `ink-2`.
+- **About her:** stage, arrival and weight (and notes, when there are some) as read rows. In edit mode: name, age, sex, coat and weight as fields, Stage as the registry `Select` of the five stages, Arrival as a date with a switch, and Notes as a textarea.
+- **Memories:** the rescue's instructions first (a 6px cocoa pin and the label in cocoa), then the rest with their category in `caption` `ink-2`, four at a time with "Show all N". A row opens in place as a textarea with "Forget" (brick) and a small "Done" button; a long press forgets, after asking. An input at the foot adds one.
+- **Rescue and vet:** rescue, contact and vet as read rows; contact and vet wrap in full and offer an outline "Call" button when they hold a phone number. Always shown, because they're needed in a hurry.
+- **Account:** your name (saved when you leave the field), reminders, the server address with "Test" (phone and development only), and the account with "Sign out" or "Exit demo" in `ink-2`. Below the group, the brick "Start a fresh conversation" with a line saying what it keeps.
 
 ### Pet Avatar
 A Lucide cat outline (stroke 1.75, half the disc's size, in `ink-2`) on an `accent-soft` disc, with a 2px ring of the colour it sits on and a 1px hairline beyond. One component everywhere (`PetAvatar`): 36px in the sidebar, 38px in the phone top bar, 64px on the profile. While her record loads it is a plain disc.
@@ -486,4 +533,9 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 ### Chat
 - **`components/Chat.tsx`:** `Intro`, `UserMessage`, `AssistantMessage` (with `remembered` for the memory mark), `TypingDots`, `FailedMessage`, `ProposalCard` and its receipts, `PinnedNote`, `Notice` and `FadeIn`. `Notice`, `PinnedNote` and `FadeIn` are also used by sign-in, tasks, the editors and profile.
 - **`app/(tabs)/index.tsx`:** the conversation, the composer and the memory marks. Animated views (`FadeIn`, the note's drop, the magnet, the typing dots) take plain `style`; layout around them uses classes.
+
+### Forms and screens
+- **`components/Form.tsx`:** `Section` (a titled hairline group; `plain` drops the rules), `Row`, `Input` (the inline, unboxed editor value), `GrowingInput`, `TitleField`, `Toggle` (the platform switch; the registry has none installed), `Chips` (radios) and `TextButton` (`tone` `default`, `quiet` or `danger`, on a ghost `Button`, 44px to touch). `focusRing()` and `PillButton` remain only for sign-in, which hasn't moved yet.
+- **`components/MonthGrid.tsx`**, **`app/(tabs)/calendar.tsx`**, **`app/(tabs)/tasks.tsx`**, **`app/event.tsx`**, **`app/task.tsx`** and **`app/profile.tsx`** use the registry `Button`, `Text`, `Icon`, `Checkbox`, `Input`, `Textarea`, `Select` and `Skeleton`. Confirmations still go through `confirmAction` (`lib/confirm.ts`), which is the platform's own dialog.
+- **Rows that open something** keep their divider on a plain wrapper and put the rounded hover tint on the pressable inside, so hairlines stay straight. A control inside such a row (the task checkbox) is a sibling laid over it, never a child, because on the web both are buttons.
 

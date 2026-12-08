@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SheetHeader } from '@/components/ScreenHeader';
 import { PetAvatar } from '@/components/PetAvatar';
 import { petSubtitle } from '@/lib/pet';
-import { DateTimeField, focusRing, GrowingInput, Input, Row, TextButton, Toggle } from '@/components/Form';
+import { DateTimeField, GrowingInput, Row, Section, TextButton, Toggle } from '@/components/Form';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
+import { cn, fieldFocusRing, focusRing } from '@/lib/utils';
+import { Phone } from 'lucide-react-native';
 import { Notice } from '@/components/Chat';
 import { LoadError, SkeletonRows } from '@/components/States';
-import Feather from '@expo/vector-icons/Feather';
 import { phoneLink } from '@/lib/phone';
-import { Body, Caption, Label, Voice } from '@/components/Type';
 import { api, defaultServerUrl, getServerUrl, setServerUrl } from '@/lib/api';
 import { fromYmd, ymd } from '@/lib/dates';
 import { useAuth } from '@/lib/auth';
@@ -18,7 +25,7 @@ import { confirmAction, notify } from '@/lib/confirm';
 import { ensurePermission, remindersSupported, syncNotifications } from '@/lib/notifications';
 import { useData } from '@/lib/store';
 import { STAGES, type FosterStage, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
-import { colors, fonts, radius, space, type } from '@/theme';
+import { space } from '@/theme';
 
 // Empty fields ask for what belongs there ("Add age"), never show example values that could
 // pass for her real details.
@@ -107,7 +114,7 @@ export default function ProfileSheet() {
   const stageLabel = STAGES.find((s) => s.value === value('foster_stage'))?.label;
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="bg-background flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {editing ? (
         <SheetHeader title="Edit profile" cancelLabel="Cancel" onCancel={cancelEdit} onSave={save} canSave={!saving && dirty} />
       ) : (
@@ -119,106 +126,113 @@ export default function ProfileSheet() {
         {/* Until her record has loaded there is nothing to edit: a form of placeholders here
             could be saved over the real profile. */}
         {!pet ? (
-          loadError ? (
-            <View style={styles.state}>
+          <View className="mx-6 mt-6">
+            {loadError ? (
               <LoadError title="Couldn't load the profile" message={loadError} onRetry={load} inset={0} />
-            </View>
-          ) : (
-            <View style={styles.state}>
-              <SkeletonRows count={6} inset={0} />
-            </View>
-          )
+            ) : (
+              <View className="gap-6" accessibilityLabel="Loading">
+                <View className="flex-row items-center gap-4">
+                  <Skeleton className="size-14 rounded-full" />
+                  <View className="flex-1 gap-2">
+                    <Skeleton className="h-5 w-2/5 rounded-full" />
+                    <Skeleton className="h-3 w-3/5 rounded-full" />
+                  </View>
+                </View>
+                <SkeletonRows count={4} inset={0} />
+              </View>
+            )}
+          </View>
         ) : (
         <>
         {loadError ? <Notice text={`Couldn't refresh the profile. ${loadError}`} tone="error" /> : null}
 
-        {/* Who she is: a neutral cat, her name, one line of details, then where you are together. */}
-        <View style={styles.hero}>
-          <PetAvatar size={64} />
-          <View style={{ flex: 1 }}>
-            {text('name') ? (
-              <Voice style={styles.heroName} numberOfLines={1}>{text('name')}</Voice>
-            ) : (
-              <Voice style={[styles.heroName, styles.heroNameEmpty]}>Your foster cat</Voice>
-            )}
-            {details ? <Body style={styles.heroDetails}>{details}</Body> : null}
-            {journey ? <Caption style={styles.heroJourney}>{journey}</Caption> : null}
+        {/* Who she is, compact: her avatar, her name, one line of details, where you are together. */}
+        <View className="mx-6 mt-2 flex-row items-center gap-4">
+          <PetAvatar size={56} />
+          <View className="min-w-0 flex-1">
+            <Text className={cn('font-voice-semibold text-pet-name', !text('name') && 'text-ink-2')} numberOfLines={1}>
+              {text('name') || 'Your foster cat'}
+            </Text>
+            {details ? <Text className="text-body-sm">{details}</Text> : null}
+            {journey ? <Text className="text-meta text-ink-2">{journey}</Text> : null}
           </View>
         </View>
 
         {/* 1. Pet information and foster journey */}
-        <Block title="About her">
+        <Section title="About her">
           {editing ? (
             <>
               {PET_FIELDS.map((f) => (
                 <Row key={f.key} label={f.label}>
-                  <Input value={(value(f.key) as string) ?? ''} onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)} placeholder={f.placeholder} style={styles.field} />
+                  <Field value={(value(f.key) as string) ?? ''} onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)} placeholder={f.placeholder} label={f.label} />
                 </Row>
               ))}
               <Row label="Stage">
                 <StageSelect value={value('foster_stage') ?? 'unknown'} onChange={(v) => set({ foster_stage: v })} />
               </Row>
               <Row label="Arrival">
-                <View style={styles.inline}>
+                <View className="flex-row items-center gap-2.5">
                   {value('arrival_date') ? (
                     <DateTimeField mode="date" value={fromYmd(value('arrival_date') as string)} onChange={(d) => set({ arrival_date: ymd(d) })} />
                   ) : null}
-                  <Toggle value={!!value('arrival_date')} onChange={(on) => set({ arrival_date: on ? ymd(new Date()) : null })} />
+                  <Toggle value={!!value('arrival_date')} onChange={(on) => set({ arrival_date: on ? ymd(new Date()) : null })} label="Arrival date" />
                 </View>
               </Row>
               <Row label="Notes" stacked last>
-                <Input
-                  value={(value('notes') as string) ?? ''}
-                  onChangeText={(t) => set({ notes: t })}
-                  placeholder="Anything else about them"
-                  multiline
-                  style={[styles.field, styles.notes]}
-                />
+                <Textarea value={(value('notes') as string) ?? ''} onChangeText={(t) => set({ notes: t })} placeholder="Anything else about them" accessibilityLabel="Notes" />
               </Row>
             </>
           ) : (
             <>
               <Info label="Stage" value={stageLabel} />
               <Info label="Arrival" value={value('arrival_date') ? formatDay(value('arrival_date') as string) : undefined} />
-              <Info label="Weight" value={text('weight')} />
-              {text('notes') ? <Info label="Notes" value={text('notes')} stacked /> : null}
+              <Info label="Weight" value={text('weight')} last={!text('notes')} />
+              {text('notes') ? <Info label="Notes" value={text('notes')} stacked last /> : null}
             </>
           )}
-        </Block>
+        </Section>
 
         {/* 2. Memories */}
         <MemorySection memories={memories} onChanged={() => { bump(['memories']); load(); }} onError={setError} />
 
         {/* 3. Rescue and veterinary contacts: always open, because they are needed in a hurry. */}
-        <Block title="Rescue and vet">
+        <Section title="Rescue and vet">
           {CONTACT_FIELDS.map((f, i) => {
             const t = text(f.key);
             const call = f.contact ? phoneLink(t) : null;
+            const last = i === CONTACT_FIELDS.length - 1;
             const callButton = call ? (
-              <Pressable
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2 gap-1.5 self-start pl-3"
                 onPress={() => Linking.openURL(call)}
-                accessibilityRole="button"
                 accessibilityLabel={`Call ${f.label === 'Vet' ? 'the vet' : 'your rescue'}`}
-                hitSlop={8}
-                style={({ hovered, pressed, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.call, (hovered || pressed) && { opacity: 0.6 }, focusRing(focused)]}
               >
-                <Feather name="phone" size={14} color={colors.ink} />
-                <Caption style={styles.callText}>Call</Caption>
-              </Pressable>
+                <Icon as={Phone} size={14} />
+                <Text>Call</Text>
+              </Button>
             ) : null;
             return editing ? (
-              <Row key={f.key} label={f.label} stacked={f.contact} last={i === CONTACT_FIELDS.length - 1}>
+              <Row key={f.key} label={f.label} stacked={f.contact} last={last}>
                 {f.contact ? (
-                  <GrowingInput value={(value(f.key) as string) ?? ''} onChangeText={(v) => set({ [f.key]: v } as Partial<Pet>)} placeholder={f.placeholder} style={[styles.field, styles.contactInput]} minHeight={38} />
+                  <GrowingInput
+                    value={(value(f.key) as string) ?? ''}
+                    onChangeText={(v) => set({ [f.key]: v } as Partial<Pet>)}
+                    placeholder={f.placeholder}
+                    accessibilityLabel={f.label}
+                    minHeight={44}
+                    className={cn('bg-card border-input text-foreground font-sans text-body rounded-md border px-3.5 py-2.5', fieldFocusRing)}
+                  />
                 ) : (
-                  <Input value={(value(f.key) as string) ?? ''} onChangeText={(v) => set({ [f.key]: v } as Partial<Pet>)} placeholder={f.placeholder} style={styles.field} />
+                  <Field value={(value(f.key) as string) ?? ''} onChangeText={(v) => set({ [f.key]: v } as Partial<Pet>)} placeholder={f.placeholder} label={f.label} />
                 )}
               </Row>
             ) : (
-              <Info key={f.key} label={f.label} value={t} stacked={f.contact && !!t}>{callButton}</Info>
+              <Info key={f.key} label={f.label} value={t} stacked={f.contact && !!t} last={last}>{callButton}</Info>
             );
           })}
-        </Block>
+        </Section>
 
         {/* 4. Account settings */}
         <SettingsSection name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} />
@@ -229,71 +243,44 @@ export default function ProfileSheet() {
   );
 }
 
-/** A titled part of the profile: spacing and a heading set it apart, not a box. */
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.block}>
-      <Label style={styles.blockTitle}>{title}</Label>
-      {children}
-    </View>
-  );
+/** An editable value in a profile row: the registry Input, up to 320px wide. */
+function Field({ label, ...props }: React.ComponentProps<typeof Input> & { label: string }) {
+  return <Input accessibilityLabel={label} {...props} className="w-full max-w-[320px]" />;
 }
 
 /** A read-only line: label on the left, value on the right (or below, for text read whole). */
-function Info({ label, value, stacked, children }: { label: string; value?: string | null; stacked?: boolean; children?: React.ReactNode }) {
+function Info({ label, value, stacked, last, children }: { label: string; value?: string | null; stacked?: boolean; last?: boolean; children?: React.ReactNode }) {
   const empty = !value;
   return (
-    <View style={[styles.info, stacked && styles.infoStacked]}>
-      <Body style={styles.infoLabel}>{label}</Body>
-      <View style={stacked ? null : styles.infoValue}>
-        <Body style={[styles.infoText, !stacked && { textAlign: 'right' }, empty && styles.infoEmpty]}>{empty ? 'Not added' : value}</Body>
+    <View className={cn('min-h-12 py-3', stacked ? 'gap-1' : 'flex-row items-center gap-4', !last && 'border-hairline border-b')}>
+      <Text className={cn('text-body-sm text-ink-2', !stacked && 'w-24')}>{label}</Text>
+      <View className={stacked ? undefined : 'flex-1 items-end'}>
+        <Text className={cn('text-body-sm', !stacked && 'text-right', empty && 'text-placeholder')}>{empty ? 'Not added' : value}</Text>
         {children}
       </View>
     </View>
   );
 }
 
-/**
- * The foster stage, as one compact row that opens into the five stages. Each stage is a radio
- * button, so the current one is announced as selected.
- */
+/** The foster stage: the registry Select, with the five stages as options. */
 function StageSelect({ value, onChange }: { value: FosterStage | 'unknown'; onChange: (v: FosterStage) => void }) {
-  const [open, setOpen] = useState(false);
   const current = STAGES.find((s) => s.value === value);
   return (
-    <View style={styles.stage}>
-      <Pressable
-        onPress={() => setOpen((o) => !o)}
-        accessibilityRole="button"
-        accessibilityLabel={`Foster stage: ${current?.label ?? 'not set'}`}
-        accessibilityState={{ expanded: open }}
-        aria-expanded={open}
-        style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.field, styles.stageButton, hovered && { borderColor: colors.ink2 }, focusRing(focused)]}
-      >
-        <Text style={[styles.stageText, !current && { color: colors.muted }]}>{current?.label ?? 'Choose a stage'}</Text>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.ink2} />
-      </Pressable>
-      {open ? (
-        <View accessibilityRole="radiogroup" style={styles.stageList}>
-          {STAGES.map((s) => {
-            const on = s.value === value;
-            return (
-              <Pressable
-                key={s.value}
-                onPress={() => { onChange(s.value); setOpen(false); }}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                aria-checked={on}
-                style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.stageOption, hovered && { backgroundColor: colors.hover }, focusRing(focused)]}
-              >
-                <Text style={[styles.stageText, on && { fontFamily: fonts.sansMedium }]}>{s.label}</Text>
-                {on ? <Feather name="check" size={16} color={colors.ink} /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-    </View>
+    <Select
+      value={current ? { value: current.value, label: current.label } : undefined}
+      onValueChange={(o) => o && onChange(o.value as FosterStage)}
+    >
+      <SelectTrigger className="w-full max-w-[320px]" accessibilityLabel={`Foster stage: ${current?.label ?? 'not set'}`}>
+        <SelectValue placeholder="Choose a stage" />
+      </SelectTrigger>
+      <SelectContent className="w-[240px]">
+        {STAGES.map((s) => (
+          <SelectItem key={s.value} value={s.value} label={s.label}>
+            {s.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -345,57 +332,67 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
   };
 
   return (
-    <Block title="Memories">
+    <Section title="Memories">
       {memories.length === 0 ? (
-        <Caption style={styles.memoryEmpty}>Nothing yet. As you chat, the things that matter about your cat will collect here.</Caption>
+        <Text className="text-body-sm text-ink-2 my-4">Nothing yet. As you chat, the things that matter about your cat will collect here.</Text>
       ) : null}
-      {visible.map((m) => (
-        <Pressable
-          key={m.id}
-          accessibilityRole="button"
-          accessibilityHint="Edit or forget this memory"
-          onPress={() => { setEditing(m.id); setText(m.content); }}
-          onLongPress={() => remove(m)}
-          style={styles.memory}
-        >
-          {m.category === 'instruction' ? (
-            <View style={styles.pinnedHead}>
-              <View style={styles.pin} />
-              <Caption style={[styles.memoryLabel, styles.memoryLabelPinned]}>{MEMORY_LABEL[m.category]}</Caption>
+      {visible.map((m, i) => {
+        const open = editing === m.id;
+        const label =
+          m.category === 'instruction' ? (
+            <View className="mb-1 flex-row items-center gap-1.5">
+              <View className="bg-ink size-1.5 rounded-full" />
+              <Text className="text-caption font-medium">{MEMORY_LABEL[m.category]}</Text>
             </View>
           ) : (
-            <Caption style={styles.memoryLabel}>{MEMORY_LABEL[m.category]}</Caption>
-          )}
-          {editing === m.id ? (
-            <View>
-              <TextInput value={text} onChangeText={setText} multiline autoFocus style={styles.memoryInput} />
-              <View style={styles.memoryActions}>
-                <TextButton label="Forget" color={colors.danger} onPress={() => remove(m)} />
-                <TextButton label="Done" onPress={() => commit(m)} />
-              </View>
+            <Text className="text-caption text-ink-2 mb-0.5 font-medium">{MEMORY_LABEL[m.category]}</Text>
+          );
+        return open ? (
+          <View key={m.id} className={cn('py-3', i > 0 && 'border-hairline border-t')}>
+            {label}
+            <Textarea value={text} onChangeText={setText} autoFocus accessibilityLabel="Memory" className="mt-1" />
+            <View className="mt-2 flex-row items-center justify-between">
+              <TextButton label="Forget" tone="danger" onPress={() => remove(m)} />
+              <Button size="sm" onPress={() => commit(m)}>
+                <Text>Done</Text>
+              </Button>
             </View>
-          ) : (
-            <Body>{m.content}</Body>
-          )}
-        </Pressable>
-      ))}
+          </View>
+        ) : (
+          <View key={m.id} className={i > 0 ? 'border-hairline border-t' : undefined}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Edit or forget this memory"
+            onPress={() => { setEditing(m.id); setText(m.content); }}
+            onLongPress={() => remove(m)}
+            className={cn(
+              '-mx-2.5 rounded-lg px-2.5 py-3 active:bg-pressed',
+              Platform.select({ web: 'hover:bg-hover transition-colors duration-150' }),
+              focusRing
+            )}
+          >
+            {label}
+            <Text className="text-body-sm">{m.content}</Text>
+          </Pressable>
+          </View>
+        );
+      })}
       {ordered.length > MEMORY_PREVIEW ? (
-        <View style={styles.showAll}>
-          <TextButton label={showAll ? 'Show fewer' : `Show all ${ordered.length}`} color={colors.ink2} onPress={() => setShowAll((v) => !v)} />
+        <View className="border-hairline items-start border-t py-1">
+          <TextButton label={showAll ? 'Show fewer' : `Show all ${ordered.length}`} tone="quiet" onPress={() => setShowAll((v) => !v)} />
         </View>
       ) : null}
-      <View style={styles.memoryAdd}>
-        <TextInput
+      <View className={cn('py-3', memories.length > 0 && 'border-hairline border-t')}>
+        <Input
           value={adding}
           onChangeText={setAdding}
           onSubmitEditing={add}
           placeholder="Add something to remember"
-          placeholderTextColor={colors.muted}
           returnKeyType="done"
-          style={[styles.field, styles.memoryAddInput]}
+          accessibilityLabel="Add something to remember"
         />
       </View>
-    </Block>
+    </Section>
   );
 }
 
@@ -448,15 +445,15 @@ function SettingsSection({ name, setName, onError, onReset }: {
     });
 
   return (
-    <Block title="Account">
+    <Section title="Account">
       <Row label="Your name">
-        <Input value={name} onChangeText={setName} onBlur={saveName} placeholder="Optional" style={styles.field} />
+        <Field value={name} onChangeText={setName} onBlur={saveName} placeholder="Optional" label="Your name" />
       </Row>
       <Row label="Reminders">
         {!remindersSupported ? (
-          <Caption>In the phone app</Caption>
+          <Text className="text-meta text-ink-2">In the phone app</Text>
         ) : notifOn ? (
-          <Caption>On</Caption>
+          <Text className="text-meta text-ink-2">On</Text>
         ) : (
           <TextButton
             label="Turn on"
@@ -470,98 +467,43 @@ function SettingsSection({ name, setName, onError, onReset }: {
         )}
       </Row>
       {showServer ? (
-      <>
-      <Row label="Server" last>
-        <Input
-          value={server}
-          onChangeText={setServer}
-          onSubmitEditing={testServer}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          style={{ ...type.secondary }}
-        />
-      </Row>
-      <View style={styles.serverRow}>
-        <Caption style={{ color: colors.ink2 }}>{serverStatus ?? ''}</Caption>
-        <TextButton label="Test connection" onPress={testServer} />
-      </View>
-      </>
+        <Row label="Server" stacked>
+          <View className="flex-row items-center gap-2">
+            <Input
+              value={server}
+              onChangeText={setServer}
+              onSubmitEditing={testServer}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              accessibilityLabel="Server address"
+              className="text-meta flex-1"
+            />
+            <Button variant="outline" size="sm" onPress={testServer}>
+              <Text>Test</Text>
+            </Button>
+          </View>
+          {serverStatus ? <Text className="text-meta text-ink-2" accessibilityLiveRegion="polite">{serverStatus}</Text> : null}
+        </Row>
       ) : null}
       <Row label="Account" last>
         {auth.state.status === 'signedIn' && auth.state.demo ? (
-          <View style={styles.inline}>
-            <Caption>Demo</Caption>
-            <TextButton label="Exit demo" color={colors.ink2} onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut())} />
+          <View className="flex-row items-center gap-3">
+            <Text className="text-meta text-ink-2">Demo</Text>
+            <TextButton label="Exit demo" tone="quiet" onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut())} />
           </View>
         ) : (
-          <View style={styles.inline}>
-            <Caption>{auth.state.status === 'signedIn' ? auth.state.username : ''}</Caption>
-            <TextButton label="Sign out" color={colors.ink2} onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut())} />
+          <View className="flex-row items-center gap-3">
+            <Text className="text-meta text-ink-2">{auth.state.status === 'signedIn' ? auth.state.username : ''}</Text>
+            <TextButton label="Sign out" tone="quiet" onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut())} />
           </View>
         )}
       </Row>
-      {/* Destructive, so it stands apart, and still asks first. */}
-      <View style={styles.reset}>
-        <TextButton label="Start a fresh conversation" color={colors.danger} onPress={reset} />
-        <Caption style={styles.resetHint}>Clears the chat. Her profile and memories stay.</Caption>
+      {/* Destructive, so it stands apart below the group, and still asks first. */}
+      <View className="mt-6 items-start gap-0.5">
+        <TextButton label="Start a fresh conversation" tone="danger" onPress={reset} />
+        <Text className="text-meta text-ink-2">Clears the chat. Her profile and memories stay.</Text>
       </View>
-    </Block>
+    </Section>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  state: { marginHorizontal: space.lg, marginTop: space.lg },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginTop: space.sm },
-  heroName: { fontFamily: fonts.voiceBold, ...type.petName },
-  heroNameEmpty: { color: colors.ink2 },
-  heroDetails: { ...type.bodySm, color: colors.ink, marginTop: 2 },
-  heroJourney: { marginTop: 2 },
-  // Sections: a heading and space between them; no boxes, no rules.
-  block: { marginTop: space.xl, marginHorizontal: space.lg },
-  blockTitle: { marginBottom: 4 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, paddingVertical: 8 },
-  infoStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
-  infoLabel: { ...type.bodySm, color: colors.ink2, width: 96 },
-  infoValue: { flex: 1, alignItems: 'flex-end' },
-  infoText: { ...type.bodySm, color: colors.ink },
-  infoEmpty: { color: colors.muted },
-  // In edit mode, fields look like fields: paper, a 1px border, gentle corners.
-  field: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.field,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    textAlign: 'left',
-    minWidth: 0,
-    width: '100%',
-    maxWidth: 320,
-  },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  notes: { maxWidth: '100%', minHeight: 72, textAlignVertical: 'top' },
-  stage: { width: '100%', maxWidth: 320 },
-  stageButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 38 },
-  stageText: { fontFamily: fonts.sans, ...type.bodySm, color: colors.ink },
-  stageList: { marginTop: 4, borderWidth: 1, borderColor: colors.border, borderRadius: radius.field, backgroundColor: colors.surface, paddingVertical: 4 },
-  stageOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, paddingHorizontal: 10 },
-  memoryEmpty: { color: colors.ink2, paddingVertical: 10, ...type.bodySm },
-  memory: { paddingVertical: 10 },
-  memoryLabel: { fontFamily: fonts.sansMedium, ...type.caption, color: colors.ink2, marginBottom: 2 },
-  memoryLabelPinned: { color: colors.ink, marginBottom: 0 },
-  pinnedHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  pin: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink },
-  memoryInput: { fontFamily: fonts.sans, ...type.body, color: colors.ink, paddingVertical: 4 },
-  memoryActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
-  showAll: { alignItems: 'flex-start', paddingVertical: 6 },
-  memoryAdd: { marginTop: space.sm },
-  memoryAddInput: { fontFamily: fonts.sans, ...type.bodySm, color: colors.ink, maxWidth: '100%' },
-  contactInput: { maxWidth: '100%', lineHeight: 22 },
-  call: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingVertical: 4, borderRadius: 4 },
-  callText: { fontFamily: fonts.sansMedium, color: colors.ink },
-  serverRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.sm },
-  reset: { alignItems: 'flex-start', gap: 4, marginTop: space.xl, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  resetHint: { color: colors.ink2 },
-});
