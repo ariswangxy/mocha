@@ -242,7 +242,7 @@ A warm cocoa-and-cream palette where value carries the hierarchy and hue is spen
 - **Category dots** (`category-vet` slate, `category-medication` plum, `category-care` sage, `category-foster` violet, `category-other` taupe): small dots beside events and suggestion items (8 to 9px). Muted, distinct from each other and from the caramel. Dots only, never fills or text.
 
 ### Neutral
-- **Ink 2** (`ink-2`): secondary text, captions, section labels, the speaker name, stamps (6.3:1).
+- **Ink 2** (`ink-2`): secondary text, captions, section labels, stamps (6.3:1).
 - **Muted** (`muted`): placeholders and resting icons (5.0:1).
 - **Faint** (`faint`): days outside the shown month (3.1:1). Also the stroke of an open task's checkbox, where 3:1 is the non-text minimum.
 - **Hairline** (`hairline`, cocoa at 12%): every divider and group rule.
@@ -277,7 +277,7 @@ A warm cocoa-and-cream palette where value carries the hierarchy and hue is spen
 - **UI** (Hanken 600, 15/20): button labels, text buttons; rail nav at 500, active at 600.
 - **UI Small** (Hanken 400, 14/20): chips, sub-leads, small pill labels at 600.
 - **Label** (Hanken 600, 14/20, `ink-2`): section titles. Sentence case, marked as headers.
-- **Caption** (Hanken 400, 13/18, `ink-2`): metadata, hints, the "Mocha" speaker name (at 600).
+- **Caption** (Hanken 400, 13/18, `ink-2`): metadata, hints.
 
 Editor sheets (event, task) title their field at Hanken 600, 24/30, -0.4px, and the profile's cat name is Literata 600, 26/32; both are set inline rather than from the scale.
 

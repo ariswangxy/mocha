@@ -134,15 +134,12 @@ export default function AgentScreen() {
     return r;
   }, [feed, thinking, failed, actionError, loadError]);
 
-  const renderItem = ({ item, index }: { item: Row; index: number }) => {
+  const renderItem = ({ item }: { item: Row }) => {
     switch (item.kind) {
       case 'user':
         return <FadeIn><UserMessage text={item.text} /></FadeIn>;
-      case 'assistant': {
-        // Mocha's name heads a turn: shown unless the message just before was also Mocha's.
-        const before = rows[index + 1];
-        return <FadeIn><AssistantMessage text={item.text} showName={before?.kind !== 'assistant'} /></FadeIn>;
-      }
+      case 'assistant':
+        return <FadeIn><AssistantMessage text={item.text} /></FadeIn>;
       case 'notice':
         return <FadeIn><Notice text={item.text} /></FadeIn>;
       case 'proposal':

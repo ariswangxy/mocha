@@ -409,7 +409,7 @@
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Metadata, hints, the speaker name."
+        "purpose": "Metadata and hints."
       }
     },
     "shadows": [
