@@ -1,8 +1,8 @@
 /**
- * Mocha's design tokens: modern minimal with soft warm accents. A white workspace, a quiet
- * warm-grey rail, near-black text, and one muted cocoa accent for focus, marks and the brand.
- * Hierarchy comes from type weight, spacing and the odd surface, not from heavy boxes.
- * See DESIGN.md for the full system.
+ * Mocha's design tokens: B2, Minimal Living Companion. White and warm-neutral surfaces, warm
+ * near-black text, dark cocoa for primary actions, and pastel only as accents: small icon tiles,
+ * category dots and quiet highlights (`tone`). Hierarchy comes from type, spacing and hairlines,
+ * not from boxes. See DESIGN.md for the full system.
  *
  * Every text colour here clears 4.5:1 on white (and on the rail), except `faint`.
  */
@@ -10,20 +10,21 @@
 export const colors = {
   bg: '#FFFFFF', // the workspace: every screen's ground
   surface: '#FFFFFF', // cards, the composer, inputs, sheets
-  well: '#F0EEEB', // hover and selected surfaces
-  ink: '#242424', // primary text, icons, the primary action (15.5:1)
-  ink2: '#6B6661', // secondary text (5.7:1 on white, 5.3:1 on the rail)
+  well: '#F2EEE9', // hover and selected surfaces, the empty send button
+  quiet: '#F8F6F3', // quiet panels on the canvas: the greeting strip, instructions
+  ink: '#26201B', // primary text and icons (16:1)
+  ink2: '#6E655D', // secondary text (5.8:1 on white, 5.2:1 on the ground)
   muted: '#7A746E', // placeholders, resting icons (4.6:1)
-  faint: '#99928C', // days outside the month only (3.0:1)
-  hairline: '#EDEAE6', // quiet dividers inside a group
-  border: '#E5E2DE', // borders: fields, cards, the rail's edge
-  accent: '#242424', // primary buttons: near-black
+  faint: '#A1978E', // tertiary captions beside stronger text, days outside the month (2.9:1)
+  hairline: '#ECE7E1', // dividers: rules between sections, rows, the canvas edge
+  border: '#E6E0D9', // borders: fields, cards, the composer
+  accent: '#4E3A2D', // primary buttons: dark cocoa (11:1)
   onAccent: '#FFFFFF',
-  accentText: '#242424',
-  accentSoft: '#F0EEEB', // the person's own messages, selected fills
+  accentText: '#4E3A2D',
+  accentSoft: '#F3EEE8', // the person's own messages, selected fills
   brand: '#8B6D55', // muted cocoa: focus, the wordmark, today, small marks (4.7:1 on white)
-  hover: '#F5F3F0',
-  pressed: '#F0EEEB',
+  hover: '#F5F2EE',
+  pressed: '#EFEBE6',
   focus: '#8B6D55', // focus rings: 2px cocoa
   danger: '#B3412E', // brick: destructive actions and failures only
   success: '#5E7D58', // sage: the check on something that landed
@@ -32,13 +33,27 @@ export const colors = {
   mocha: '#5B4334', // Mocha the cat: dark cocoa coat
   mochaCream: '#FAF1E4', // her muzzle, bib, socks and eyes
   mochaRose: '#DE958B', // nose, inner ears, the blush when she's pleased
-  rail: '#F8F7F5', // desktop navigation rail
-  railRaised: '#F0EEEB', // hover and the selected item on the rail
-  onRail: '#242424', // text on the rail
-  onRail2: '#6B6661', // secondary text on the rail (5.3:1)
-  backdrop: '#F8F7F5', // web surround of the phone-width column
-  scrim: 'rgba(36, 36, 36, 0.28)', // behind a dialog
+  rail: '#F5F2EE', // the ground: the desktop window and its sidebar
+  railRaised: '#EFEBE6', // hover on the sidebar
+  onRail: '#26201B', // text on the sidebar
+  onRail2: '#6E655D', // secondary text on the sidebar (5.2:1)
+  backdrop: '#F5F2EE', // web surround of the phone-width column
+  scrim: 'rgba(38, 32, 27, 0.28)', // behind a dialog
 } as const;
+
+/**
+ * Pastel accents, each a tint (icon tiles, event fills) and an ink (the icon, a dot, a small
+ * label). Never as large backgrounds. Caramel: Mocha and her suggestions. Sage: care and done.
+ * Rose: medication and the pet. Sky: the vet and the rescue's word. Neutral: settings.
+ */
+export const tone = {
+  caramel: { tint: '#F6EBDF', ink: '#A86C38' },
+  sage: { tint: '#E7EEE3', ink: '#5E7F57' },
+  rose: { tint: '#F6E7E3', ink: '#B0635A' },
+  sky: { tint: '#E3EDF3', ink: '#4A7A94' },
+  neutral: { tint: '#F0ECE7', ink: '#6E655D' },
+} as const;
+export type Tone = keyof typeof tone;
 
 export const fonts = {
   // Interface: Hanken Grotesk, a warm, open grotesque that stays legible small.
@@ -60,10 +75,11 @@ export const type = {
   hero: { fontSize: 26, lineHeight: 32, letterSpacing: -0.4 }, // the chat welcome (Hanken 600)
   display: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 }, // sign-in title (Hanken 600)
   petName: { fontSize: 20, lineHeight: 26, letterSpacing: -0.2 }, // the cat's name in the profile header (Hanken 600)
+  title: { fontSize: 22, lineHeight: 28, letterSpacing: -0.2 }, // desktop page titles in the frame (Hanken 600)
   heading: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 }, // page titles; an editor's title field (Hanken 600)
   section: { fontSize: 14, lineHeight: 20 }, // section and card headings (Hanken 600)
   voice: { fontSize: 17, lineHeight: 26 }, // sign-in tagline only (Literata 400)
-  message: { fontSize: 15, lineHeight: 24 }, // chat messages (Hanken 400)
+  message: { fontSize: 15, lineHeight: 23 }, // chat messages (Hanken 400)
   body: { fontSize: 15, lineHeight: 22 }, // general body and form fields (Hanken 400)
   bodySm: { fontSize: 14, lineHeight: 20 }, // compact body: rows, labels, the rail (Hanken 400/500)
   nav: { fontSize: 14, lineHeight: 20 }, // navigation (Hanken 500)
@@ -91,6 +107,10 @@ export const shadow = {
   brand: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.22), 0px 1px 2px 0px rgba(139, 109, 85, 0.35)',
   /** The brand tile on the welcome, with a soft cocoa halo around it. */
   brandHalo: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.22), 0px 2px 6px -1px rgba(139, 109, 85, 0.35), 0px 0px 0px 6px rgba(139, 109, 85, 0.08)',
+  /** The selected sidebar item: white, a hairline ring, a hair of drop. */
+  navActive: '0px 0px 0px 1px #ECE7E1, 0px 1px 2px 0px rgba(38, 32, 27, 0.05)',
+  /** The desktop canvas: white paper on the ground, a hairline edge, barely lifted. */
+  canvas: '0px 0px 0px 1px #ECE7E1, 0px 1px 2px 0px rgba(38, 32, 27, 0.04)',
   /** A suggested prompt under the pointer: lifted a hair. */
   lift: '0px 2px 6px -2px rgba(36, 36, 36, 0.10)',
   /** The magnet: a domed disc with its own small drop. */
@@ -113,19 +133,18 @@ export const motion = {
 } as const;
 
 /**
- * Web windows at least this wide get the desktop layout: the navigation rail (`sidebar` wide) and a
- * white workspace where each screen centres its own column (`content` for reading, `calendar` wider).
+ * Web windows at least this wide get the desktop layout. The window is the warm-neutral ground:
+ * the sidebar sits on it (`sidebar` wide, no divider) and every page lives on one white canvas
+ * inset `canvasInset` from the window's top, right and bottom, with a hairline edge. Every page
+ * has one column, centred on the canvas, with its title at the column's left edge: `thread` (680)
+ * for reading pages, `frame` (1040) for the calendar, each plus `pageInset` (40) either side.
+ * `chat` is the thread plus the 24px inset each message keeps on either side (680 + 48).
  */
-export const layout = { wideMin: 860, sidebar: 232, content: 720, calendar: 1120 } as const;
+export const layout = { wideMin: 860, sidebar: 220, canvasInset: 8, header: 56, content: 720, calendar: 1120, chat: 728, frame: 1040, pageInset: 40, thread: 680 } as const;
 
-/** Category magnets: muted, distinct from each other and from Mocha's caramel. Dots only. */
-export const categoryColor: Record<string, string> = {
-  vet: '#3F6E8C', // slate
-  medication: '#A14F6D', // plum
-  care: '#5E7D58', // sage
-  foster: '#6B5BA0', // violet
-  other: '#8A7A6E', // taupe
-};
+/** Each category's tone: its ink is the dot and label, its tint the fill of an event. */
+export const categoryTone: Record<string, Tone> = { vet: 'sky', medication: 'rose', care: 'sage', foster: 'caramel', other: 'neutral' };
+export const categoryColor: Record<string, string> = Object.fromEntries(Object.entries(categoryTone).map(([k, t]) => [k, tone[t].ink]));
 
 export const categoryLabel: Record<string, string> = {
   vet: 'Vet',
@@ -183,6 +202,7 @@ export const semanticColors = {
 export const mochaColors = {
   surface: colors.surface,
   well: colors.well,
+  quiet: colors.quiet,
   ink: colors.ink,
   'ink-2': colors.ink2,
   placeholder: colors.muted,

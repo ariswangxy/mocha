@@ -25,13 +25,23 @@ type ScreenHeaderProps = {
   trailing?: ReactNode;
   /** `page`: a tab's title, large and left aligned. `sheet`: a modal's title, small and centred between its actions. */
   variant?: 'page' | 'sheet';
+  /**
+   * Desktop, tool pages (Chat): a borderless toolbar at the header's height. The content scrolls
+   * under it and fades out, so the canvas reads as one surface rather than a bar over a page.
+   */
+  toolbar?: boolean;
+  /**
+   * Desktop: the page's column width (`layout.thread`, `layout.frame`). The title sits at that
+   * column's left edge, 22px, with no rule below and no caption. Phones ignore it.
+   */
+  frame?: number;
 };
 
 /**
  * The one header for every screen. Titles share the page inset (`space.lg`) so they line up with
  * the content below, and are marked as headings for screen readers.
  */
-export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'page' }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'page', toolbar, frame }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
   const wide = useWide();
 
@@ -48,10 +58,19 @@ export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'pa
   }
 
   const end = trailing === undefined ? (wide ? null : <ProfileButton />) : trailing;
+  if (frame && wide) {
+    return (
+      <PageFrame width={frame} className="min-h-[68px] flex-row items-end gap-3 pb-3 pt-10">
+        <Text role="heading" aria-level={1} className="text-title flex-1 font-semibold" numberOfLines={1}>{title}</Text>
+        {/* Actions sit on the title's line without making it taller: every title lands at the same height. */}
+        {end ? <View className="h-7 flex-row items-center">{end}</View> : null}
+      </PageFrame>
+    );
+  }
   // One bar for every page, the full width of the workspace: the title, a quiet caption beside it
   // (it wraps under the title when there isn't room), an action at the end, a border below.
   return (
-    <View className="border-border bg-background border-b" style={{ paddingTop: wide ? 0 : insets.top }}>
+    <View className={cn('bg-background', !(toolbar && wide) && 'border-border border-b')} style={{ paddingTop: wide ? 0 : insets.top }}>
       <View className="min-h-14 flex-row items-center gap-4 px-6 py-2">
         <View className="min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-3">
           <Text role="heading" aria-level={1} className="text-heading font-semibold" numberOfLines={1}>
@@ -147,6 +166,18 @@ export function PageColumn({ width = layout.content, className, children }: { wi
   const wide = useWide();
   return (
     <View className={cn('w-full self-center', className)} style={wide ? { maxWidth: width } : undefined}>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Desktop: a page's column, centred on the canvas, `width` wide plus `pageInset` either side, so
+ * a title and the content under it share one left edge.
+ */
+export function PageFrame({ width = layout.frame, className, children }: { width?: number; className?: string; children: ReactNode }) {
+  return (
+    <View className={cn('w-full self-center', className)} style={{ maxWidth: width + layout.pageInset * 2, paddingHorizontal: layout.pageInset }}>
       {children}
     </View>
   );

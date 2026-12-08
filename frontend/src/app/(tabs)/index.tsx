@@ -236,12 +236,13 @@ export default function AgentScreen() {
     <Suggestions options={showSuggestions ? (demo ? DEMO_SUGGESTIONS : ONBOARDING_REPLIES) : []} onPick={send} disabled={thinking} once={!demo} />
   );
   const composer = (
-    <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} />
+    <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} welcome={showWelcome} />
   );
 
   return (
     <View className="bg-background flex-1">
-      <ScreenHeader title="Chat" subtitle={subtitle} />
+      {/* Desktop: the title in the thread's column, nothing beside it; phones keep the memory count. */}
+      <ScreenHeader title="Chat" subtitle={wide ? undefined : subtitle} toolbar frame={layout.thread} />
       {/* Phones: the rescue's note under the header, out of the way while typing. */}
       {wide || showWelcome || composing ? null : pinned ? (
         <View className="mt-3"><RescuePin text={pinned.content} /></View>
@@ -258,14 +259,17 @@ export default function AgentScreen() {
         ) : showWelcome ? (
           // The empty conversation: the question, the composer right under it, then what to try,
           // centred in the workspace. The composer moves to the foot once the conversation starts.
-          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: space.xl }} keyboardShouldPersistTaps="handled">
-            <PageColumn width={640}>
+          // Two units with one break between them: Mocha and the question (the focal point), then the
+          // composer with its prompts tucked under it. The cluster sits at the optical centre, a little
+          // above the middle, on the same 640px edges the conversation keeps.
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingTop: space.xl, paddingBottom: space.xxl + space.xl * 2 }} keyboardShouldPersistTaps="handled">
+            <PageColumn width={layout.chat}>
               {actionError ? <Notice text={actionError} tone="error" /> : null}
               <Intro petName={pet?.name} listening={composing || draft.trim().length > 0} />
               <FadeIn delay={WELCOME_BEATS.composer} duration={480}>
-                <View className="mt-6">{composer}</View>
+                <View className="mt-8">{composer}</View>
               </FadeIn>
-              <View className="mt-4">{suggestions}</View>
+              <View className="mt-3">{suggestions}</View>
             </PageColumn>
           </ScrollView>
         ) : (
@@ -283,7 +287,7 @@ export default function AgentScreen() {
             // One reading column, centred in the workspace. Desktop: a short conversation reads from
             // the top, under the header. Inverted, so paddingBottom is the visual top: 40px clears the fade.
             contentContainerStyle={[
-              { paddingTop: space.md, paddingBottom: space.lg + space.md, width: '100%', maxWidth: layout.content, alignSelf: 'center' },
+              { paddingTop: space.sm, paddingBottom: space.lg + space.md, width: '100%', maxWidth: layout.chat, alignSelf: 'center' },
               wide && { flexGrow: 1, justifyContent: 'flex-end' },
             ]}
             keyboardDismissMode="interactive"
@@ -291,8 +295,10 @@ export default function AgentScreen() {
           />
           {/* Text scrolling up under the header fades out rather than being cut mid-line. */}
           <View pointerEvents="none" className="absolute inset-x-0 top-0 h-10" style={topFade} />
+          {/* And at the foot: replies pass softly behind the composer's edge rather than ending at a line. */}
+          <View pointerEvents="none" className="absolute inset-x-0 bottom-0 h-6" style={bottomFade} />
           </View>
-          <PageColumn>{composer}</PageColumn>
+          <PageColumn width={layout.chat}>{composer}</PageColumn>
           </>
         )}
       </KeyboardAvoidingView>
@@ -311,7 +317,7 @@ function dismissPending(i: FeedItem): FeedItem {
  * sits in its own row below the conversation, so it never covers a message. Focus turns the
  * border cocoa.
  */
-function Composer({ value, onChange, onSend, sending, onFocusChange, wide }: {
+function Composer({ value, onChange, onSend, sending, onFocusChange, wide, welcome }: {
   value: string;
   onChange: (t: string) => void;
   onSend: () => void;
@@ -319,6 +325,8 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide }: {
   sending: boolean;
   onFocusChange?: (focused: boolean) => void;
   wide?: boolean;
+  /** On the welcome, set in the cluster: the cluster owns the spacing around it. */
+  welcome?: boolean;
 }) {
   const canSend = value.trim().length > 0 && !sending;
   const [focused, setFocused] = useState(false);
@@ -335,7 +343,8 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide }: {
   // One line: the text and the button share a centre. More lines: the button stays at the foot.
   const multiline = contentHeight > INPUT_MIN + 2;
   return (
-    <View ref={transitionName('composer')} className={cn('px-4 pt-2', wide ? 'pb-5' : 'pb-3')}>
+    // The field keeps the column's 24px inset on desktop, so its edges are the messages' edges.
+    <View ref={transitionName('composer')} className={cn(wide ? 'px-6' : 'px-4', welcome ? null : wide ? 'pb-6 pt-3' : 'pb-3 pt-2')}>
       <View
         className={cn(
           'bg-card min-h-[56px] flex-row gap-2 rounded-xl border py-1.5 pl-3.5 pr-2',
@@ -405,3 +414,4 @@ const INPUT_MAX = 132;
  * instead of showing a half-faded strip.
  */
 const topFade = { backgroundImage: `linear-gradient(to bottom, ${colors.bg} 30%, rgba(255, 255, 255, 0))` };
+const bottomFade = { backgroundImage: `linear-gradient(to top, ${colors.bg}, rgba(255, 255, 255, 0))` };

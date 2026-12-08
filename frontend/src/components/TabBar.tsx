@@ -3,16 +3,14 @@ import { Keyboard, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { router, type Tabs } from 'expo-router';
-import { Calendar, CircleCheck, MessageCircle, Pin, Settings, type LucideIcon } from 'lucide-react-native';
-import { Button } from '@/components/ui/button';
+import { Calendar, CalendarDays, Check, CircleCheck, MessageCircle, Settings, type LucideIcon } from 'lucide-react-native';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { useAuth } from '@/lib/auth';
-import { petSubtitle, useMemoriesState, usePetState } from '@/lib/pet';
+import { usePetState } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
-import { colors, layout } from '@/theme';
+import { colors, layout, shadow } from '@/theme';
 import { BrandMark } from './BrandMark';
 import { PetAvatar } from './PetAvatar';
 
@@ -36,6 +34,7 @@ function useTabs({ state, descriptors, emitter, navigateToTab }: TabBarProps, on
     const current = state.index === index;
     return {
       key: route.key,
+      name: route.name,
       label: (descriptors[route.key].options.title ?? route.name) as string,
       icon: ICONS[route.name] ?? MessageCircle,
       current,
@@ -76,7 +75,8 @@ function useKeyboardOpen() {
  */
 function BottomBar(props: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const tabs = useTabs(props, () => Haptics.selectionAsync());
+  // The three places; her page and Settings are desktop pages (phones open the profile sheet).
+  const tabs = useTabs(props, () => Haptics.selectionAsync()).filter((t) => t.name in ICONS);
   if (useKeyboardOpen()) return null;
   return (
     <View
@@ -114,140 +114,88 @@ function BottomBar(props: TabBarProps) {
 // Desktop
 
 /**
- * A quiet navigation rail, flush to the window's left edge: the wordmark, whose home this is,
- * the three places, the rescue's latest instruction, and the profile at the foot.
+ * The sidebar, on the warm-neutral ground, and nothing more than it needs: the wordmark, the
+ * three places, the cat's own page (her portrait as its icon, her name as its label), and
+ * Settings at the foot. No group labels, counts or notes; those live on the pages themselves.
  */
 function Sidebar(props: TabBarProps) {
-  const tabs = useTabs(props);
+  const all = useTabs(props);
+  const tabs = all.filter((t) => t.name in ICONS);
+  const petTab = all.find((t) => t.name === 'pet');
+  const settingsTab = all.find((t) => t.name === 'settings');
+  const { data: pet, loading } = usePetState();
   return (
-    <View className="bg-rail border-border border-r px-3 pb-3 pt-3" style={{ width: layout.sidebar }}>
-      <View className="h-10 flex-row items-center gap-2 px-2" accessibilityRole="header">
-        <BrandMark size={26} />
-        <Text className="text-body font-voice-semibold">Mocha</Text>
+    <View className="bg-rail px-3 pb-3 pt-4" style={{ width: layout.sidebar }}>
+      <View className="h-7 flex-row items-center gap-2 px-2" accessibilityRole="header">
+        <BrandMark size={20} />
+        <Text className="text-body-sm font-semibold">Mocha</Text>
       </View>
-      <NamePlate />
-      <View className="mt-4 gap-px" role="tablist" aria-orientation="vertical">
-        {tabs.map(({ key, ...t }) => (
-          <NavItem key={key} {...t} />
+      <View className="mt-5 gap-px" role="tablist" aria-orientation="vertical">
+        {tabs.map(({ key, name, ...t }) => (
+          <NavItem key={key} {...t} tab icon={SIDEBAR_ICONS[name] ?? t.icon} />
         ))}
       </View>
-      <RescueNote />
+      <View className="gap-px">
+        {loading && !pet ? (
+          <View className="h-8 flex-row items-center gap-2.5 px-2" aria-label="Loading">
+            <Skeleton className="bg-well size-[18px] rounded-full" />
+            <Skeleton className="bg-well h-3 w-2/5 rounded-full" />
+          </View>
+        ) : (
+          <NavItem
+            label={pet?.name?.trim() || 'Your foster cat'}
+            accessibilityLabel={pet?.name ? `${pet.name}'s profile` : 'Profile'}
+            avatar
+            current={petTab?.current}
+            onPress={petTab?.onPress ?? (() => router.push('/profile'))}
+          />
+        )}
+      </View>
       <View className="flex-1" />
-      <ProfileLink />
+      <NavItem label="Settings" accessibilityLabel="Settings and account" icon={Settings} current={settingsTab?.current} onPress={settingsTab?.onPress ?? (() => router.push('/profile'))} />
     </View>
   );
 }
 
-/** Shared states for anything pressable on the rail: hover and press tints, the cocoa focus outline. */
+/** The sidebar's icons, a touch more descriptive than the phone bar's. */
+const SIDEBAR_ICONS: Record<string, LucideIcon> = { index: MessageCircle, calendar: CalendarDays, tasks: Check };
+
+/** Shared states for anything pressable on the sidebar: hover and press tints, the cocoa focus outline. */
 const railPressable = cn(
-  'rounded-md active:bg-well',
-  Platform.select({ web: 'hover:bg-hover transition-colors duration-100' }),
+  'rounded-lg active:bg-rail-raised',
+  Platform.select({ web: 'hover:bg-rail-raised transition-colors duration-100' }),
   focusRing
 );
 
-/** The cat, compact: avatar, name and stage; opens her profile. Holds its shape while she loads. */
-function NamePlate() {
-  const { data: pet, loading } = usePetState();
-  if (loading && !pet) {
-    return (
-      <View className="mt-2 flex-row items-center gap-2.5 px-2 py-1.5" aria-label="Loading">
-        <Skeleton className="bg-well size-7 rounded-full" />
-        <View className="flex-1 gap-1.5">
-          <Skeleton className="bg-well h-3 w-3/5 rounded-full" />
-          <Skeleton className="bg-well h-2.5 w-4/5 rounded-full" />
-        </View>
-      </View>
-    );
-  }
+/**
+ * A place in the sidebar, 32px: a 16px icon (or the cat's 18px portrait) and the label. The
+ * current one is white with a hairline ring, a piece of the canvas; its icon takes the cocoa.
+ */
+function NavItem({ label, icon, avatar, tab, current, onPress, accessibilityLabel }: {
+  label: string;
+  tab?: boolean;
+  icon?: LucideIcon;
+  avatar?: boolean;
+  current?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}) {
   return (
     <Pressable
-      onPress={() => router.push('/profile')}
-      accessibilityRole="button"
-      accessibilityLabel={pet?.name ? `${pet.name}'s profile` : 'Profile'}
-      className={cn('mt-2 flex-row items-center gap-2.5 px-2 py-1.5', railPressable)}
-    >
-      <PetAvatar size={28} ring={colors.rail} />
-      <View className="min-w-0 flex-1">
-        <Text className="text-body-sm font-semibold" numberOfLines={1}>
-          {pet?.name || 'Your foster cat'}
-        </Text>
-        <Text className="text-caption text-on-rail-2" numberOfLines={1}>
-          {/* The last part only ("Day 4 together"): the stage lives on the profile. */}
-          {pet?.name ? petSubtitle(pet).split(' · ').pop() : 'Add details'}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-/** A place in the rail: 32px; the current one sits on a soft warm-grey fill. */
-function NavItem({ label, icon, current, onPress }: Omit<ReturnType<typeof useTabs>[number], 'key'>) {
-  return (
-    <Pressable
-      role="tab"
-      aria-selected={current}
-      accessibilityState={{ selected: current }}
-      accessibilityLabel={label}
+      role={tab ? 'tab' : 'button'}
+      aria-selected={tab ? !!current : undefined}
+      accessibilityState={{ selected: !!current }}
+      accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      className={cn('h-8 flex-row items-center gap-2.5 px-2', current ? cn('bg-well rounded-md', focusRing) : railPressable)}
+      className={cn('h-8 flex-row items-center gap-2.5 px-2', current ? cn('bg-surface rounded-lg', focusRing) : railPressable)}
+      style={current ? { boxShadow: shadow.navActive } : undefined}
     >
-      {/* The current place's icon takes the cocoa accent; its label stays near-black. */}
-      <Icon as={icon} size={16} strokeWidth={current ? 2 : 1.75} className={current ? 'text-brand' : 'text-on-rail-2'} />
-      <Text className={cn('text-nav', current ? 'text-on-rail font-medium' : 'text-on-rail-2')}>{label}</Text>
-    </Pressable>
-  );
-}
-
-/** The rescue's latest instruction: a cocoa pin and two lines, straight on the rail. Never disappears silently. */
-function RescueNote() {
-  const memories = useMemoriesState();
-  const pinned = memories.data?.find((m) => m.category === 'instruction');
-  if (pinned) {
-    return (
-      <Pressable
-        onPress={() => router.push('/profile')}
-        accessibilityRole="button"
-        accessibilityLabel={`Pinned by the rescue: ${pinned.content}`}
-        className={cn(
-          'mt-6 flex-row items-start gap-2 px-2 py-1.5',
-          railPressable
-        )}
-      >
-        <Icon as={Pin} size={14} strokeWidth={2} className="text-brand mt-0.5" />
-        <Text className="text-meta text-on-rail flex-1" numberOfLines={2}>
-          {pinned.content}
-        </Text>
-      </Pressable>
-    );
-  }
-  if (memories.error && !memories.data) {
-    return (
-      <View className="mt-6 gap-1 px-2" role="alert">
-        <Text className="text-caption text-on-rail-2 font-medium">Couldn’t load the rescue’s note</Text>
-        <Button variant="link" size="sm" className="-ml-2.5 self-start px-2.5" onPress={memories.retry}>
-          <Text className="text-meta underline">Try again</Text>
-        </Button>
-      </View>
-    );
-  }
-  return null;
-}
-
-/** Profile, memory and settings, with who is signed in. */
-function ProfileLink() {
-  const { state: auth } = useAuth();
-  const who = auth.status === 'signedIn' ? (auth.demo ? 'Demo' : auth.username) : '';
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Profile, memory and settings"
-      onPress={() => router.push('/profile')}
-      className={cn('h-9 flex-row items-center gap-2.5 px-2', railPressable)}
-    >
-      <Icon as={Settings} size={16} strokeWidth={1.75} className="text-on-rail-2" />
-      <Text className="text-nav text-on-rail-2 flex-1" numberOfLines={1}>
-        {who || 'Profile'}
-      </Text>
+      {avatar ? (
+        <PetAvatar size={18} ring={colors.rail} />
+      ) : icon ? (
+        <Icon as={icon} size={16} strokeWidth={current ? 2 : 1.75} className={current ? 'text-primary' : 'text-on-rail-2'} />
+      ) : null}
+      <Text className={cn('text-nav flex-1', current ? 'text-on-rail font-medium' : 'text-on-rail-2')} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }

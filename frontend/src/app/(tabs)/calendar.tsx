@@ -78,95 +78,146 @@ export default function CalendarScreen() {
     setSelected(today());
   };
 
-  return (
-    <View className="bg-background flex-1">
-      <ScreenHeader title={format(month, 'MMMM')} subtitle={format(month, 'yyyy')} />
-      <ScrollView
-        contentContainerStyle={{ paddingTop: space.md, paddingBottom: space.xxl }}
-        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-      >
-        <PageColumn width={layout.calendar}>
-        <View className={wide ? 'flex-row items-start gap-8 pr-4' : undefined}>
-          <View className={cn('mx-4', wide && 'flex-[3]')}>
-            {/* Compact controls: back to today when you've wandered, then previous and next. */}
-            <View className="mb-2 flex-row items-center justify-end gap-1 px-2">
-              {!isThisMonth || selected !== today() ? (
-                <Button variant="ghost" size="sm" className="mr-auto px-3" onPress={goToday}>
-                  <Text>Today</Text>
-                </Button>
-              ) : null}
-              <Button variant="ghost" size="icon" className="size-9" hitSlop={4} onPress={() => shift(-1)} accessibilityLabel="Previous month">
-                <Icon as={ChevronLeft} size={20} />
-              </Button>
-              <Button variant="ghost" size="icon" className="size-9" hitSlop={4} onPress={() => shift(1)} accessibilityLabel="Next month">
-                <Icon as={ChevronRight} size={20} />
-              </Button>
-            </View>
-            <MonthGrid month={month} selected={selected} marked={marked} busy={busy} onSelect={(d) => {
-              setSelected(d);
-              const m = startOfMonth(fromYmd(d));
-              if (m.getTime() !== month.getTime()) setMonth(m);
-            }} />
-          </View>
+  const addEvent = () => router.push({ pathname: '/event', params: { date: selected } });
 
-          {/* The chosen day: its title and the one way to add something, then its plan between hairlines. */}
-          <View className={wide ? 'flex-[2] pt-1' : 'mx-6 mt-6'}>
-            <View className="mb-2 min-h-11 flex-row items-center gap-3">
-              <Text role="heading" aria-level={2} className="text-section flex-1 font-semibold">
-                {agendaTitle(selected)}
-              </Text>
-              <Button size="sm" className="gap-1.5 pl-3" onPress={() => router.push({ pathname: '/event', params: { date: selected } })}>
-                <Icon as={Plus} size={16} strokeWidth={2.25} />
-                <Text>Add event</Text>
-              </Button>
-            </View>
-            <View className="border-hairline border-y">
-              {error ? (
-                <LoadError title="Couldn't load the calendar" message={error} onRetry={load} inset={0} />
-              ) : loading ? (
-                <SkeletonRows count={2} inset={0} />
-              ) : dayItems.length === 0 ? (
-                <View className="my-3 flex-row items-center gap-4">
-                  <MochaNap width={84} />
-                  <View className="flex-1">
-                    <Text className="text-body-sm font-medium">A quiet day</Text>
-                    <Text className="text-meta text-ink-2">Ask Mocha to plan a vet visit or a reminder.</Text>
-                  </View>
-                </View>
-              ) : (
-                dayItems.map((o, i) => (
-                  <View key={`${o.id}-${o.occurrence_start}`} className={i > 0 ? 'border-hairline border-t' : undefined}>
-                  <Pressable
-                    onPress={() => router.push({ pathname: '/event', params: { id: String(o.id) } })}
-                    accessibilityRole="button"
-                    className={cn(
-                      '-mx-2.5 flex-row items-start gap-3 rounded-lg px-2.5 py-3 active:bg-pressed',
-                      Platform.select({ web: 'hover:bg-hover transition-colors duration-150' }),
-                      focusRing
-                    )}
-                  >
-                    <Text className="text-meta text-ink-2 w-16 pt-[3px]">{o.all_day ? 'All day' : timeLabel(o.occurrence_start)}</Text>
-                    <View className="mt-2 size-2 rounded-full" style={{ backgroundColor: categoryColor[o.category] }} />
-                    <View className="min-w-0 flex-1">
-                      <Text className="font-medium">{o.title}</Text>
-                      <Text className="text-meta text-ink-2">
-                        {[categoryLabel[o.category], REPEAT[o.recurrence], o.reminder_minutes !== null ? 'Reminder' : null].filter(Boolean).join(' · ')}
-                      </Text>
-                      {o.notes ? (
-                        <Text className="text-meta text-ink-2 mt-0.5" numberOfLines={2}>
-                          {o.notes}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                  </View>
-                ))
-              )}
-            </View>
+  // Desktop: the month's controls sit in the header, quiet, on the title's line.
+  const headerControls = (
+    <View className="flex-row items-center gap-1">
+      {!isThisMonth || selected !== today() ? (
+        <Button variant="ghost" size="sm" className="px-2.5" onPress={goToday}>
+          <Text>Today</Text>
+        </Button>
+      ) : null}
+      <Button variant="ghost" size="icon" className="size-8" onPress={() => shift(-1)} accessibilityLabel="Previous month">
+        <Icon as={ChevronLeft} size={18} className="text-ink-2" />
+      </Button>
+      <Button variant="ghost" size="icon" className="size-8" onPress={() => shift(1)} accessibilityLabel="Next month">
+        <Icon as={ChevronRight} size={18} className="text-ink-2" />
+      </Button>
+      <Button variant="ghost" size="icon" className="-mr-1.5 size-8" onPress={addEvent} accessibilityLabel="Add event">
+        <Icon as={Plus} size={18} className="text-ink-2" />
+      </Button>
+    </View>
+  );
+
+  // Phones: how to move through the month, over the grid: back to today, previous and next.
+  const monthControls = (
+    <View className="mb-2 flex-row items-center gap-1 pl-2">
+      {/* Phones name the month in the header; desktop keeps these controls there too. */}
+      <View className="flex-1" />
+      {!isThisMonth || selected !== today() ? (
+        <Button variant="ghost" size="sm" className="px-2.5" onPress={goToday}>
+          <Text>Today</Text>
+        </Button>
+      ) : null}
+      <Button variant="ghost" size="icon" className="size-8" hitSlop={6} onPress={() => shift(-1)} accessibilityLabel="Previous month">
+        <Icon as={ChevronLeft} size={18} />
+      </Button>
+      <Button variant="ghost" size="icon" className="size-8" hitSlop={6} onPress={() => shift(1)} accessibilityLabel="Next month">
+        <Icon as={ChevronRight} size={18} />
+      </Button>
+    </View>
+  );
+  const grid = (
+    <MonthGrid month={month} selected={selected} marked={marked} busy={busy} onSelect={(d) => {
+      setSelected(d);
+      const m = startOfMonth(fromYmd(d));
+      if (m.getTime() !== month.getTime()) setMonth(m);
+    }} />
+  );
+
+  // The chosen day: its title and the one way to add something, then its plan.
+  const agenda = (
+    <>
+      <View className={cn('flex-row items-center gap-3', wide ? 'mb-2 min-h-8' : 'mb-3 min-h-11')}>
+        <Text role="heading" aria-level={2} className="text-section flex-1 font-semibold">
+          {agendaTitle(selected)}
+        </Text>
+        {/* Desktop: adding lives in the header, beside the month's controls. */}
+        {wide ? null : (
+          <Button size="sm" className="gap-1.5 pl-3" onPress={addEvent}>
+            <Icon as={Plus} size={16} strokeWidth={2.25} />
+            <Text>Add event</Text>
+          </Button>
+        )}
+      </View>
+      {error ? (
+        <LoadError title="Couldn't load the calendar" message={error} onRetry={load} inset={0} />
+      ) : loading ? (
+        <SkeletonRows count={2} inset={0} />
+      ) : dayItems.length === 0 ? (
+        <View className="my-2 flex-row items-center gap-4">
+          <MochaNap width={84} />
+          <View className="flex-1">
+            <Text className="text-body-sm font-medium">A quiet day</Text>
+            <Text className="text-meta text-ink-2">Ask Mocha to plan a vet visit or a reminder.</Text>
           </View>
         </View>
+      ) : (
+        dayItems.map((o) => (
+          <Pressable
+            key={`${o.id}-${o.occurrence_start}`}
+            onPress={() => router.push({ pathname: '/event', params: { id: String(o.id) } })}
+            accessibilityRole="button"
+            className={cn(
+              '-mx-2.5 flex-row items-start gap-3 rounded-lg px-2.5 py-3 active:bg-pressed',
+              Platform.select({ web: 'hover:bg-hover transition-colors duration-150' }),
+              focusRing
+            )}
+          >
+            <Text className="text-meta text-ink-2 w-16 pt-[3px]">{o.all_day ? 'All day' : timeLabel(o.occurrence_start)}</Text>
+            <View className="mt-2 size-2 rounded-full" style={{ backgroundColor: categoryColor[o.category] }} />
+            <View className="min-w-0 flex-1">
+              <Text className="font-medium">{o.title}</Text>
+              <Text className="text-meta text-ink-2">
+                {[categoryLabel[o.category], REPEAT[o.recurrence], o.reminder_minutes !== null ? 'Reminder' : null].filter(Boolean).join(' · ')}
+              </Text>
+              {o.notes ? (
+                <Text className="text-meta text-ink-2 mt-0.5" numberOfLines={2}>
+                  {o.notes}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
+        ))
+      )}
+    </>
+  );
+
+  return (
+    <View className="bg-background flex-1">
+      {wide ? (
+        // Desktop: the month is the page's title; one calendar, the chosen day's plan beside it.
+        <ScreenHeader title={format(month, 'MMMM yyyy')} frame={layout.frame} trailing={headerControls} />
+      ) : (
+        <ScreenHeader title={format(month, 'MMMM')} subtitle={format(month, 'yyyy')} toolbar />
+      )}
+      <ScrollView
+        contentContainerStyle={{ paddingTop: space.sm, paddingBottom: space.xxl }}
+        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+      >
+        <PageColumn width={wide ? layout.frame + 48 : layout.calendar}>
+          {wide ? (
+            // Desktop: the month, bare on the canvas, and the chosen day's plan beside it, taking
+            // the room. No panel, no legend: the selected day is the focus.
+            <View className="mx-6 mt-2 flex-row items-start gap-14">
+              <View style={{ width: MONTH_WIDTH }}>{grid}</View>
+              <View className="min-w-0 flex-1">{agenda}</View>
+            </View>
+          ) : (
+            <>
+              <View className="mx-4">
+                {monthControls}
+                {grid}
+              </View>
+              <View className="mx-6 mt-6">{agenda}</View>
+            </>
+          )}
         </PageColumn>
       </ScrollView>
     </View>
   );
 }
+
+/** The month on desktop: seven 48px columns. */
+const MONTH_WIDTH = 7 * 48;

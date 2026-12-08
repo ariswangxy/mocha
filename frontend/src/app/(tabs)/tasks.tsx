@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn, focusRing } from '@/lib/utils';
 import * as Haptics from 'expo-haptics';
+import { format } from 'date-fns';
 import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
 import { Notice } from '@/components/Chat';
 import { MochaCat, MochaNap } from '@/components/MochaCat';
@@ -16,9 +17,10 @@ import { api } from '@/lib/api';
 import { dayLabel, hmLabel, today } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import { usePet } from '@/lib/pet';
+import { useWide } from '@/lib/useWide';
 import { transitionName, withViewTransition } from '@/lib/motion';
 import type { Task } from '@/lib/types';
-import { colors, space } from '@/theme';
+import { colors, layout, space } from '@/theme';
 
 export default function TasksScreen() {
   const { versions, bump } = useData();
@@ -48,6 +50,7 @@ export default function TasksScreen() {
   }, [load, versions.tasks]);
 
   const pet = usePet();
+  const wide = useWide();
   const { todayList, upcoming, done, doneToday } = useMemo(() => {
     const t = today();
     const open = tasks.filter((x) => !x.completed || settling.has(x.id));
@@ -109,81 +112,98 @@ export default function TasksScreen() {
   };
 
   const openCount = todayList.length + upcoming.length;
+  // Upcoming, by day: each day a small heading over its rows, so the date is said once.
+  const upcomingByDay = useMemo(() => {
+    const m = new Map<string, Task[]>();
+    for (const t of upcoming) m.set(t.due_date!, [...(m.get(t.due_date!) ?? []), t]);
+    return [...m.entries()];
+  }, [upcoming]);
+
+  // The one way to add a task: type and press return (or Add); Details opens the full editor.
+  // It sits at the foot of Today, on the same line as the task titles, like the next row to fill in.
+  const quickAddRow = (
+    <View className="relative min-h-12 flex-row items-center gap-2">
+      <View className="absolute left-0 top-0 h-12 w-5 items-center justify-center">
+        <Icon as={Plus} size={16} strokeWidth={2} className="text-placeholder" />
+      </View>
+      <TextInput
+        value={draft}
+        onChangeText={setDraft}
+        onSubmitEditing={quickAdd}
+        placeholder="Add a task"
+        placeholderTextColor={colors.muted}
+        returnKeyType="done"
+        accessibilityLabel="Add a task"
+        className={cn('text-foreground font-sans text-body flex-1 py-3 pl-9', Platform.select({ web: 'outline-none' }))}
+      />
+      {draft.trim() ? (
+        <>
+          <Button variant="ghost" size="sm" className="px-3" onPress={() => router.push({ pathname: '/task', params: { title: draft.trim() } })}>
+            <Text className="text-ink-2">Details</Text>
+          </Button>
+          <Button size="sm" onPress={quickAdd}>
+            <Text>Add</Text>
+          </Button>
+        </>
+      ) : null}
+    </View>
+  );
 
   return (
     <View className="bg-background flex-1">
-      <ScreenHeader title="Tasks" subtitle={!loaded ? ' ' : openCount ? `${openCount} open` : 'All clear'} />
+      {wide ? (
+        <ScreenHeader title="Tasks" frame={layout.thread} />
+      ) : (
+        <ScreenHeader title="Tasks" subtitle={!loaded ? ' ' : openCount ? `${openCount} open` : 'All clear'} toolbar />
+      )}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingTop: space.lg, paddingBottom: space.xxl }}
+          contentContainerStyle={{ paddingTop: space.sm, paddingBottom: space.xxl }}
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         >
-          <PageColumn>
-          {/* The one way to add a task: type and press return (or Add); Details opens the full editor. */}
-          <View className="bg-card border-border mx-6 min-h-[52px] flex-row items-center gap-2 rounded-xl border py-1 pl-3.5 pr-1.5">
-            <Icon as={Plus} size={18} className="text-placeholder" />
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              onSubmitEditing={quickAdd}
-              placeholder="Add a task"
-              placeholderTextColor={colors.muted}
-              returnKeyType="done"
-              accessibilityLabel="Add a task"
-              className={cn('text-foreground font-sans text-body flex-1 py-2.5', Platform.select({ web: 'outline-none' }))}
-            />
-            {draft.trim() ? (
-              <>
-                <Button variant="ghost" size="sm" className="px-3" onPress={() => router.push({ pathname: '/task', params: { title: draft.trim() } })}>
-                  <Text className="text-ink-2">Details</Text>
-                </Button>
-                <Button size="sm" onPress={quickAdd}>
-                  <Text>Add</Text>
-                </Button>
-              </>
-            ) : null}
-          </View>
+          {/* A daily care planner in the reading column Chat uses: Today leads, then the days ahead. */}
+          <PageColumn width={layout.chat}>
+          {actionError ? <View className="mx-6 mb-3"><Notice text={actionError} tone="error" /></View> : null}
+          {loaded && loadError ? <View className="mx-6 mb-3"><Notice text={loadError} tone="error" /></View> : null}
 
-          {actionError ? <View className="mt-3"><Notice text={actionError} tone="error" /></View> : null}
-          {loaded && loadError ? <View className="mt-3"><Notice text={loadError} tone="error" /></View> : null}
-
-          {!loaded ? (
-            <TaskGroup title="Today">
-              {loadError ? <LoadError title="Couldn't load your tasks" message={loadError} onRetry={load} inset={0} /> : <SkeletonRows inset={0} />}
-            </TaskGroup>
-          ) : (
-            <>
-              <TaskGroup title="Today" count={todayList.length}>
-                {todayList.length === 0 ? (
-                  <View className="my-3 flex-row items-center gap-4">
-                    {doneToday ? (
-                      <View className="w-[84px] items-center">
-                        <MochaCat size={64} mood="happy" />
-                      </View>
-                    ) : (
-                      <MochaNap width={84} />
-                    )}
-                    <View className="flex-1">
-                      <Text className="text-body-sm font-medium">{doneToday ? 'All done for today' : 'Nothing for today'}</Text>
-                      <Text className="text-meta text-ink-2">
-                        {doneToday
-                          ? `${pet?.name ? `${pet.name}’s` : 'Your cat’s'} all set.`
-                          : `Tell Mocha about ${pet?.name ? `${pet.name}’s` : 'your cat’s'} routine.`}
-                      </Text>
-                    </View>
+          <TaskGroup title="Today" lead={!wide} aside={wide ? undefined : format(new Date(), 'EEEE, MMMM d')} count={loaded && !wide ? todayList.length : undefined} quiet={wide}>
+            {!loaded ? (
+              loadError ? <LoadError title="Couldn't load your tasks" message={loadError} onRetry={load} inset={0} /> : <SkeletonRows inset={0} />
+            ) : todayList.length === 0 ? (
+              <View className="my-2 flex-row items-center gap-4">
+                {doneToday ? (
+                  <View className="w-[84px] items-center">
+                    <MochaCat size={64} mood="happy" />
                   </View>
                 ) : (
-                  todayList.map((t, i) => <TaskRow key={t.id} task={t} onToggle={toggle} first={i === 0} />)
+                  <MochaNap width={84} />
                 )}
-              </TaskGroup>
-              {upcoming.length ? (
-                <TaskGroup title="Upcoming" count={upcoming.length}>
-                  {upcoming.map((t, i) => <TaskRow key={t.id} task={t} onToggle={toggle} first={i === 0} />)}
-                </TaskGroup>
-              ) : null}
-            </>
-          )}
+                <View className="flex-1">
+                  <Text className="text-body-sm font-medium">{doneToday ? 'All done for today' : 'Nothing for today'}</Text>
+                  <Text className="text-meta text-ink-2">
+                    {doneToday
+                      ? `${pet?.name ? `${pet.name}’s` : 'Your cat’s'} all set.`
+                      : `Tell Mocha about ${pet?.name ? `${pet.name}’s` : 'your cat’s'} routine.`}
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              todayList.map((t) => <TaskRow key={t.id} task={t} onToggle={toggle} hideDate={t.due_date === today()} />)
+            )}
+            {quickAddRow}
+          </TaskGroup>
+
+          {loaded && upcoming.length ? (
+            <TaskGroup title="Upcoming" count={wide ? undefined : upcoming.length} quiet={wide}>
+              {upcomingByDay.map(([day, items]) => (
+                <View key={day} className="mt-2 first:mt-0">
+                  <Text className="text-caption text-ink-2 mb-0.5 font-medium">{dayLabel(day)}</Text>
+                  {items.map((t) => <TaskRow key={t.id} task={t} onToggle={toggle} hideDate />)}
+                </View>
+              ))}
+            </TaskGroup>
+          ) : null}
 
           {done.length ? (
             <View ref={transitionName('group-completed')} className="mx-6 mt-8">
@@ -198,15 +218,18 @@ export default function TasksScreen() {
                   withViewTransition(() => setShowDone((v) => !v));
                 }}
               >
-                <Text className="text-section font-semibold">Completed</Text>
-                <Text className="text-ink-2">{done.length}</Text>
-                <Icon as={showDone ? ChevronUp : ChevronDown} size={16} className="text-ink-2" />
+                {wide ? (
+                  // Desktop: a quiet line, like the group labels; the list opens under it.
+                  <Text className="text-meta text-faint font-medium">{done.length} completed</Text>
+                ) : (
+                  <>
+                    <Text className="text-section font-semibold">Completed</Text>
+                    <Text className="text-ink-2">{done.length}</Text>
+                  </>
+                )}
+                <Icon as={showDone ? ChevronUp : ChevronDown} size={16} className={wide ? 'text-faint' : 'text-ink-2'} />
               </Button>
-              {showDone ? (
-                <View className="border-hairline border-y">
-                  {done.slice(0, 50).map((t, i) => <TaskRow key={t.id} task={t} onToggle={toggle} first={i === 0} />)}
-                </View>
-              ) : null}
+              {showDone ? done.slice(0, 50).map((t) => <TaskRow key={t.id} task={t} onToggle={toggle} />) : null}
             </View>
           ) : null}
           </PageColumn>
@@ -216,17 +239,22 @@ export default function TasksScreen() {
   );
 }
 
-/** A titled group of tasks between hairlines, with its count beside the title. */
-function TaskGroup({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
-  // Named so heading and rules travel with the rows when the list reflows.
+/**
+ * A group of tasks under its heading. No rules and no box: the heading and 32px of air above it
+ * make the group. `lead` is the day's group (Today): a larger title with the date beside it.
+ */
+function TaskGroup({ title, count, lead, aside, quiet, children }: { title: string; count?: number; lead?: boolean; aside?: string; quiet?: boolean; children: React.ReactNode }) {
+  // Named so heading and rows travel together when the list reflows.
   const slug = title.toLowerCase();
   return (
-    <View className="mx-6 mt-8">
-      <View ref={transitionName(`head-${slug}`)} className="mb-2 flex-row items-baseline gap-2">
-        <Text role="heading" aria-level={2} className="text-section font-semibold">{title}</Text>
+    <View className={cn('mx-6', lead ? 'mt-4' : quiet && title === 'Today' ? 'mt-1' : quiet ? 'mt-10' : 'mt-8')}>
+      <View ref={transitionName(`head-${slug}`)} className={cn('flex-row items-baseline gap-2', lead ? 'mb-2' : 'mb-1')}>
+        {/* Desktop: a quiet label over its rows (the page title already leads). */}
+        <Text role="heading" aria-level={2} className={cn(quiet ? 'text-meta text-faint font-medium' : 'font-semibold', !quiet && (lead ? 'text-heading' : 'text-section'))}>{title}</Text>
         {count ? <Text className="text-meta text-ink-2">{count}</Text> : null}
+        {aside ? <Text className="text-meta text-ink-2 ml-auto">{aside}</Text> : null}
       </View>
-      <View ref={transitionName(`list-${slug}`)} className="border-hairline border-y">{children}</View>
+      <View ref={transitionName(`list-${slug}`)}>{children}</View>
     </View>
   );
 }
@@ -234,26 +262,27 @@ function TaskGroup({ title, count, children }: { title: string; count?: number; 
 /**
  * One task: the shared round checkbox, then the title and when it's due. The row opens the task;
  * the checkbox ticks it off. Overdue is said calmly: "Still open" in firmer type, never red.
+ * `hideDate` when the row already sits under its day.
  */
-function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) => void; first?: boolean }) {
+function TaskRow({ task, onToggle, hideDate }: { task: Task; onToggle: (t: Task) => void; hideDate?: boolean }) {
   const overdue = !task.completed && task.due_date && task.due_date < today();
   const meta = [
-    task.due_date ? dayLabel(task.due_date) : null,
+    task.due_date && !hideDate ? dayLabel(task.due_date) : null,
     task.due_time ? hmLabel(task.due_time) : null,
     task.recurrence !== 'none' ? `Repeats ${task.recurrence}` : null,
   ].filter(Boolean).join(' · ');
   // A tick sends one soft ring out from the checkbox; the key restarts it on each tick.
   const [ripple, setRipple] = useState(0);
-  // The divider sits on a plain wrapper so it stays straight; the row's hover tint is rounded.
+  // The row's hover tint is rounded and bleeds past the text edge; there are no dividers.
   // The checkbox is a sibling laid over the row, not inside it: two buttons can't nest.
   return (
-    <View ref={transitionName(`task-${task.id}`)} className={cn('relative', !first && 'border-hairline border-t')}>
+    <View ref={transitionName(`task-${task.id}`)} className="relative">
       <Pressable
         onPress={() => router.push({ pathname: '/task', params: { id: String(task.id) } })}
         accessibilityRole="button"
         accessibilityLabel={`${task.title}${meta ? `, ${meta}` : ''}`}
         className={cn(
-          '-mx-2.5 min-h-14 rounded-lg py-3 pl-[46px] pr-2.5 active:bg-pressed',
+          '-mx-2.5 min-h-12 justify-center rounded-lg py-2.5 pl-[46px] pr-2.5 active:bg-pressed',
           Platform.select({ web: 'hover:bg-hover transition-colors duration-150' }),
           focusRing
         )}
@@ -263,7 +292,7 @@ function TaskRow({ task, onToggle, first }: { task: Task; onToggle: (t: Task) =>
           <Text className={cn('text-meta', overdue ? 'text-foreground font-medium' : 'text-ink-2')}>{overdue ? `Still open · ${meta}` : meta}</Text>
         ) : null}
       </Pressable>
-      <View className="absolute left-0 top-[13px]">
+      <View className="absolute left-0 top-3">
         {ripple && Platform.OS === 'web' ? (
           <View key={ripple} pointerEvents="none" className="mocha-ripple border-primary absolute left-0 top-0 size-5 rounded-full border-[1.5px]" />
         ) : null}
