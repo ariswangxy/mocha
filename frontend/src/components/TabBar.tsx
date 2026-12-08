@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import type { ComponentProps } from 'react';
 import { router, type Tabs } from 'expo-router';
 import { useAuth } from '@/lib/auth';
-import { petSubtitle, useMemories, usePet } from '@/lib/pet';
+import { petSubtitle, useMemoriesState, usePetState } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { colors, fonts, layout, shadow, space, type } from '@/theme';
 import { focusRing } from './Form';
@@ -62,9 +62,13 @@ function BottomBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarP
  */
 function Rail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { state: auth } = useAuth();
-  const pet = usePet();
-  const memories = useMemories();
-  const pinned = memories?.find((m) => m.category === 'instruction');
+  const petState = usePetState();
+  const pet = petState.data;
+  const memoriesState = useMemoriesState();
+  const pinned = memoriesState.data?.find((m) => m.category === 'instruction');
+  // Until the first load settles the plate holds its shape, so it never flashes "Mocha"
+  // before her name arrives.
+  const plateLoading = petState.loading && !pet;
   const who = auth.status === 'signedIn' ? (auth.demo ? 'Demo' : auth.username) : '';
   return (
     <View style={styles.rail}>
@@ -74,11 +78,23 @@ function Rail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps)
         accessibilityLabel={pet?.name ? `${pet.name}'s profile` : 'Profile'}
         style={({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => [styles.plate, hovered && styles.hover, focusRing(focused)]}
       >
-        <PetAvatar size={44} ring={colors.rail} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.name} numberOfLines={1}>{pet?.name || 'Mocha'}</Text>
-          <Text style={styles.plateSub} numberOfLines={2}>{pet?.name ? petSubtitle(pet) : 'Your foster companion'}</Text>
-        </View>
+        {plateLoading ? (
+          <>
+            <View style={styles.placeholderDisc} />
+            <View style={{ flex: 1, gap: 8 }} accessibilityLabel="Loading">
+              <View style={[styles.placeholderBar, { width: '60%', height: 14 }]} />
+              <View style={[styles.placeholderBar, { width: '80%' }]} />
+            </View>
+          </>
+        ) : (
+          <>
+            <PetAvatar size={44} ring={colors.rail} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name} numberOfLines={1}>{pet?.name || 'Mocha'}</Text>
+              <Text style={styles.plateSub} numberOfLines={2}>{pet?.name ? petSubtitle(pet) : 'Your foster companion'}</Text>
+            </View>
+          </>
+        )}
       </Pressable>
 
       <View style={styles.nav} accessibilityRole="tablist">
@@ -122,6 +138,18 @@ function Rail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps)
           </View>
           <Text style={styles.pinnedText} numberOfLines={5}>{pinned.content}</Text>
         </Pressable>
+      ) : memoriesState.error && !memoriesState.data ? (
+        // Never let the rescue's word disappear silently.
+        <View style={[styles.pinned, styles.pinnedError]} accessibilityRole="alert">
+          <Text style={styles.pinnedLabel}>Couldn’t load the rescue’s note</Text>
+          <Pressable
+            onPress={memoriesState.retry}
+            accessibilityRole="button"
+            style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.retry, hovered && { opacity: 0.8 }, focused && styles.railFocus]}
+          >
+            <Text style={styles.retryText}>Try again</Text>
+          </Pressable>
+        </View>
       ) : null}
 
       <View style={{ flex: 1 }} />
@@ -172,6 +200,11 @@ const styles = StyleSheet.create({
   pinned: { marginTop: space.lg, padding: 14, borderRadius: 14, backgroundColor: colors.railRaised, gap: 6 },
   pinnedHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pin: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.onRail, boxShadow: 'inset 0px -2px 0px 0px rgba(0, 0, 0, 0.2)' },
+  pinnedError: { gap: 8 },
+  retry: { alignSelf: 'flex-start', borderRadius: 6, paddingVertical: 2 },
+  retryText: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.onRail, textDecorationLine: 'underline' },
+  placeholderDisc: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.railRaised },
+  placeholderBar: { height: 10, borderRadius: 5, backgroundColor: colors.railRaised },
   pinnedLabel: { fontFamily: fonts.sansBold, fontSize: 12, lineHeight: 16, color: colors.onRail2 },
   pinnedText: { fontFamily: fonts.voice, fontSize: 14, lineHeight: 21, color: colors.onRail },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },

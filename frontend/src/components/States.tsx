@@ -41,10 +41,10 @@ export function SkeletonRows({ count = 3, inset = space.md }: { count?: number; 
 }
 
 /** A list or screen that couldn't load: what happened, and a way to try again. */
-export function LoadError({ message, onRetry, title = "Couldn't load this" }: { message: string; onRetry: () => void | Promise<void>; title?: string }) {
+export function LoadError({ message, onRetry, title = "Couldn't load this", inset = space.md }: { message: string; onRetry: () => void | Promise<void>; title?: string; inset?: number }) {
   const [busy, setBusy] = useState(false);
   return (
-    <View style={states.loadError} accessibilityLiveRegion="polite" accessibilityRole="alert">
+    <View style={[states.loadError, { paddingHorizontal: inset }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
       <Body style={states.loadTitle}>{title}</Body>
       <Caption style={states.loadMessage}>{message}</Caption>
       <PillButton

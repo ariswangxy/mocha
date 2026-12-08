@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
-import { RescuePin, ScreenHeader } from '@/components/ScreenHeader';
+import { RescuePin, RescuePinError, ScreenHeader } from '@/components/ScreenHeader';
 import { AssistantMessage, FadeIn, FailedMessage, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, Welcome } from '@/components/Chat';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { petSubtitle, useMemories, usePet } from '@/lib/pet';
+import { petSubtitle, useMemoriesState, usePet } from '@/lib/pet';
 import { phoneLink } from '@/lib/phone';
 import { LoadError } from '@/components/States';
 import { useData } from '@/lib/store';
@@ -39,7 +39,8 @@ export default function AgentScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
   const pet = usePet();
-  const memories = useMemories();
+  const memoriesState = useMemoriesState();
+  const memories = memoriesState.data;
   const tempId = useRef(-1);
 
   const load = useCallback(async () => {
@@ -170,6 +171,9 @@ export default function AgentScreen() {
 
   const showWelcome = loaded && feed.length === 0 && !thinking && !failed && !loadError;
   const showLoadError = loaded && feed.length === 0 && !failed && !!loadError;
+  // The very first message failed: keep Mocha's welcome above it, so the page still explains
+  // itself and the other quick reply stays one tap away.
+  const welcomeAboveFailure = loaded && feed.length === 0 && !!failed && !loadError;
   const wide = useWide();
   // Desktop: the rail already carries the cat's name plate, so the header introduces Mocha and
   // what it remembers. Phones: the header is the name plate.
@@ -183,8 +187,12 @@ export default function AgentScreen() {
   return (
     <View style={styles.screen}>
       {/* The empty chat is Mocha's first note: on desktop it needs no header above it. */}
-      {showWelcome ? (wide ? null : <ScreenHeader title="Mocha" />) : <ScreenHeader title={header.title} subtitle={header.subtitle} voice={!wide && !!pet?.name} />}
-      {!wide && !showWelcome && pinned ? <RescuePin text={pinned.content} /> : null}
+      {showWelcome || welcomeAboveFailure ? (wide ? null : <ScreenHeader title="Mocha" />) : <ScreenHeader title={header.title} subtitle={header.subtitle} voice={!wide && !!pet?.name} />}
+      {wide || showWelcome || welcomeAboveFailure ? null : pinned ? (
+        <RescuePin text={pinned.content} />
+      ) : memoriesState.error && !memories ? (
+        <RescuePinError onRetry={memoriesState.retry} />
+      ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {!loaded ? (
           <View style={styles.center}><ActivityIndicator color={colors.ink2} /></View>
@@ -203,6 +211,8 @@ export default function AgentScreen() {
             data={rows}
             keyExtractor={(r) => String(r.id)}
             renderItem={renderItem}
+            // The list is inverted, so its footer sits at the top.
+            ListFooterComponent={welcomeAboveFailure ? <Welcome onPick={send} disabled={thinking} large={wide} /> : undefined}
             onEndReached={loadOlder}
             onEndReachedThreshold={0.3}
             // Desktop: a short conversation reads from the top, under the header, not from the floor.

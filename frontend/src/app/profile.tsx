@@ -7,6 +7,7 @@ import { PetAvatar } from '@/components/ScreenHeader';
 import { petSubtitle } from '@/lib/pet';
 import { Chips, DateTimeField, GrowingInput, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
+import { LoadError, SkeletonRows } from '@/components/States';
 import Feather from '@expo/vector-icons/Feather';
 import { phoneLink } from '@/lib/phone';
 import { Body, Caption, Voice } from '@/components/Type';
@@ -47,7 +48,8 @@ export default function ProfileSheet() {
   const [draft, setDraft] = useState<Partial<Pet>>({});
   const [name, setName] = useState('');
   const [memories, setMemories] = useState<Memory[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null); // a save or edit that failed
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -56,9 +58,9 @@ export default function ProfileSheet() {
       setPet(p);
       setMemories(m);
       setName(s.caregiver_name);
-      setError(null);
+      setLoadError(null);
     } catch (e) {
-      setError((e as Error).message);
+      setLoadError((e as Error).message);
     }
   }, []);
 
@@ -89,6 +91,22 @@ export default function ProfileSheet() {
       <SheetHeader title="Profile" cancelLabel={dirty ? 'Cancel' : 'Close'} onSave={dirty ? save : undefined} canSave={!saving} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
         {error ? <Notice text={error} tone="error" /> : null}
+
+        {/* Until her record has loaded there is nothing to edit: a form of placeholders here
+            could be saved over the real profile. */}
+        {!pet ? (
+          loadError ? (
+            <View style={styles.state}>
+              <LoadError title="Couldn't load the profile" message={loadError} onRetry={load} inset={0} />
+            </View>
+          ) : (
+            <View style={styles.state}>
+              <SkeletonRows count={6} inset={0} />
+            </View>
+          )
+        ) : (
+        <>
+        {loadError ? <Notice text={`Couldn't refresh the profile. ${loadError}`} tone="error" /> : null}
 
         {pet && value('name') ? (
           <View style={styles.hero}>
@@ -154,6 +172,9 @@ export default function ProfileSheet() {
         <MemorySection memories={memories} onChanged={() => { bump(['memories']); load(); }} onError={setError} />
 
         <SettingsSection name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} />
+
+        </>
+        )}
 
         <View style={styles.footer}>
           <Voice style={styles.tagline}>Your first foster. You’re not alone.</Voice>
@@ -361,6 +382,7 @@ function SettingsSection({ name, setName, onError, onReset }: {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  state: { marginHorizontal: space.lg, marginTop: space.lg },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginTop: space.md },
   heroName: { fontFamily: fonts.voiceBold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
   heroSub: { fontSize: 14, lineHeight: 20, marginTop: 2 },

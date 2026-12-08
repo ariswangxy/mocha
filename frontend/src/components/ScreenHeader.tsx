@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { coatColors, colors, fonts, radius, shadow, space } from '@/theme';
-import { usePet } from '@/lib/pet';
+import { usePet, usePetState } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { focusRing } from './Form';
 import { Caption, Display } from './Type';
@@ -31,8 +31,12 @@ export function ScreenHeader({ title, subtitle, left, voice }: { title: string; 
  * show, it is Mocha's own mark instead, never an invented cat.
  */
 export function PetAvatar({ size = 36, coat, ring = colors.bg }: { size?: number; coat?: string; ring?: string }) {
-  const pet = usePet();
+  const { data: pet, loading } = usePetState();
   const known = (coat ?? pet?.coat ?? '').trim();
+  // While her record loads, a quiet disc: no "M" flashing before her coat appears.
+  if (!known && coat === undefined && loading && !pet) {
+    return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: ring === colors.rail ? colors.railRaised : colors.accentSoft }} />;
+  }
   if (!known) {
     const onRail = ring === colors.rail;
     return (
@@ -106,7 +110,25 @@ export function RescuePin({ text }: { text: string }) {
   );
 }
 
+/** Phones: the rescue's note couldn't load. Say so, rather than letting it vanish. */
+export function RescuePinError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={[styles.pinStrip, styles.pinError]} accessibilityRole="alert">
+      <View style={styles.pinHead}>
+        <View style={styles.pin} />
+        <Text style={styles.pinLabel}>Couldn’t load the rescue’s note</Text>
+      </View>
+      <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={10} style={({ focused }: { pressed: boolean; focused?: boolean }) => [styles.pinRetry, focusRing(focused)]}>
+        <Text style={styles.pinRetryText}>Try again</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  pinError: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pinRetry: { borderRadius: 6, paddingVertical: 2 },
+  pinRetryText: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink, textDecorationLine: 'underline' },
   voiceTitle: { fontFamily: fonts.voiceBold, letterSpacing: -0.4 },
   pinStrip: {
     marginHorizontal: space.lg,
