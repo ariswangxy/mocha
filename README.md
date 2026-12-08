@@ -37,7 +37,7 @@ Mocha/
         ├── components/     type, header, tab bar, chat, month grid, form controls, sign-in
         ├── lib/            api client, auth, types, dates, notifications, data-change store
         │                   (*.web.ts files are the web versions of native-only pieces)
-        └── theme.ts        design tokens (documented in DESIGN.md: a design language measured from lovable.dev)
+        └── theme.ts        design tokens (documented in DESIGN.md: the fridge-door look, cocoa and cream)
 ```
 
 ## Running it locally
