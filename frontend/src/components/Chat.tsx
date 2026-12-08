@@ -30,11 +30,10 @@ export function UserMessage({ text }: { text: string }) {
   );
 }
 
-/** Mocha speaks unboxed, in Literata, like a note from a friend. Its name heads each turn. */
-export function AssistantMessage({ text, showName }: { text: string; showName?: boolean }) {
+/** Mocha speaks unboxed, in Literata, like a note from a friend. */
+export function AssistantMessage({ text }: { text: string }) {
   return (
     <View style={styles.assistantRow}>
-      {showName ? <Text style={styles.speaker}>Mocha</Text> : null}
       <Voice selectable>{text}</Voice>
     </View>
   );
@@ -331,7 +330,6 @@ const styles = StyleSheet.create({
   inlineAction: { paddingHorizontal: 2, paddingVertical: 2, borderRadius: 4 },
   inlineActionText: { fontFamily: fonts.sansBold, color: colors.ink, textDecorationLine: 'underline' },
   assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: space.sm, maxWidth: 680 },
-  speaker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink2, marginBottom: 4 },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, marginVertical: 4 },
   noticeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.muted },
   noticeText: { flex: 1, color: colors.ink2 },
