@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { addMonths, format, startOfMonth } from 'date-fns';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { useWide } from '@/lib/useWide';
 import { MonthGrid, monthRange } from '@/components/MonthGrid';
 import { Body, Caption, Label, Serif } from '@/components/Type';
 import { Notice } from '@/components/Chat';
@@ -22,6 +23,7 @@ function agendaTitle(day: string) {
 
 export default function CalendarScreen() {
   const { versions } = useData();
+  const wide = useWide(); // desktop: the month and the chosen day side by side
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState(today());
   const [occ, setOcc] = useState<Occurrence[]>([]);
@@ -63,6 +65,8 @@ export default function CalendarScreen() {
         contentContainerStyle={{ paddingBottom: space.xxl }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
+        <View style={wide ? styles.columns : null}>
+        <View style={wide ? styles.monthCol : null}>
         <View style={styles.monthNav}>
           <Pressable hitSlop={12} onPress={() => shift(-1)} accessibilityLabel="Previous month">
             <Feather name="chevron-left" size={20} color={colors.ink2} />
@@ -82,8 +86,9 @@ export default function CalendarScreen() {
           const m = startOfMonth(fromYmd(d));
           if (m.getTime() !== month.getTime()) setMonth(m);
         }} />
+        </View>
 
-        <View style={styles.agenda}>
+        <View style={wide ? styles.agendaSide : styles.agenda}>
           <Label style={styles.agendaTitle}>{agendaTitle(selected)}</Label>
           {error ? <Notice text={error} tone="error" /> : null}
           {dayItems.length === 0 && !error ? <Serif style={styles.empty}>Nothing planned.</Serif> : null}
@@ -116,6 +121,7 @@ export default function CalendarScreen() {
             <Body style={{ color: colors.accentText }}>Add to this day</Body>
           </Pressable>
         </View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -124,6 +130,9 @@ export default function CalendarScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.lg, paddingBottom: space.sm },
+  columns: { flexDirection: 'row', alignItems: 'flex-start' },
+  monthCol: { flex: 3 },
+  agendaSide: { flex: 2, marginLeft: space.md, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.hairline, minHeight: 360 },
   agenda: { marginTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline, paddingTop: space.lg },
   agendaTitle: { marginHorizontal: space.lg, marginBottom: space.sm },
   empty: { marginHorizontal: space.lg, color: colors.ink2, fontFamily: fonts.displayItalic, marginVertical: space.sm },

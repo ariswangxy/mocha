@@ -7,29 +7,40 @@ import * as Haptics from 'expo-haptics';
 import { colors, fonts, space } from '@/theme';
 import { api } from '@/lib/api';
 import { useData } from '@/lib/store';
+import { useWide } from '@/lib/useWide';
 import { Caption, Display } from './Type';
 
 /** Screen title on the left, the cat's profile button on the right. */
 export function ScreenHeader({ title, subtitle, left }: { title: string; subtitle?: string; left?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const wide = useWide(); // on desktop, the profile lives in the sidebar
   return (
-    <View style={[styles.wrap, { paddingTop: insets.top + space.sm }]}>
+    <View style={[styles.wrap, { paddingTop: wide ? space.xl : insets.top + space.sm }]}>
       <View style={{ flex: 1 }}>
         {left}
         <Display numberOfLines={1}>{title}</Display>
         {subtitle ? <Caption style={styles.subtitle}>{subtitle}</Caption> : null}
       </View>
-      <ProfileButton />
+      {wide ? null : <ProfileButton />}
     </View>
   );
 }
 
-function ProfileButton() {
+/** The cat's initial in a soft circle (a person icon until the cat has a name). */
+export function PetAvatar() {
   const { versions } = useData();
   const [initial, setInitial] = useState<string>('');
   useEffect(() => {
     api.getPet().then((p) => setInitial(p.name.trim().charAt(0).toUpperCase())).catch(() => {});
   }, [versions.pet]);
+  return (
+    <View style={styles.avatar}>
+      {initial ? <Text style={styles.initial}>{initial}</Text> : <Feather name="user" size={16} color={colors.accentText} />}
+    </View>
+  );
+}
+
+function ProfileButton() {
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,9 +50,9 @@ function ProfileButton() {
         Haptics.selectionAsync();
         router.push('/profile');
       }}
-      style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.avatarButton, pressed && { opacity: 0.6 }]}
     >
-      {initial ? <Text style={styles.initial}>{initial}</Text> : <Feather name="user" size={16} color={colors.accentText} />}
+      <PetAvatar />
     </Pressable>
   );
 }
@@ -62,7 +73,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
   },
+  avatarButton: { marginTop: 4 },
   initial: { fontFamily: fonts.sansBold, fontSize: 17, color: colors.accentText, marginTop: -1 },
 });

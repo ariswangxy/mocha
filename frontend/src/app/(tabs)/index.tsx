@@ -212,6 +212,14 @@ function Composer({ value, onChange, onSend, disabled, catName }: {
           placeholder={catName ? `Ask anything about ${catName}…` : 'Ask anything…'}
           placeholderTextColor={colors.muted}
           multiline
+          // On the web, Enter sends and Shift+Enter starts a new line, as in most chat apps.
+          onKeyPress={Platform.OS === 'web' ? (e) => {
+            const k = e.nativeEvent as unknown as { key: string; shiftKey?: boolean; isComposing?: boolean };
+            if (k.key === 'Enter' && !k.shiftKey && !k.isComposing) {
+              e.preventDefault();
+              if (canSend) onSend();
+            }
+          } : undefined}
           style={styles.input}
           maxLength={4000}
           accessibilityLabel="Message"

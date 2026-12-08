@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, TextStyle, useWindowDimensions, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, TextStyle, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeIn, Notice } from '@/components/Chat';
@@ -7,12 +7,13 @@ import { PillButton, TextButton } from '@/components/Form';
 import { Caption, Display, Label, Serif } from '@/components/Type';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { colors, fonts, layout, radius, space } from '@/theme';
+import { colors, fonts, radius, space } from '@/theme';
+import { useWide } from '@/lib/useWide';
 
 /** Shown instead of the app until someone signs in. */
 export function SignIn() {
   const insets = useSafeAreaInsets();
-  const wide = useWindowDimensions().width >= layout.wideMin;
+  const wide = useWide();
   const { signIn, startDemo } = useAuth();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [signup, setSignup] = useState<'open' | 'invite' | 'closed' | null>(null);

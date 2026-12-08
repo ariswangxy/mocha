@@ -9,7 +9,8 @@ import { Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces/400Regul
 import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
 import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
 import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { colors, layout } from '@/theme';
+import { colors } from '@/theme';
+import { useWide } from '@/lib/useWide';
 import { SignIn } from '@/components/SignIn';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
@@ -42,19 +43,17 @@ export default function RootLayout() {
 }
 
 /**
- * On the web, a wide window shows Mocha as a phone-width column on a warm backdrop, so a
- * desktop visitor sees it as it looks on a phone. Phones (and narrow browsers) are unchanged.
- * The sign-in page is the exception: on a wide window it lays itself out across the page.
+ * On the web, a medium window (a tablet, a narrow browser) shows Mocha as a phone-width column on
+ * a warm backdrop. A wide window gets the whole page: the sign-in page spreads out, and the app
+ * gets a sidebar (see TabBar). Phones are unchanged.
  */
 function Frame({ children }: { children: ReactNode }) {
-  const { state } = useAuth();
-  const wide = useWindowDimensions().width >= layout.wideMin;
+  const wide = useWide();
   if (Platform.OS !== 'web') return <>{children}</>;
   // Same views either way (only styles change), so resizing never remounts the screen and loses input.
-  const full = wide && state.status !== 'signedIn';
   return (
     <View style={frame.backdrop}>
-      <View style={full ? frame.full : frame.column}>{children}</View>
+      <View style={wide ? frame.full : frame.column}>{children}</View>
     </View>
   );
 }
@@ -77,6 +76,10 @@ const frame = StyleSheet.create({
 /** The app itself, once someone is signed in. Each account gets fresh client state. */
 function Gate() {
   const { state } = useAuth();
+  const wide = useWide();
+  const { width } = useWindowDimensions();
+  // Desktop: the profile and editor sheets keep a form width in the middle of the window.
+  const sheet = { backgroundColor: colors.bg, paddingHorizontal: wide ? Math.max(0, (width - 640) / 2) : 0 };
   if (state.status === 'loading') return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   if (state.status === 'signedOut') return <SignIn />;
   return (
@@ -84,9 +87,9 @@ function Gate() {
       <NotificationSync />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="event" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="task" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="profile" options={{ presentation: 'modal', contentStyle: sheet }} />
+        <Stack.Screen name="event" options={{ presentation: 'modal', contentStyle: sheet }} />
+        <Stack.Screen name="task" options={{ presentation: 'modal', contentStyle: sheet }} />
       </Stack>
     </DataProvider>
   );
