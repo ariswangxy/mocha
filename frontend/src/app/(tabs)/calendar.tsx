@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn, focusRing } from '@/lib/utils';
 import { addMonths, format, startOfMonth } from 'date-fns';
-import { ScreenHeader } from '@/components/ScreenHeader';
+import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { MonthGrid, monthRange } from '@/components/MonthGrid';
 import { LoadError, SkeletonRows } from '@/components/States';
@@ -15,7 +15,7 @@ import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Occurrence } from '@/lib/types';
-import { categoryColor, categoryLabel, colors, space } from '@/theme';
+import { categoryColor, categoryLabel, colors, layout, space } from '@/theme';
 
 const REPEAT: Record<string, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
 
@@ -81,9 +81,10 @@ export default function CalendarScreen() {
     <View className="bg-background flex-1">
       <ScreenHeader title={format(month, 'MMMM')} subtitle={format(month, 'yyyy')} />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: space.xxl }}
+        contentContainerStyle={{ paddingTop: space.md, paddingBottom: space.xxl }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
+        <PageColumn width={layout.calendar}>
         <View className={wide ? 'flex-row items-start gap-8 pr-4' : undefined}>
           <View className={cn('mx-4', wide && 'flex-[3]')}>
             {/* Compact controls: back to today when you've wandered, then previous and next. */}
@@ -157,6 +158,7 @@ export default function CalendarScreen() {
             </View>
           </View>
         </View>
+        </PageColumn>
       </ScrollView>
     </View>
   );

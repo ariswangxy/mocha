@@ -10,7 +10,7 @@ import { Platform, Pressable } from 'react-native';
  */
 const buttonVariants = cva(
   cn(
-    'group relative shrink-0 flex-row items-center justify-center gap-2 rounded-full',
+    'group relative shrink-0 flex-row items-center justify-center gap-2 rounded-lg',
     Platform.select({
       web: cn(
         focusRing,
@@ -22,11 +22,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: cn(
-          'bg-primary active:opacity-90 shadow-sm shadow-foreground/30',
+          'bg-primary active:opacity-90',
           Platform.select({ web: 'hover:opacity-[0.92]' })
         ),
         destructive: cn(
-          'bg-destructive active:opacity-90 shadow-sm shadow-foreground/30',
+          'bg-destructive active:opacity-90',
           Platform.select({ web: 'hover:opacity-[0.92]' })
         ),
         outline: cn(
@@ -38,13 +38,13 @@ const buttonVariants = cva(
         link: '',
       },
       size: {
-        default: cn('h-11 px-5', Platform.select({ web: 'has-[>svg]:px-4' })),
+        default: cn('h-11 px-4', Platform.select({ web: 'md:h-9 md:px-3.5 has-[>svg]:px-3' })),
         sm: cn(
-          'h-[34px] gap-1.5 px-4',
-          Platform.select({ web: "before:absolute before:inset-x-0 before:-inset-y-[6px] before:content-[''] has-[>svg]:px-3" })
+          'h-[34px] gap-1.5 px-3',
+          Platform.select({ web: "md:h-8 md:px-2.5 before:absolute before:inset-x-0 before:-inset-y-[6px] before:content-[''] has-[>svg]:px-2.5" })
         ),
-        lg: cn('h-[46px] px-[22px]', Platform.select({ web: 'has-[>svg]:px-5' })),
-        icon: 'size-11',
+        lg: cn('h-[46px] px-5', Platform.select({ web: 'md:h-10 has-[>svg]:px-4' })),
+        icon: cn('size-11', Platform.select({ web: 'md:size-9' })),
       },
     },
     defaultVariants: {

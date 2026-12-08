@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/text';
 import { usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
-import { space } from '@/theme';
+import { layout } from '@/theme';
 import { PetAvatar } from './PetAvatar';
 
 type ScreenHeaderProps = {
@@ -36,9 +36,9 @@ export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'pa
 
   if (variant === 'sheet') {
     return (
-      <View className="min-h-16 flex-row items-center px-6 pt-2">
+      <View className="border-border min-h-14 flex-row items-center border-b px-6">
         <View className="min-w-20 items-start">{leading}</View>
-        <Text role="heading" aria-level={1} className="text-section flex-1 text-center font-semibold" numberOfLines={1}>
+        <Text role="heading" aria-level={1} className="text-body flex-1 text-center font-semibold" numberOfLines={1}>
           {title}
         </Text>
         <View className="min-w-20 items-end">{trailing}</View>
@@ -47,19 +47,16 @@ export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'pa
   }
 
   const end = trailing === undefined ? (wide ? null : <ProfileButton />) : trailing;
-  // A slim bar, the same 64px on every tab: the title, one quiet line under it, an action at the end.
+  // One bar for every page, the full width of the workspace: the title, a quiet caption beside it
+  // (it wraps under the title when there isn't room), an action at the end, a border below.
   return (
-    <View style={{ paddingTop: wide ? space.md : insets.top }}>
-      <View className="mb-2 min-h-16 flex-row items-center gap-4 px-6 py-2">
-        <View className="min-w-0 flex-1">
+    <View className="border-border bg-background border-b" style={{ paddingTop: wide ? 0 : insets.top }}>
+      <View className="min-h-14 flex-row items-center gap-4 px-6 py-2">
+        <View className="min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-3">
           <Text role="heading" aria-level={1} className="text-heading font-semibold" numberOfLines={1}>
             {title}
           </Text>
-          {subtitle ? (
-            <Text className="text-caption text-muted-foreground" numberOfLines={2}>
-              {subtitle}
-            </Text>
-          ) : null}
+          {subtitle ? <Text className="text-meta text-ink-2">{subtitle}</Text> : null}
         </View>
         {end}
       </View>
@@ -111,7 +108,20 @@ function ProfileButton() {
       }}
       className={cn('-mr-[3px] size-11 items-center justify-center rounded-full active:opacity-70', focusRing)}
     >
-      <PetAvatar size={38} />
+      <PetAvatar size={32} />
     </Pressable>
+  );
+}
+
+/**
+ * A screen's column in the desktop workspace: centred, at most `width` wide (reading width by
+ * default, wider for the calendar). On phones it is simply the full width.
+ */
+export function PageColumn({ width = layout.content, className, children }: { width?: number; className?: string; children: ReactNode }) {
+  const wide = useWide();
+  return (
+    <View className={cn('w-full self-center', className)} style={wide ? { maxWidth: width } : undefined}>
+      {children}
+    </View>
   );
 }

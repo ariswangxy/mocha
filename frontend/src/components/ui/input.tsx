@@ -7,7 +7,7 @@ function Input({ className, ...props }: React.ComponentProps<typeof TextInput> &
       className={cn(
         // A paper field: 44px, 8px corners, a 1px border. Mocha body type (leading-5 keeps iOS from
         // shifting single-line text off centre).
-        'border-input bg-card text-foreground font-sans flex h-11 w-full min-w-0 flex-row items-center rounded-md border px-3.5 py-1 text-body leading-5',
+        'border-input bg-card text-foreground font-sans flex h-11 w-full min-w-0 flex-row items-center rounded-md border px-3 py-1 text-body leading-5 md:h-9',
         props.editable === false &&
         cn(
           'opacity-50',

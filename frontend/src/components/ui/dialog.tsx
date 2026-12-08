@@ -77,7 +77,7 @@ function DialogContent({
         <DialogPrimitive.Content
           className={cn(
             // Paper on the dimmed door: 16px corners, a hairline edge and a soft cocoa drop.
-            'bg-card border-hairline relative z-50 mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 rounded-xl border p-6 shadow-xl shadow-foreground/20 sm:max-w-[440px]',
+            'bg-card border-hairline relative z-50 mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col gap-4 rounded-xl border p-5 shadow-xl shadow-foreground/10 sm:max-w-[440px]',
             Platform.select({
               web: 'animate-in fade-in-0 zoom-in-95 duration-200',
             }),

@@ -259,6 +259,57 @@ components:
 
 # Design System: Mocha
 
+## Direction: Modern Minimal with Soft Warm Accents (web, December 2026)
+
+**This section supersedes the "fridge door" description below wherever they disagree.** The app shell and Chat follow it now; Calendar, Tasks and Profile take it on next, and the rest of this file (and the token list above) will be rewritten to match once they do.
+
+The old door was too beige, too large and too flat: a paper notebook, not a modern product. Mocha is now a calm, white workspace with a quiet warm-grey rail, near-black type and one muted cocoa accent. References: Linear (navigation and type), Claude and ChatGPT (conversation), Notion Calendar (calendar), Todoist (tasks).
+
+**Colour** (`src/theme.ts`):
+
+| Token | Value | Use |
+|---|---|---|
+| `bg`, `surface` | #FFFFFF | the workspace, cards, fields, the composer |
+| `rail` | #F8F7F5 | the desktop navigation rail |
+| `well`, `accentSoft`, `pressed` | #F0EEEB | selected and pressed surfaces, the person's message bubble |
+| `hover` | #F5F3F0 | hover |
+| `border` | #E5E2DE | borders, the rail's edge, the header's rule |
+| `hairline` | #EDEAE6 | quiet dividers inside a group |
+| `ink` | #242424 | text and the primary button (15.5:1) |
+| `ink2` | #6B6661 | secondary text (5.7:1; 5.3:1 on the rail) |
+| `muted` | #7A746E | placeholders and resting icons (4.6:1) |
+| `faint` | #99928C | out-of-month days only (3.0:1) |
+| `brand` | #8B6D55 | muted cocoa: the wordmark, focus rings, small marks; text only on white (4.7:1) |
+
+Brick, sage, the category dots and the caramel (now a small dot on Mocha's suggestions) are unchanged.
+
+**Type:** Hanken Grotesk everywhere in the app; Literata is gone from functional headings (it survives only on the sign-in tagline). Smaller and tighter: page titles 18/24 600, the chat welcome 26/32 600, section headings 14/20 600, body and messages 15 (22 and 24 line height), rows and navigation 14/20, secondary 13/18, captions 12/16. `text-*` class names are unchanged; their values changed.
+
+**Shape and depth:** restrained corners: fields 6px, buttons, cards and menus 8px, the composer and panels 12px; discs only for avatars and dots. Buttons are no longer pills. Shadows are short and soft (a suggestion card, the composer), never coloured.
+
+**Density:** on desktop web (768px and wider) buttons are 36px (32px small), fields 36px, menu rows 36px; phones keep 44px touch targets.
+
+**App shell:** a flat 232px rail on `rail` with a 1px `border` on its right, flush to the window. From the top: the wordmark (a 24px cocoa square with a white "M", then "Mocha" in 15/600); the cat as a compact row (28px avatar, name 14/600, and one short line in `ink-2`, the days together) that opens her profile; the three places as 32px items (16px Lucide icons, 14px labels; the current one on `well` in `ink` at 500, the rest `ink-2` with a `hover` tint); the rescue's latest instruction as a small white card ("From the rescue" with a cocoa pin icon, then up to three lines); and at the foot a 36px "Profile" row with who is signed in ("Demo" in the demo). Pages sit in the white workspace beside it.
+
+**Page header:** one 56px bar across the full workspace with a 1px `border` below: the title (18/24 600), a short caption beside it in `secondary` `ink-2` ("4 memories", "3 open", the year) (wrapping under the title when there isn't room), and an action at the end (the cat's avatar on phones). Sheets use the same bar with Cancel · Title · Save. Each screen then centres its own column (`PageColumn`): 720px for reading, wider for the calendar.
+
+**Chat:** the first tab is now "Chat" (the wordmark already says Mocha).
+- **Empty conversation:** centred horizontally and vertically, and nothing more than: the brand mark, a greeting, "How's Biscuit doing today?" in 26/32 Hanken 600, the composer directly beneath (640px column), then up to three short prompts in one row. No explanatory line, no avatar, no badge; "Demo" shows only at the foot of the rail.
+- **Prompts:** two or three words on the chip ("Still hiding", "Dewormer reminder", "Vet visit questions"; "Preparing for a foster", "My foster is here" on a new account), each sending its full question. Announced by the short label, with the full question as the hint.
+- **Once anything is sent**, even a send that fails, the welcome and its prompts are gone: the conversation starts with the person's own words, in a 720px reading column with the composer at the foot.
+- **Failed send:** under the faded bubble, one line ("Not sent." in brick, then the reason in `ink-2`), one row of ghost actions (Retry, Edit, and Call rescue or Rescue contact), and the safety line in cocoa-black 500: "If Biscuit seems unwell, call your rescue or a vet now." No divider.
+- **Messages:** Mocha unboxed at 15/24; the person in a `well` bubble with 12px corners, max 80% wide.
+- **Suggestions from Mocha:** a white card with a 1px `border`, 8px corners and a soft drop, marked "Mocha suggests" beside a small caramel dot; the action is a small near-black button, "Not now" a ghost.
+- **Composer:** a white field, 56px tall at rest, with 12px corners, a 1px `border` and a soft layered drop (`shadow.composer`). While you type, the border turns cocoa at 40% and a faint 4px cocoa halo appears (`shadow.composerFocus`), easing in over 200ms. The send button is a 32px rounded square: cocoa with a white arrow when there's text (90% on hover, a 0.95 press), `well` with a `faint` arrow when not.
+
+**Personality, kept quiet:**
+- **Brand mark** (`components/BrandMark.tsx`): a white Lucide paw print on a cocoa tile (corners about 28% of its size) with a faint top light (`shadow.brand`). 24px beside "Mocha" in the rail; 44px at the top of the welcome with a 6px cocoa halo at 8% (`shadow.brandHalo`). It is the only filled cocoa shape on a screen, apart from the send button.
+- **Cocoa is for meaning:** the mark, the current place's icon in the rail, the welcome's greeting, the prompts' icons, focus rings and the composer's focus. Never large fills, body text or backgrounds.
+- **Welcome:** above the question (there is no line under it), a greeting by the device's clock ("Good morning", "Good afternoon", "Good evening", "Up late") in `secondary` 500 cocoa.
+- **Suggested prompts:** 36px chips, each with a Lucide icon in cocoa that says what it's about (eye-off for hiding, bell-plus for a reminder, stethoscope for the vet; house and cat for the onboarding replies) and its short label in `secondary`. On hover the border warms to cocoa at 30% and the chip lifts 1px with a soft shadow (`shadow.lift`), over 150ms; pressing settles it to 0.98.
+- **Mocha's suggestions** are marked with a small caramel sparkle and "Mocha suggests" in `magnet-ink`.
+- **Motion** stays small: colour, border and 1px lifts over 100 to 200ms, ease-out. No gradients, glass or large animation.
+
 Source of truth: [`frontend/src/theme.ts`](frontend/src/theme.ts) (React Native, every platform). Tailwind (NativeWind) reads it directly, so class names and `StyleSheet` code share one set of values; see [Implementation](#implementation). CSS mirror: [`frontend/design/tokens.css`](frontend/design/tokens.css), maintained by hand for plain web surfaces outside the app. If this file and `theme.ts` ever disagree, `theme.ts` wins and this file is stale. The app shell (`components/TabBar.tsx`, `ScreenHeader.tsx`, `PetAvatar.tsx`, `RescuePin.tsx`) is built on the shared component library in `components/ui/`. Screen content is still built from the hand-written components (`components/Chat.tsx`, `Form.tsx`, `Type.tsx`, `States.tsx`, `SignIn.tsx`, `MonthGrid.tsx`) and moves to the library screen by screen.
 
 ## Overview

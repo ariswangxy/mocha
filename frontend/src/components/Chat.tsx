@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowUpRight, BookmarkCheck, Check, CircleExclamationPoint, Pencil, Phone, RotateCcw } from 'lucide-react-native';
+import { ArrowUpRight, BookmarkCheck, Check, CircleExclamationPoint, Pencil, Phone, RotateCcw, Sparkles } from 'lucide-react-native';
+import { BrandMark } from './BrandMark';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -9,7 +10,6 @@ import { Text } from '@/components/ui/text';
 import { cn, focusRing } from '@/lib/utils';
 import { categoryColor, colors, motion, shadow } from '@/theme';
 import type { ProposalData, ProposalItem } from '@/lib/types';
-import { PetAvatar } from './PetAvatar';
 
 const native = Platform.OS !== 'web';
 
@@ -24,13 +24,13 @@ export function FadeIn({ children, delay = 0 }: { children: React.ReactNode; del
 }
 
 // Every turn shares one rhythm: 10px above and below, so turns sit 20px apart, at the page inset.
-const turn = 'my-2.5 px-6';
+const turn = 'my-2 px-6';
 
 /** The person's own words: a soft accent bubble on the right, its tail corner tucked in. */
 export function UserMessage({ text }: { text: string }) {
   return (
     <View className={cn(turn, 'items-end')}>
-      <View className="bg-secondary max-w-[82%] rounded-2xl rounded-br-md px-4 py-2.5">
+      <View className="bg-secondary max-w-[80%] rounded-xl px-3.5 py-2">
         <Text selectable className="text-message">
           {text}
         </Text>
@@ -44,7 +44,7 @@ export function AssistantMessage({ text, remembered }: { text: string; remembere
   // Blank lines become paragraph gaps rather than a full empty line.
   const paragraphs = text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
   return (
-    <View className={cn(turn, 'max-w-[680px] gap-3 pr-8')}>
+    <View className={cn(turn, 'gap-2.5')}>
       {paragraphs.map((t, i) => (
         <Text key={i} selectable className="text-message">
           {t}
@@ -108,31 +108,31 @@ export function FailedMessage({
 }) {
   return (
     <View className={cn(turn, 'items-end')} accessibilityLiveRegion="polite">
-      <View className="bg-secondary max-w-[82%] rounded-2xl rounded-br-md px-4 py-2.5 opacity-70">
+      <View className="bg-secondary max-w-[80%] rounded-xl px-3.5 py-2 opacity-70">
         <Text selectable className="text-message">
           {text}
         </Text>
       </View>
       {/* What went wrong and what to do, left-aligned in a column that ends with the bubble. */}
-      <View className="mt-1 w-full max-w-[440px] items-start">
-        <View className="-ml-1 flex-row items-center gap-1">
-          <Icon as={CircleExclamationPoint} size={14} className="text-destructive" />
-          <Text className="text-meta text-destructive mr-1 font-medium">Not sent</Text>
+      <View className="mt-1.5 w-full max-w-[440px] items-start gap-1">
+        <View className="flex-row items-start gap-1.5">
+          <Icon as={CircleExclamationPoint} size={14} className="text-destructive mt-0.5" />
+          <Text className="text-meta text-ink-2 flex-1">
+            <Text className="text-meta text-destructive font-medium">Not sent. </Text>
+            {reason}
+          </Text>
+        </View>
+        <View className="-ml-1 flex-row flex-wrap items-center gap-x-1">
           <InlineAction label="Retry" icon={RotateCcw} onPress={onRetry} />
           <InlineAction label="Edit" icon={Pencil} onPress={onEdit} />
-        </View>
-        <Text className="text-meta text-ink-2">{reason}</Text>
-        {/* The safety line is the one thing here that must be read: full ink, readable size. */}
-        <View className="border-hairline mt-3 items-start gap-0.5 self-stretch border-t pt-2">
-          <Text className="text-body-sm font-medium">
-            If {catName || 'your cat'} seems unwell, don’t wait for Mocha: call your rescue or a vet.
-          </Text>
           {rescueCall ? (
-            <InlineAction label="Call your rescue" icon={Phone} onPress={() => Linking.openURL(rescueCall)} />
+            <InlineAction label="Call rescue" icon={Phone} onPress={() => Linking.openURL(rescueCall)} />
           ) : (
-            <InlineAction label="Your rescue’s contact details" icon={ArrowUpRight} onPress={() => router.push('/profile')} />
+            <InlineAction label="Rescue contact" icon={Phone} onPress={() => router.push('/profile')} />
           )}
         </View>
+        {/* The one line here that must be read: kept, at full ink. */}
+        <Text className="text-meta font-medium">If {catName || 'your cat'} seems unwell, call your rescue or a vet now.</Text>
       </View>
     </View>
   );
@@ -177,14 +177,14 @@ export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; bus
   const one = data.items.length === 1;
   const hang = data.items.some((it) => it.category);
   return (
-    <PinnedNote accessibilityLabel="Mocha suggests">
+    <SuggestionCard>
       {data.items.map((item, i) => (
         <View key={i} className={cn('py-2', hang && 'pl-4', i > 0 && 'border-hairline border-t')}>
           {/* A hanging category dot: titles line up whether or not an item has one. */}
           {item.category ? (
-            <View className="absolute left-0 top-[17px] size-2 rounded-full" style={{ backgroundColor: categoryColor[item.category] }} />
+            <View className="absolute left-0 top-[15px] size-2 rounded-full" style={{ backgroundColor: categoryColor[item.category] }} />
           ) : null}
-          <Text className="text-section font-semibold">{item.title}</Text>
+          <Text className="text-body font-semibold">{item.title}</Text>
           <Text className="text-meta text-ink-2 mt-0.5">{one ? item.detail : `${item.verb} · ${item.detail}`}</Text>
         </View>
       ))}
@@ -196,7 +196,25 @@ export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; bus
           <Text className="text-ink-2">Not now</Text>
         </Button>
       </View>
-    </PinnedNote>
+    </SuggestionCard>
+  );
+}
+
+/**
+ * Mocha's suggestion: a white card with a border and a soft drop, marked by a small caramel dot
+ * (the one place the caramel appears). It fades in once.
+ */
+function SuggestionCard({ children }: { children: React.ReactNode }) {
+  return (
+    <View className="mx-6 my-2 max-w-[460px] self-start">
+      <View className="bg-card border-border rounded-lg border px-4 pb-3 pt-3" style={{ boxShadow: shadow.note }} accessibilityLabel="Mocha suggests">
+        <View className="mb-1 flex-row items-center gap-1.5">
+          <Icon as={Sparkles} size={12} strokeWidth={2} className="text-magnet" />
+          <Text className="text-caption text-magnet-ink font-medium">Mocha suggests</Text>
+        </View>
+        {children}
+      </View>
+    </View>
   );
 }
 
@@ -313,87 +331,85 @@ export function TypingDots() {
 }
 
 /**
- * The start of a conversation, made for this cat: her avatar, a short personal question and one
- * line of reassurance. In the demo a quiet badge says she is a sample. Below, up to three things
- * to say, as quiet paper rows. On a fresh account those are the onboarding replies, and the first
- * tap wins, so a double tap can't send twice.
+ * The empty conversation's welcome: the mark, a greeting by the clock and one personal question,
+ * centred, with the composer and the prompts under it (see the chat screen). It goes once anything
+ * is sent.
  */
-export function Intro({
-  petName,
-  demo,
-  options = [],
-  onPick,
-  disabled,
-  once,
-  large,
-}: {
-  petName?: string;
-  demo?: boolean;
-  options?: string[];
-  onPick?: (text: string) => void;
-  disabled?: boolean;
-  once?: boolean;
-  large?: boolean;
-}) {
-  const [picked, setPicked] = useState(false);
-  const off = disabled || (once && picked);
-  const choose = (t: string) => {
-    if (off) return;
-    setPicked(true);
-    onPick?.(t);
-  };
+export function Intro({ petName }: { petName?: string }) {
   const name = petName?.trim();
+  const title = name ? `How’s ${name} doing today?` : 'How can I help with your foster?';
   return (
-    <View className={cn('max-w-[620px] px-6 pb-4', large ? 'pt-10' : 'pt-6')}>
-      <FadeIn>
-        {/* Phones already show her avatar in the top bar, so the intro carries it only on desktop. */}
-        {large || demo ? (
-        <View className="mb-5 flex-row items-center gap-3">
-          {large ? <PetAvatar size={40} /> : null}
-          {demo ? (
-            <Badge variant="secondary" className="px-2.5 py-1">
-              <Text>{name ? `Demo · ${name} is a sample foster kitten` : 'Demo · a sample foster kitten'}</Text>
-            </Badge>
-          ) : null}
-        </View>
-        ) : null}
-        <Text role="heading" aria-level={2} className="font-voice-semibold text-hero">
-          {name ? `How’s ${name} doing today?` : 'How can I help with your foster?'}
-        </Text>
-        <Text className="text-message text-ink-2 mt-1.5">I’m here for the little questions and the big worries.</Text>
-      </FadeIn>
-      {options.length ? (
-        <FadeIn delay={160}>
-          <View className="mt-6 max-w-[520px] gap-2">
-            {options.slice(0, 3).map((t) => (
-              <Pressable
-                key={t}
-                onPress={() => choose(t)}
-                disabled={off}
-                accessibilityRole="button"
-                className={cn(
-                  'bg-card border-hairline group min-h-12 flex-row items-center gap-3 rounded-xl border px-4 py-3 active:bg-pressed',
-                  Platform.select({ web: 'hover:border-border hover:bg-well transition-colors duration-150' }),
-                  off && 'opacity-45',
-                  focusRing
-                )}
-              >
-                <Text className="text-body-sm flex-1">{t}</Text>
-                <Icon
-                  as={ArrowUpRight}
-                  size={16}
-                  strokeWidth={1.75}
-                  className={cn('text-placeholder', Platform.select({ web: 'group-hover:text-foreground transition-colors' }))}
-                />
-              </Pressable>
-            ))}
-          </View>
-        </FadeIn>
-      ) : null}
-    </View>
+    <FadeIn>
+      <View className="items-center px-6">
+        <BrandMark size={44} halo />
+        <Text className="text-meta text-brand mt-5 font-medium">{greeting()}</Text>
+        <Text role="heading" aria-level={2} className="text-hero mt-1 text-center font-semibold">{title}</Text>
+      </View>
+    </FadeIn>
   );
 }
 
+/**
+ * Things to say, as compact chips that send when pressed: the onboarding replies on a fresh
+ * account (the first tap wins, so a double tap can't send twice), the demo prompts until the first
+ * message.
+ */
+/** "Good morning" and so on, by the device's clock: the welcome says hello like a person would. */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/** A suggested prompt: a short `label` on the chip, the full `text` it sends. */
+export type Prompt = { label: string; text: string; icon: typeof Check };
+
+export function Suggestions({ options, onPick, disabled, once }: { options: Prompt[]; onPick: (t: string) => void; disabled?: boolean; once?: boolean }) {
+  const [picked, setPicked] = useState(false);
+  const off = disabled || (once && picked);
+  if (!options.length) return null;
+  return (
+    <FadeIn delay={120}>
+      <View className="flex-row flex-wrap justify-center gap-2 px-6">
+        {options.slice(0, 3).map(({ label, text: t, icon }) => (
+          <Prompt key={t} label={label} text={t} icon={icon} off={off} onPress={() => {
+            if (off) return;
+            setPicked(true);
+            onPick(t);
+          }} />
+        ))}
+      </View>
+    </FadeIn>
+  );
+}
+
+/**
+ * One suggested prompt: a cocoa icon that says what it's about, the words, and on hover a hair of
+ * lift, a firmer border and the arrow turning cocoa. Pressing settles it back.
+ */
+function Prompt({ label, text, icon, off, onPress }: { label: string; text: string; icon: typeof Check; off?: boolean; onPress: () => void }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <Pressable
+      onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={`Sends: ${text}`}
+      className={cn(
+        'bg-card border-border group min-h-9 flex-row items-center gap-2 rounded-lg border px-3 py-1.5 active:scale-[0.98] active:bg-well',
+        Platform.select({ web: 'hover:border-brand/30 hover:-translate-y-px transition-all duration-150 ease-out' }),
+        off && 'opacity-45',
+        focusRing
+      )}
+      style={hover && !off ? { boxShadow: shadow.lift } : undefined}
+    >
+      <Icon as={icon} size={15} strokeWidth={1.75} className="text-brand" />
+      <Text className="text-meta">{label}</Text>
+    </Pressable>
+  );
+}
 
 // Animated views take plain styles: NativeWind's className isn't relied on for Animated components.
 const pinStyles = StyleSheet.create({

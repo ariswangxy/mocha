@@ -35,9 +35,9 @@ module.exports = {
       },
       fontSize,
       colors: { ...semanticColors, ...mochaColors },
-      // lg 12 for controls, md 8 for fields, xl 16 for the composer and dialogs; note, field, pill by name.
+      // sm 4, md 6 (fields), lg 8 (controls, buttons, cards), xl 12 (the composer, panels); note, field, pill by name.
       borderRadius: {
-        sm: px(radius.sm - 6),
+        sm: px(radius.field - 2),
         md: px(radius.field),
         lg: px(radius.sm),
         xl: px(radius.md),

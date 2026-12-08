@@ -1,39 +1,40 @@
 /**
- * Mocha's design tokens: "the fridge door" of a foster home. A cream door with white paper
- * notes and cocoa ink; an oatmeal rail on desktop; one caramel magnet that belongs to
- * Mocha's suggestions and nothing else. Hierarchy comes from type and hairlines, not boxes:
- * only notes and the composer are raised paper. See DESIGN.md for the full system.
+ * Mocha's design tokens: modern minimal with soft warm accents. A white workspace, a quiet
+ * warm-grey rail, near-black text, and one muted cocoa accent for focus, marks and the brand.
+ * Hierarchy comes from type weight, spacing and the odd surface, not from heavy boxes.
+ * See DESIGN.md for the full system.
  *
- * Every text colour here clears 4.5:1 on both the cream ground and white paper.
+ * Every text colour here clears 4.5:1 on white (and on the rail), except `faint`.
  */
 
 export const colors = {
-  bg: '#FAF6F0', // the cream door: every screen's ground
-  surface: '#FFFDF9', // paper: notes, the composer, inputs, sheets' raised parts
-  well: '#F3ECE2', // a step below the ground: hover fills, the web surround
-  ink: '#2E211A', // cocoa ink: text, icons, the primary action (14.5:1 on bg)
-  ink2: '#6B5749', // secondary text (6.3:1)
-  muted: '#7A6658', // placeholders, resting icons (5.0:1)
-  faint: '#9C8A7C', // de-emphasised but still tappable: days outside the month (3.1:1)
-  hairline: 'rgba(46, 33, 26, 0.12)', // dividers and rings
-  border: 'rgba(46, 33, 26, 0.16)', // 1px borders on fields such as the composer
-  accent: '#2E211A', // primary buttons: a cocoa pill
-  onAccent: '#FAF6F0',
-  accentText: '#2E211A',
-  accentSoft: '#EFE3D4', // the person's own messages, selected fills
-  hover: 'rgba(46, 33, 26, 0.05)',
-  pressed: 'rgba(46, 33, 26, 0.09)',
-  focus: '#2E211A', // focus rings are cocoa, 2px, never the magnet colour
+  bg: '#FFFFFF', // the workspace: every screen's ground
+  surface: '#FFFFFF', // cards, the composer, inputs, sheets
+  well: '#F0EEEB', // hover and selected surfaces
+  ink: '#242424', // primary text, icons, the primary action (15.5:1)
+  ink2: '#6B6661', // secondary text (5.7:1 on white, 5.3:1 on the rail)
+  muted: '#7A746E', // placeholders, resting icons (4.6:1)
+  faint: '#99928C', // days outside the month only (3.0:1)
+  hairline: '#EDEAE6', // quiet dividers inside a group
+  border: '#E5E2DE', // borders: fields, cards, the rail's edge
+  accent: '#242424', // primary buttons: near-black
+  onAccent: '#FFFFFF',
+  accentText: '#242424',
+  accentSoft: '#F0EEEB', // the person's own messages, selected fills
+  brand: '#8B6D55', // muted cocoa: focus, the wordmark, today, small marks (4.7:1 on white)
+  hover: '#F5F3F0',
+  pressed: '#F0EEEB',
+  focus: '#8B6D55', // focus rings: 2px cocoa
   danger: '#B3412E', // brick: destructive actions and failures only
   success: '#5E7D58', // sage: the check on something that landed
   magnet: '#C47A3D', // caramel: Mocha's suggestions, and only those
-  magnetInk: '#95561F', // caramel text on cream or paper (5.4:1)
-  rail: '#F1ECE5', // desktop sidebar: oatmeal
-  railRaised: 'rgba(46, 33, 26, 0.07)', // hover and the selected item on the rail
-  onRail: '#2E211A', // text on the rail (13.3:1)
-  onRail2: '#6B5749', // secondary text on the rail (5.8:1)
-  backdrop: '#F3ECE2', // web surround of the phone-width column
-  scrim: 'rgba(46, 33, 26, 0.32)', // behind a dialog: cocoa, never black
+  magnetInk: '#95561F', // caramel text on white (5.4:1)
+  rail: '#F8F7F5', // desktop navigation rail
+  railRaised: '#F0EEEB', // hover and the selected item on the rail
+  onRail: '#242424', // text on the rail
+  onRail2: '#6B6661', // secondary text on the rail (5.3:1)
+  backdrop: '#F8F7F5', // web surround of the phone-width column
+  scrim: 'rgba(36, 36, 36, 0.28)', // behind a dialog
 } as const;
 
 export const fonts = {
@@ -42,8 +43,7 @@ export const fonts = {
   sansMedium: 'HankenGrotesk_500Medium',
   sansBold: 'HankenGrotesk_600SemiBold',
   display: 'HankenGrotesk_600SemiBold', // screen titles
-  // Literata, a reading serif, is kept for the cat's name and the odd editorial heading.
-  // Everything people read at length (chat, notes, body text) is in Hanken Grotesk.
+  // Literata survives only on the sign-in page's tagline. Everything in the app is Hanken Grotesk.
   voice: 'Literata_400Regular',
   voiceBold: 'Literata_600SemiBold',
 } as const;
@@ -54,32 +54,42 @@ export const fonts = {
  * Weights: 600 for headings only, 500 for navigation, buttons and small labels, 400 for reading.
  */
 export const type = {
-  hero: { fontSize: 30, lineHeight: 36, letterSpacing: -0.5 }, // editorial welcome line (Literata 600)
-  display: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6 }, // main page heading (Hanken 600)
-  petName: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 }, // the cat's name and the wordmark (Literata 600)
-  heading: { fontSize: 24, lineHeight: 30, letterSpacing: -0.4 }, // an editor sheet's title field (Hanken 600)
-  section: { fontSize: 16, lineHeight: 24 }, // section and note headings (Hanken 600)
-  voice: { fontSize: 17, lineHeight: 26 }, // editorial lines such as the tagline (Literata 400)
-  message: { fontSize: 16, lineHeight: 26 }, // chat messages, about 1.6x (Hanken 400)
-  body: { fontSize: 16, lineHeight: 24 }, // general body and form fields (Hanken 400)
-  bodySm: { fontSize: 15, lineHeight: 22 }, // compact body: pinned notes, field labels (Hanken 400/500)
-  nav: { fontSize: 15, lineHeight: 20 }, // navigation (Hanken 500)
+  hero: { fontSize: 26, lineHeight: 32, letterSpacing: -0.4 }, // the chat welcome (Hanken 600)
+  display: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 }, // sign-in title (Hanken 600)
+  petName: { fontSize: 20, lineHeight: 26, letterSpacing: -0.2 }, // the cat's name in the profile header (Hanken 600)
+  heading: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 }, // page titles; an editor's title field (Hanken 600)
+  section: { fontSize: 14, lineHeight: 20 }, // section and card headings (Hanken 600)
+  voice: { fontSize: 17, lineHeight: 26 }, // sign-in tagline only (Literata 400)
+  message: { fontSize: 15, lineHeight: 24 }, // chat messages (Hanken 400)
+  body: { fontSize: 15, lineHeight: 22 }, // general body and form fields (Hanken 400)
+  bodySm: { fontSize: 14, lineHeight: 20 }, // compact body: rows, labels, the rail (Hanken 400/500)
+  nav: { fontSize: 14, lineHeight: 20 }, // navigation (Hanken 500)
   button: { fontSize: 14, lineHeight: 20 }, // button and chip labels (Hanken 500)
   secondary: { fontSize: 13, lineHeight: 18 }, // secondary information (Hanken 400; 500 for small labels)
   caption: { fontSize: 12, lineHeight: 16 }, // captions and tiny labels (Hanken 400/500)
 } as const;
 
 /** Space between paragraphs of reading text. */
-export const paragraphGap = 12;
+export const paragraphGap = 10;
 
 export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
-/** Corners: fields and small rows 8, notes 8, controls 12, the composer and quick-add 16, buttons as pills. */
-export const radius = { field: 8, note: 8, sm: 12, md: 16, pill: 999 } as const;
+/** Corners, restrained: fields 6, controls, buttons and cards 8, the composer and panels 12. Pills only for discs. */
+export const radius = { field: 6, note: 8, sm: 8, md: 12, pill: 999 } as const;
 
 export const shadow = {
-  /** A paper note held to the door: a hairline edge and a soft drop below. */
-  note: '0px 1px 0px 0px rgba(46, 33, 26, 0.06), 0px 14px 28px -14px rgba(46, 33, 26, 0.35)',
+  /** A raised card (a suggestion, the rescue note on phones): a soft, short drop. */
+  note: '0px 1px 2px 0px rgba(36, 36, 36, 0.05), 0px 4px 12px -2px rgba(36, 36, 36, 0.07)',
+  /** The composer: lifted off the page by a soft, layered drop. */
+  composer: '0px 1px 2px 0px rgba(36, 36, 36, 0.04), 0px 8px 24px -12px rgba(36, 36, 36, 0.14)',
+  /** The composer while you type: the same drop and a faint cocoa halo. */
+  composerFocus: '0px 1px 2px 0px rgba(36, 36, 36, 0.04), 0px 8px 24px -12px rgba(36, 36, 36, 0.14), 0px 0px 0px 4px rgba(139, 109, 85, 0.10)',
+  /** The brand tile: a faint top light and a short cocoa drop. */
+  brand: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.22), 0px 1px 2px 0px rgba(139, 109, 85, 0.35)',
+  /** The brand tile on the welcome, with a soft cocoa halo around it. */
+  brandHalo: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.22), 0px 2px 6px -1px rgba(139, 109, 85, 0.35), 0px 0px 0px 6px rgba(139, 109, 85, 0.08)',
+  /** A suggested prompt under the pointer: lifted a hair. */
+  lift: '0px 2px 6px -2px rgba(36, 36, 36, 0.10)',
   /** The magnet: a domed disc with its own small drop. */
   magnet: 'inset 0px -3px 0px 0px rgba(0, 0, 0, 0.18), 0px 3px 6px 0px rgba(46, 33, 26, 0.3)',
   /** Primary pill: a faint top light and a short drop. */
@@ -89,8 +99,6 @@ export const shadow = {
   input: 'inset 0px 0px 0px 1px rgba(46, 33, 26, 0.2)',
   inputFocus: 'inset 0px 0px 0px 1.5px #2E211A',
   inputError: 'inset 0px 0px 0px 1.5px #B3412E',
-  /** The selected item in the sidebar: paper lifted a hair off the oatmeal panel. */
-  navItem: '0px 0px 0px 1px rgba(46, 33, 26, 0.06), 0px 1px 2px 0px rgba(46, 33, 26, 0.08)',
 } as const;
 
 export const motion = {
@@ -102,10 +110,10 @@ export const motion = {
 } as const;
 
 /**
- * Web windows at least this wide get the desktop layout: an inset oatmeal sidebar and centred
- * screens. `sidebar` is the room it takes, including `sidebarInset` of cream on every side of the panel.
+ * Web windows at least this wide get the desktop layout: the navigation rail (`sidebar` wide) and a
+ * white workspace where each screen centres its own column (`content` for reading, `calendar` wider).
  */
-export const layout = { wideMin: 860, sidebar: 240, sidebarInset: 12, content: 760, calendar: 1040 } as const;
+export const layout = { wideMin: 860, sidebar: 232, content: 720, calendar: 1120 } as const;
 
 /** Category magnets: muted, distinct from each other and from Mocha's caramel. Dots only. */
 export const categoryColor: Record<string, string> = {
@@ -181,6 +189,7 @@ export const mochaColors = {
   success: colors.success,
   magnet: colors.magnet,
   'magnet-ink': colors.magnetInk,
+  brand: colors.brand,
   scrim: colors.scrim,
   rail: colors.rail,
   'rail-raised': colors.railRaised,

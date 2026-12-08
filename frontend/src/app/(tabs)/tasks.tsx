@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn, focusRing } from '@/lib/utils';
 import * as Haptics from 'expo-haptics';
-import { ScreenHeader } from '@/components/ScreenHeader';
+import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
 import { Notice } from '@/components/Chat';
 import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
@@ -94,9 +94,10 @@ export default function TasksScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: space.xxl }}
+          contentContainerStyle={{ paddingTop: space.lg, paddingBottom: space.xxl }}
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         >
+          <PageColumn>
           {/* The one way to add a task: type and press return (or Add); Details opens the full editor. */}
           <View className="bg-card border-border mx-6 min-h-[52px] flex-row items-center gap-2 rounded-xl border py-1 pl-3.5 pr-1.5">
             <Icon as={Plus} size={18} className="text-placeholder" />
@@ -172,6 +173,7 @@ export default function TasksScreen() {
               ) : null}
             </View>
           ) : null}
+          </PageColumn>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

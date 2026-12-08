@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { ArrowUp } from 'lucide-react-native';
+import { ArrowUp, BellPlus, Cat, EyeOff, House, Stethoscope } from 'lucide-react-native';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RescuePin, RescuePinError } from '@/components/RescuePin';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { AssistantMessage, FadeIn, FailedMessage, Intro, Notice, ProposalCard, TypingDots, UserMessage } from '@/components/Chat';
+import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
+import { AssistantMessage, FadeIn, FailedMessage, Intro, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, type Prompt } from '@/components/Chat';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useMemoriesState, usePet } from '@/lib/pet';
@@ -16,10 +16,13 @@ import { useData } from '@/lib/store';
 import { useWide } from '@/lib/useWide';
 import type { DataKind, FeedItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { colors, space } from '@/theme';
+import { colors, layout, shadow, space } from '@/theme';
 
 /** Fresh accounts: onboarding starts as a conversation. */
-const ONBOARDING_REPLIES = ["I'm preparing for a foster cat", 'My foster cat is already here'];
+const ONBOARDING_REPLIES: Prompt[] = [
+  { label: 'Preparing for a foster', text: "I'm preparing for a foster cat", icon: House },
+  { label: 'My foster is here', text: 'My foster cat is already here', icon: Cat },
+];
 
 /**
  * The demo's seeded greeting (backend/app/demo.py, WELCOME). The intro says the same thing in
@@ -28,10 +31,11 @@ const ONBOARDING_REPLIES = ["I'm preparing for a foster cat", 'My foster cat is 
  */
 const DEMO_GREETING_PREFIX = 'Hi! This is a demo of Mocha';
 
-const DEMO_SUGGESTIONS = [
-  "She's still hiding under the bed. Is that normal?",
-  'Remind me to give her dewormer on Saturday at 9am',
-  'What should I ask at her vet check-up?',
+// Short labels on the chips; each sends the full question.
+const DEMO_SUGGESTIONS: Prompt[] = [
+  { label: 'Still hiding', text: "She's still hiding under the bed. Is that normal?", icon: EyeOff },
+  { label: 'Dewormer reminder', text: 'Remind me to give her dewormer on Saturday at 9am', icon: BellPlus },
+  { label: 'Vet visit questions', text: 'What should I ask at her vet check-up?', icon: Stethoscope },
 ];
 
 type Failed = { text: string; reason: string };
@@ -201,32 +205,27 @@ export default function AgentScreen() {
   // and the other quick reply stays one tap away.
   const welcomeAboveFailure = loaded && shown.length === 0 && !!failed && !loadError;
   const wide = useWide();
-  // A compact "Mocha" heading, with what it remembers as quiet secondary text.
+  // The page title, with what Mocha remembers as its quiet caption.
   const memoryCount = memories?.length ?? 0;
   const pinned = memories?.find((m) => m.category === 'instruction');
-  const subtitle = memoryCount ? `Remembers ${memoryCount} ${memoryCount === 1 ? 'thing' : 'things'}${pet?.name ? ` about ${pet.name}` : ''}` : undefined;
-  // The demo's three prompts, until the visitor has said something.
+  const subtitle = memoryCount ? `${memoryCount} ${memoryCount === 1 ? 'memory' : 'memories'}` : undefined;
+  // The demo's three prompts, until the visitor has said something; a fresh account's onboarding replies.
   const showSuggestions = demo && loaded && !thinking && !feed.some((i) => i.kind === 'user');
-  const intro = (
-    <Intro
-      petName={pet?.name}
-      demo={demo}
-      options={demo ? (showSuggestions ? DEMO_SUGGESTIONS : []) : ONBOARDING_REPLIES}
-      onPick={send}
-      disabled={thinking}
-      once={!demo}
-      large={wide}
-    />
+  const suggestions = (
+    <Suggestions options={demo ? (showSuggestions ? DEMO_SUGGESTIONS : []) : ONBOARDING_REPLIES} onPick={send} disabled={thinking} once={!demo} />
+  );
+  const composer = (
+    <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} />
   );
 
   return (
     <View className="bg-background flex-1">
-      <ScreenHeader title="Mocha" subtitle={subtitle} />
+      <ScreenHeader title="Chat" subtitle={subtitle} />
       {/* Phones: the rescue's note under the header, out of the way while typing. */}
       {wide || showWelcome || welcomeAboveFailure || composing ? null : pinned ? (
-        <RescuePin text={pinned.content} />
+        <View className="mt-3"><RescuePin text={pinned.content} /></View>
       ) : memoriesState.error && !memories ? (
-        <RescuePinError onRetry={memoriesState.retry} />
+        <View className="mt-3"><RescuePinError onRetry={memoriesState.retry} /></View>
       ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {!loaded ? (
@@ -236,34 +235,43 @@ export default function AgentScreen() {
             <LoadError title="Couldn't load your conversation" message={loadError!} onRetry={load} />
           </View>
         ) : showWelcome ? (
-          <View style={{ flex: 1 }}>
-            {actionError ? <Notice text={actionError} tone="error" /> : null}
-            {intro}
-          </View>
+          // The empty conversation: the question, the composer right under it, then what to try,
+          // centred in the workspace. The composer moves to the foot once the conversation starts.
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: space.xl }} keyboardShouldPersistTaps="handled">
+            <PageColumn width={640}>
+              {actionError ? <Notice text={actionError} tone="error" /> : null}
+              <Intro petName={pet?.name} />
+              <View className="mt-6">{composer}</View>
+              <View className="mt-4">{suggestions}</View>
+            </PageColumn>
+          </ScrollView>
         ) : (
+          <>
           <View style={{ flex: 1 }}>
           <FlatList
             inverted
             data={rows}
             keyExtractor={(r) => String(r.id)}
             renderItem={renderItem}
-            // The list is inverted, so its footer sits at the top: in the demo the intro stays at the
-            // head of the conversation; elsewhere it stays only above a failed first message.
-            ListFooterComponent={(demo && !hasOlder) || welcomeAboveFailure ? intro : undefined}
+            // Once anything has been sent (even a send that failed) the welcome and its prompts are
+            // gone: the conversation starts with the person's own words.
             onEndReached={loadOlder}
             onEndReachedThreshold={0.3}
-            // Desktop: a short conversation reads from the top, under the header, not from the floor.
-            // Inverted, so paddingBottom is the visual top: 40px clears the fade, so the oldest line at
-            // rest never sits under it.
-            contentContainerStyle={[{ paddingTop: space.md, paddingBottom: space.lg + space.md }, wide && { flexGrow: 1, justifyContent: 'flex-end' }]}
+            // One reading column, centred in the workspace. Desktop: a short conversation reads from
+            // the top, under the header. Inverted, so paddingBottom is the visual top: 40px clears the fade.
+            contentContainerStyle={[
+              { paddingTop: space.md, paddingBottom: space.lg + space.md, width: '100%', maxWidth: layout.content, alignSelf: 'center' },
+              wide && { flexGrow: 1, justifyContent: 'flex-end' },
+            ]}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
           />
-          {/* Text scrolling up under the header fades into the cream rather than being cut mid-line. */}
+          {/* Text scrolling up under the header fades out rather than being cut mid-line. */}
           <View pointerEvents="none" className="absolute inset-x-0 top-0 h-10" style={topFade} />
           </View>
+          <PageColumn>{composer}</PageColumn>
+          </>
         )}
-        <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} />
       </KeyboardAvoidingView>
     </View>
   );
@@ -304,14 +312,15 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide }: {
   // One line: the text and the button share a centre. More lines: the button stays at the foot.
   const multiline = contentHeight > INPUT_MIN + 2;
   return (
-    <View className={cn('px-4 pt-2', wide ? 'pb-6' : 'pb-3')}>
+    <View className={cn('px-4 pt-2', wide ? 'pb-5' : 'pb-3')}>
       <View
         className={cn(
-          'bg-card min-h-[52px] flex-row gap-2 rounded-xl border py-1 pl-3 pr-1.5',
-          multiline ? 'items-end pb-1.5' : 'items-center',
-          focused ? 'border-ink-2' : 'border-border',
-          Platform.select({ web: 'transition-colors duration-150' })
+          'bg-card min-h-[56px] flex-row gap-2 rounded-xl border py-1.5 pl-3.5 pr-2',
+          multiline ? 'items-end pb-2' : 'items-center',
+          focused ? 'border-brand/40' : 'border-border',
+          Platform.select({ web: 'transition-[border-color,box-shadow] duration-200 ease-out' })
         )}
+        style={{ boxShadow: focused ? shadow.composerFocus : shadow.composer }}
       >
         <TextInput
           value={value}
@@ -344,14 +353,18 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide }: {
           disabled={!canSend}
           accessibilityLabel={sending ? 'Sending' : 'Send'}
           accessibilityState={{ disabled: !canSend, busy: sending }}
-          // Drawn at 38px; the slop makes the touch target 44 x 44.
-          hitSlop={3}
-          className={cn('size-[38px] opacity-100', !canSend && 'bg-well')}
+          // Drawn at 32px; the slop makes the touch target 44 x 44.
+          hitSlop={6}
+          // Cocoa once there is something to send; it presses in a touch.
+          className={cn(
+            'size-8 rounded-lg opacity-100 md:size-8',
+            canSend ? cn('bg-brand', Platform.select({ web: 'hover:bg-brand/90 active:scale-95 transition-all duration-150' })) : 'bg-well'
+          )}
         >
           {sending ? (
             <ActivityIndicator size="small" color={colors.ink2} />
           ) : (
-            <Icon as={ArrowUp} size={18} strokeWidth={2.25} className={canSend ? 'text-primary-foreground' : 'text-faint'} />
+            <Icon as={ArrowUp} size={16} strokeWidth={2.25} className={canSend ? 'text-primary-foreground' : 'text-faint'} />
           )}
         </Button>
       </View>
@@ -360,7 +373,7 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide }: {
 }
 
 /** The input's height: one 24px line plus padding, growing to keep the whole field within 144px. */
-const INPUT_MIN = 44;
+const INPUT_MIN = 42;
 const INPUT_MAX = 132;
 
 /**
@@ -368,4 +381,4 @@ const INPUT_MAX = 132;
  * solid for the first third, so even a 36px line of the welcome question disappears cleanly
  * instead of showing a half-faded strip.
  */
-const topFade = { backgroundImage: `linear-gradient(to bottom, ${colors.bg} 30%, rgba(250, 246, 240, 0))` };
+const topFade = { backgroundImage: `linear-gradient(to bottom, ${colors.bg} 30%, rgba(255, 255, 255, 0))` };
