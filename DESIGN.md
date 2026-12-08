@@ -262,55 +262,52 @@ components:
 
 # Design System: Mocha
 
-## Direction: Modern Minimal with Soft Warm Accents (web, December 2026)
+## Direction: B2, Minimal Living Companion (desktop web, December 2026)
 
-**This section supersedes the "fridge door" description below wherever they disagree.** The app shell and Chat follow it now; Calendar, Tasks and Profile take it on next, and the rest of this file (and the token list above) will be rewritten to match once they do.
+**This section supersedes everything below it wherever they disagree.** The app shell and Chat follow it now; Calendar, Tasks and Profile follow next. The approved prototype is `/proto/living` (`src/app/proto/living.tsx`); production matches it, using real data only.
 
-The old door was too beige, too large and too flat: a paper notebook, not a modern product. Mocha is now a calm, white workspace with a quiet warm-grey rail, near-black type and one muted cocoa accent. References: Linear (navigation and type), Claude and ChatGPT (conversation), Notion Calendar (calendar), Todoist (tasks).
+Calm, warm and organized: Apple Notes, Things 3 and Claude, with Mocha's character. Simplified by subtraction: **each page has one purpose and one focal point** (the conversation, the week, the list, her). No side panels, group labels, counts, progress bars or decorative labels in the default view; secondary things stay one step away (her page, Settings, Edit).
 
-**Colour** (`src/theme.ts`):
+**Colour** (`src/theme.ts`). Neutral surfaces; colour only where it carries meaning.
 
 | Token | Value | Use |
 |---|---|---|
-| `bg`, `surface` | #FFFFFF | the workspace, cards, fields, the composer |
-| `rail` | #F8F7F5 | the desktop navigation rail |
-| `well`, `accentSoft`, `pressed` | #F0EEEB | selected and pressed surfaces, the person's message bubble |
-| `hover` | #F5F3F0 | hover |
-| `border` | #E5E2DE | borders, the rail's edge, the header's rule |
-| `hairline` | #EDEAE6 | quiet dividers inside a group |
-| `ink` | #242424 | text and the primary button (15.5:1) |
-| `ink2` | #6B6661 | secondary text (5.7:1; 5.3:1 on the rail) |
-| `muted` | #7A746E | placeholders and resting icons (4.6:1) |
-| `faint` | #99928C | out-of-month days only (3.0:1) |
-| `brand` | #8B6D55 | muted cocoa: the wordmark, focus rings, small marks; text only on white (4.7:1) |
+| `rail` (the ground) | #F5F2EE | the desktop window and the sidebar |
+| `bg`, `surface` | #FFFFFF | the canvas, the composer, cards |
+| `quiet` | #F8F6F3 | a quiet panel on the canvas (calendar events, instructions) |
+| `accentSoft` | #F3EEE8 | the person's message bubble |
+| `well`, `pressed` / `hover` | #F2EEE9, #EFEBE6 / #F5F2EE | hover and pressed fills |
+| `hairline`, `border` | #ECE7E1, #E6E0D9 | rules, the canvas edge; field and composer borders |
+| `ink` | #26201B | text (16:1) |
+| `ink2` | #6E655D | secondary text, resting sidebar labels and icons |
+| `faint` | #A1978E | tertiary captions beside stronger text only |
+| `accent` (`bg-primary`) | #4E3A2D | dark cocoa: primary buttons, the send button, the current place's icon |
+| `brand` | #8B6D55 | focus rings and small marks |
+| `magnet`, `magnetInk` | caramel | "Mocha suggests" and its sparkle, nothing else |
+| `tone.*` | caramel, sage, rose, sky, neutral | pastel tint and ink pairs; categories use the ink as a dot (`categoryTone`, `categoryColor`). Never large backgrounds |
 
-Brick, sage, the category dots and the caramel (now a small dot on Mocha's suggestions) are unchanged.
+**Type:** Hanken Grotesk. Desktop page titles `text-title` 22/28 600, left-aligned at the column edge, with nothing beside them. Messages 15/23. Section headings 15 600; quiet group labels 13 `faint`. Literata stays off functional text.
 
-**Type:** Hanken Grotesk everywhere in the app; Literata is gone from functional headings (it survives only on the sign-in tagline). Smaller and tighter: page titles 18/24 600, the chat welcome 26/32 600, section headings 14/20 600, body and messages 15 (22 and 24 line height), rows and navigation 14/20, secondary 13/18, captions 12/16. `text-*` class names are unchanged; their values changed.
+**Shape:** 8px for controls and buttons, 12px for the composer, cards and the canvas. Discs only for avatars, dots and checkboxes. No pills.
 
-**Shape and depth:** restrained corners: fields 6px, buttons, cards and menus 8px, the composer and panels 12px; discs only for avatars and dots. Buttons are no longer pills. Shadows are short and soft (a suggestion card, the composer), never coloured.
+**Shell (desktop):** the window is the ground. The sidebar (220px, no divider) holds the wordmark (Mocha's head at 20px and "Mocha" 14/600), then four 32px items: Chat, Calendar, Tasks and the cat's own page (her 18px portrait as its icon, her name as its label). Settings sits at the foot. Her page and Settings are desktop tab routes (`(tabs)/pet`, `(tabs)/settings`); phones leave them out of the bar and keep the profile sheet (`/profile`), all three built from `components/Profile.tsx`. Icons are 16px Lucide in `ink-2`; the current item is white with a hairline ring (`shadow.navActive`), a piece of the canvas, its icon in cocoa. Every page lives on one white canvas inset 8px from the window's top, right and bottom, with 12px corners and a hairline edge (`shadow.canvas`).
 
-**Density:** on desktop web (768px and wider) buttons are 36px (32px small), fields 36px, menu rows 36px; phones keep 44px touch targets.
+**One column per page.** The title and the content share the column's left edge, centred on the canvas: `layout.thread` (680) for Chat, Tasks and her page, `layout.frame` (1040) for the calendar, each with `pageInset` (40) either side. `ScreenHeader frame={width}` draws the title in that column (40px above it, no rule, no caption); `PageFrame` is the column.
 
-**App shell:** a flat 232px rail on `rail` with a 1px `border` on its right, flush to the window. From the top: the wordmark (Mocha's head at 26px, then "Mocha" in 15/600); the cat as a compact row (28px avatar, name 14/600, and one short line in `ink-2`, the days together) that opens her profile; the three places as 32px items (16px Lucide icons, 14px labels; the current one on `well` in `ink` at 500, the rest `ink-2` with a `hover` tint); the rescue's latest instruction as a cocoa pin icon and up to two lines of `meta` text, with no label or card; and at the foot a 36px row with a single label: who is signed in ("Demo" in the demo), or "Profile". Pages sit in the white workspace beside it.
+**Chat:** only the conversation.
+- **Welcome (empty):** Mocha at 104px, "How's Biscuit doing today?", the composer, and up to three prompts as lightweight labels (a 14px `ink-2` icon and the label, no border; a soft fill on hover, the icon leaning in).
+- **Messages:** the person's words in a 12px-corner `accentSoft` bubble on the right. Mocha's unboxed, with her 26px head in a 38px gutter beside each reply (the thinking head sits in the same spot). "Saved to memory" stays a quiet line under a reply.
+- **Mocha suggests:** one slim row under her words, in the gutter: a hairline border, 12px corners, no drop. The caramel sparkle and "Mocha suggests" over each item's title and detail, then Not now and the action (cocoa) on the right. Once decided, it becomes a receipt line; when something landed, her happy head sits beside it.
+- **Composer:** white, 12px corners, hairline border and a soft drop, the 32px cocoa send square inside. It keeps the thread's edges.
+- No date, memory count, side panel or rescue note on the desktop chat. Phones are unchanged: they keep the memory count and the rescue note under the header.
 
-**Page header:** one 56px bar across the full workspace with a 1px `border` below: the title (18/24 600), a short caption beside it in `secondary` `ink-2` ("4 memories", "3 open", the year) (wrapping under the title when there isn't room), and an action at the end (the cat's avatar on phones). Sheets use the same bar with Cancel · Title · Save. Each screen then centres its own column (`PageColumn`): 720px for reading, wider for the calendar.
+**Calendar:** the month is the page title (`frame` column); Today (when away from today), previous, next and add sit quiet on its line. Below, the month grid bare on the canvas (336px, no panel, no legend), and the chosen day's agenda beside it: its day as a section heading, then time, a category dot, title and one quiet line. An empty day: Mocha napping and one line.
 
-**Chat:** the first tab is now "Chat" (the wordmark already says Mocha).
-- **Empty conversation:** centred horizontally and vertically, and nothing more than: Mocha at 124px, "How's Biscuit doing today?" in 26/32 Hanken 600, the composer directly beneath (640px column), then up to three short prompts in one row. No explanatory line, no avatar, no badge; "Demo" shows only at the foot of the rail.
-- **Prompts:** two or three words on the chip ("Still hiding", "Dewormer reminder", "Vet questions"; "Getting ready", "Already here" on a new account), each sending its full question. Announced by the short label, with the full question as the hint.
-- **Once anything is sent**, even a send that fails, the welcome and its prompts are gone: the conversation starts with the person's own words, in a 720px reading column with the composer at the foot.
-- **Failed send:** under the faded bubble, one line ("Not sent." in brick, then the reason in `ink-2`), one row of ghost actions (Retry, Edit), and the safety line in cocoa-black 500: "If Biscuit seems unwell, call your rescue or a vet now." The whole line is the rescue link (underlined "call your rescue" dials the number; "contact your rescue" opens Profile when there is no phone). No divider.
-- **Messages:** Mocha unboxed at 15/24; the person in a `well` bubble with 12px corners, max 80% wide.
-- **Suggestions from Mocha:** a white card with a 1px `border`, 8px corners and a soft drop, marked "Mocha suggests" beside a small caramel dot; the action is a small near-black button, "Not now" a ghost.
-- **Composer:** a white field, 56px tall at rest, with 12px corners, a 1px `border` and a soft layered drop (`shadow.composer`). While you type, the border turns cocoa at 40% and a faint 4px cocoa halo appears (`shadow.composerFocus`), easing in over 200ms. The send button is a 32px rounded square: cocoa with a white arrow when there's text (90% on hover, a 0.95 press), `well` with a `faint` arrow when not.
+**Tasks:** "Tasks" in the thread column, nothing beside it. Groups (Today, Upcoming by day) under quiet 13px `faint` labels; rows have no dividers. Quick add is the last row of Today. Ticking stamps the cocoa check in, sends one soft ring out and strikes the title, then the row settles away; "N completed" folds the done list below.
 
-**Personality, kept quiet:**
-- **Cocoa is for meaning:** Mocha, the current place's icon in the rail, the prompts' icons, focus rings and the composer's focus. Never large fills, body text or backgrounds.
-- **Suggested prompts:** 36px chips, each with a Lucide icon in cocoa that says what it's about (eye-off for hiding, bell-plus for a reminder, stethoscope for the vet; house and cat for the onboarding replies) and its short label in `secondary`. On hover the chip **stays still**: the border warms to cocoa at 30%, a soft shadow (`shadow.lift`) comes up and the icon leans in (-6deg, 1.1x), over 200ms; pressing settles it to 0.98.
-- **Mocha's suggestions** are marked with a small caramel sparkle and "Mocha suggests" in `magnet-ink`.
-- **Ghost text buttons line up with the text around them:** a quiet action (Close and Edit in a sheet header, Exit demo, Start a fresh conversation, the Completed toggle) pulls back by exactly its own padding, so its label sits on the column edge rather than its hover tint. On desktop the small size pads 10px, so the pull is `md:-mx-2.5`; phones keep 12px.
-- **Profile, said once:** under the cat's name, one line of details and one of the days together ("Day 4 together"); the stage lives only in its row. Row values are all `body-sm` (a quiet status like "In the phone app" in `ink-2`). The Account row is just "Exit demo" in the demo, or the name and "Sign out". "Start a fresh conversation" stands alone; its dialog says what stays.
+**Her page:** one column. Her portrait (64px), name as the page's title (`text-title`), and one line of facts (age, sex, coat, weight, days together), with a quiet Edit. Notes under it when there are any. The journey as five thin segments (behind her taupe, now cocoa, ahead hairline) and one line: the stage, what's next, when she arrived. Then three sections, each a 15px heading and plain rows: From the rescue and vet, What Mocha remembers (by kind, under `faint` labels, with the add field), Who to call (label, value, a quiet Call). Edit opens the form in the same column with Cancel and Save on the title's line.
+
+**Settings:** "Settings" in the thread column. Account (your name, Exit demo or Sign out, reminders), then Advanced (the server in development or on a phone, and Start fresh, with one line on what stays).
 
 ## Mocha, the character
 

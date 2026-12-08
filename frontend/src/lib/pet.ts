@@ -64,3 +64,4 @@ export function petSubtitle(pet: Pet | null): string {
   }
   return [stage, day].filter(Boolean).join(' · ') || 'Your foster companion';
 }
+

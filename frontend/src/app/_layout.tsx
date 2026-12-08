@@ -104,6 +104,8 @@ function Gate() {
   const { width } = useWindowDimensions();
   // Desktop: the profile and editor sheets keep a form width in the middle of the window.
   const sheet = { backgroundColor: colors.bg, paddingHorizontal: wide ? Math.max(0, (width - 640) / 2) : 0 };
+  // The profile is a page about her, not a form: two columns, so it gets more room.
+  const profileSheet = { ...sheet, paddingHorizontal: wide ? Math.max(0, (width - 960) / 2) : 0 };
   if (state.status === 'loading') return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   if (state.status === 'signedOut') return <SignIn />;
   return (
@@ -111,7 +113,7 @@ function Gate() {
       <NotificationSync />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="profile" options={{ presentation: 'modal', contentStyle: sheet }} />
+        <Stack.Screen name="profile" options={{ presentation: 'modal', contentStyle: profileSheet }} />
         <Stack.Screen name="event" options={{ presentation: 'modal', contentStyle: sheet }} />
         <Stack.Screen name="task" options={{ presentation: 'modal', contentStyle: sheet }} />
       </Stack>

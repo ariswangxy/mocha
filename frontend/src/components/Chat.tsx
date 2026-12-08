@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
 import { categoryColor, colors, motion, shadow } from '@/theme';
 import type { ProposalData, ProposalItem } from '@/lib/types';
@@ -58,8 +59,9 @@ export function FadeIn({
   );
 }
 
-// Every turn shares one rhythm: 10px above and below, so turns sit 20px apart, at the page inset.
-const turn = 'my-2 px-6';
+// Every turn shares one rhythm: 12px above and below, so turns sit 24px apart (twice the gap
+// between paragraphs), at the page inset.
+const turn = 'my-3 px-6';
 
 /** The person's own words: a soft accent bubble on the right, its tail corner tucked in. */
 export function UserMessage({ text }: { text: string }) {
@@ -76,10 +78,11 @@ export function UserMessage({ text }: { text: string }) {
 
 /** Mocha speaks unboxed, like a note from a friend: reading width, paragraphs 12px apart. */
 export function AssistantMessage({ text, remembered }: { text: string; remembered?: boolean }) {
+  const wide = useWide();
   // Blank lines become paragraph gaps rather than a full empty line.
   const paragraphs = text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
-  return (
-    <View className={cn(turn, 'gap-2.5')}>
+  const body = (
+    <View className={cn('gap-2.5', wide ? 'flex-1' : turn)}>
       {paragraphs.map((t, i) => (
         <Text key={i} selectable className="text-message">
           {t}
@@ -88,13 +91,29 @@ export function AssistantMessage({ text, remembered }: { text: string; remembere
       {remembered ? <MemoryMark /> : null}
     </View>
   );
+  // Desktop: Mocha's head beside what she says, so the conversation reads as hers.
+  return wide ? <MochaTurn>{body}</MochaTurn> : body;
 }
+
+/** Desktop: a turn of Mocha's, her 26px head in a gutter and the content beside it. */
+export function MochaTurn({ children, mood = 'listen', className }: { children: React.ReactNode; mood?: 'listen' | 'happy'; className?: string }) {
+  return (
+    <View className={cn(turn, 'flex-row gap-3', className)}>
+      <View className="pt-0.5"><MochaCat size={26} crop="head" mood={mood} still /></View>
+      {children}
+    </View>
+  );
+}
+
+/** Desktop: the 38px gutter Mocha's head takes (26 + 12), for things that hang under her words. */
+const GUTTER = 'ml-[38px]';
 
 /**
  * A quiet line under a reply that saved something to the cat's memory. It opens the profile,
  * where memories are listed and can be forgotten.
  */
 function MemoryMark() {
+  const wide = useWide();
   // The bookmark settles in just after the reply: something was kept. Reduced motion: it's there.
   const [v] = useState(() => new Animated.Value(0));
   const reduce = useReduceMotion();
@@ -114,7 +133,7 @@ function MemoryMark() {
   const words = { opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] }) };
   return (
     <Pressable
-      onPress={() => router.push('/profile')}
+      onPress={() => router.push(wide ? '/pet' : '/profile')}
       accessibilityRole="button"
       accessibilityLabel="Saved to memory. Open profile and memory"
       className={cn(
@@ -162,6 +181,7 @@ export function FailedMessage({
   onRetry: () => void;
   onEdit: () => void;
 }) {
+  const wide = useWide();
   return (
     <View className={cn(turn, 'items-end')} accessibilityLiveRegion="polite">
       <View className="bg-secondary max-w-[80%] rounded-xl px-3.5 py-2 opacity-70">
@@ -184,7 +204,7 @@ export function FailedMessage({
         </View>
         {/* The one line here that must be read: at full ink, and it is the way to the rescue. */}
         <Pressable
-          onPress={() => (rescueCall ? Linking.openURL(rescueCall) : router.push('/profile'))}
+          onPress={() => (rescueCall ? Linking.openURL(rescueCall) : router.push(wide ? '/pet' : '/profile'))}
           accessibilityRole={rescueCall ? 'link' : 'button'}
           className={cn(
             '-mx-1.5 rounded-md px-1.5 py-1 active:bg-pressed',
@@ -238,8 +258,11 @@ const STAMP: Partial<Record<ProposalData['status'], string>> = { declined: 'Not 
 export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; busy: boolean; onDecide: (approve: boolean) => void }) {
   // Decided here and now, not on an earlier visit: that's the moment Mocha gets to be pleased.
   const [seenPending] = useState(data.status === 'pending');
+  const wide = useWide();
   if (data.status !== 'pending') return <ProposalReceipt data={data} fresh={seenPending} />;
   const one = data.items.length === 1;
+  const approveLabel = one ? data.items[0].verb : data.items.length === 2 ? 'Add both' : `Add all ${data.items.length}`;
+  if (wide) return <ProposalRow data={data} busy={busy} onDecide={onDecide} approveLabel={approveLabel} />;
   const hang = data.items.some((it) => it.category);
   return (
     <SuggestionCard>
@@ -255,7 +278,7 @@ export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; bus
       ))}
       <View className="mt-3 flex-row items-center gap-2">
         <Button size="sm" onPress={() => onDecide(true)} disabled={busy}>
-          <Text>{one ? data.items[0].verb : data.items.length === 2 ? 'Add both' : `Add all ${data.items.length}`}</Text>
+          <Text>{approveLabel}</Text>
         </Button>
         <Button variant="ghost" size="sm" onPress={() => onDecide(false)} disabled={busy}>
           <Text className="text-ink-2">Not now</Text>
@@ -266,12 +289,45 @@ export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; bus
 }
 
 /**
+ * Desktop: Mocha's suggestion as one slim row under her words: "Mocha suggests" in caramel, each
+ * item as its title and detail, then Not now and the action on the right. A hairline border, no
+ * drop, no icon: the caramel sparkle is the only colour.
+ */
+function ProposalRow({ data, busy, onDecide, approveLabel }: { data: ProposalData; busy: boolean; onDecide: (approve: boolean) => void; approveLabel: string }) {
+  const one = data.items.length === 1;
+  return (
+    <View className="my-3 px-6">
+      <View className={cn(GUTTER, 'border-border flex-row items-center gap-3 rounded-xl border px-4 py-3')} accessibilityLabel="Mocha suggests">
+        <View className="min-w-0 flex-1">
+          <View className="flex-row items-center gap-1">
+            <Icon as={Sparkles} size={11} strokeWidth={2} className="text-magnet" />
+            <Text className="text-caption text-magnet-ink font-medium">Mocha suggests</Text>
+          </View>
+          {data.items.map((item, i) => (
+            <Text key={i} className="text-body-sm font-medium">
+              {item.title}
+              <Text className="text-meta text-ink-2"> · {one ? item.detail : `${item.verb} · ${item.detail}`}</Text>
+            </Text>
+          ))}
+        </View>
+        <Button variant="ghost" size="sm" onPress={() => onDecide(false)} disabled={busy}>
+          <Text className="text-ink-2">Not now</Text>
+        </Button>
+        <Button size="sm" onPress={() => onDecide(true)} disabled={busy}>
+          <Text>{approveLabel}</Text>
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+/**
  * Mocha's suggestion: a white card with a border and a soft drop, marked by a small caramel dot
  * (the one place the caramel appears). It fades in once.
  */
 function SuggestionCard({ children }: { children: React.ReactNode }) {
   return (
-    <View className="mx-6 my-2 max-w-[460px] self-start">
+    <View className="mx-6 my-3 max-w-[460px] self-start">
       <View className="bg-card border-border rounded-lg border px-4 pb-3 pt-3" style={{ boxShadow: shadow.note }} accessibilityLabel="Mocha suggests">
         <View className="mb-1 flex-row items-center gap-1.5">
           <Icon as={Sparkles} size={12} strokeWidth={2} className="text-magnet" />
@@ -284,6 +340,7 @@ function SuggestionCard({ children }: { children: React.ReactNode }) {
 }
 
 function ProposalReceipt({ data, fresh }: { data: ProposalData; fresh: boolean }) {
+  const wide = useWide();
   const stamp = STAMP[data.status];
   const landed = fresh && data.items.some((it) => it.status === 'done');
   const lines = (
@@ -293,15 +350,23 @@ function ProposalReceipt({ data, fresh }: { data: ProposalData; fresh: boolean }
       ))}
     </View>
   );
+  if (wide) {
+    // Desktop: in Mocha's turn; when something landed she's pleased about it.
+    return (
+      <FadeIn>
+        {landed ? <MochaTurn mood="happy" className="items-center">{lines}</MochaTurn> : <View className={cn('my-3 px-6')}><View className={GUTTER}>{lines}</View></View>}
+      </FadeIn>
+    );
+  }
   return (
     <FadeIn>
       {landed ? (
-        <View className="my-2 flex-row items-center gap-2 pl-4 pr-6">
+        <View className="my-3 flex-row items-center gap-2 pl-4 pr-6">
           <MochaCat size={36} crop="head" mood="happy" />
           {lines}
         </View>
       ) : (
-        <View className="my-2 px-6">{lines}</View>
+        <View className="my-3 px-6">{lines}</View>
       )}
     </FadeIn>
   );
@@ -395,6 +460,7 @@ export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel
 
 /** Mocha is thinking: her head tilted, eyes up, beside three dots breathing in turn. */
 export function TypingDots() {
+  const wide = useWide();
   const dots = [useRef(new Animated.Value(0.25)).current, useRef(new Animated.Value(0.25)).current, useRef(new Animated.Value(0.25)).current];
   useEffect(() => {
     const anims = dots.map((d, i) =>
@@ -412,10 +478,10 @@ export function TypingDots() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <FadeIn duration={240} y={4}>
-      <View className={cn(turn, '-ml-1.5 flex-row items-center gap-1')} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">
+      <View className={cn(turn, wide ? 'flex-row items-center gap-2' : '-ml-1.5 flex-row items-center gap-1')} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">
         {/* Shares the welcome cat's name: on the first send she shrinks down into this spot. */}
         <View ref={transitionName('mocha')}>
-          <MochaCat size={40} crop="head" mood="think" />
+          <MochaCat size={wide ? 26 : 40} crop="head" mood="think" />
         </View>
         <View className="h-9 flex-row items-center gap-1.5 px-1">
           {dots.map((d, i) => (
@@ -433,6 +499,7 @@ export function TypingDots() {
  * is sent.
  */
 export function Intro({ petName, listening }: { petName?: string; listening?: boolean }) {
+  const wide = useWide();
   const name = petName?.trim();
   const title = name ? `How’s ${name} doing today?` : 'How can I help with your foster?';
   // The entrance, in order: Mocha settles onto the page, then the question; the chat screen
@@ -442,11 +509,11 @@ export function Intro({ petName, listening }: { petName?: string; listening?: bo
       <FadeIn duration={620} y={14}>
         {/* While you type she looks down at what you're writing. */}
         <View ref={transitionName('mocha')}>
-          <MochaCat size={124} mood={listening ? 'listen' : 'idle'} greet />
+          <MochaCat size={wide ? 104 : 124} mood={listening ? 'listen' : 'idle'} greet />
         </View>
       </FadeIn>
       <FadeIn delay={WELCOME_BEATS.question} duration={480}>
-        <Text role="heading" aria-level={2} className="text-hero mt-4 text-center font-semibold">{title}</Text>
+        <Text role="heading" aria-level={2} className="text-hero mt-3 text-center font-semibold">{title}</Text>
       </FadeIn>
     </View>
   );
@@ -457,13 +524,14 @@ export type Prompt = { label: string; text: string; icon: typeof Check };
 
 export function Suggestions({ options, onPick, disabled, once }: { options: Prompt[]; onPick: (t: string) => void; disabled?: boolean; once?: boolean }) {
   const [picked, setPicked] = useState(false);
+  const wide = useWide();
   const off = disabled || (once && picked);
   if (!options.length) return null;
   return (
-    <View className="flex-row flex-wrap justify-center gap-2 px-6">
+    <View className={cn('flex-row flex-wrap justify-center px-6', wide ? 'gap-1' : 'gap-2')}>
       {options.slice(0, 3).map(({ label, text: t, icon }, i) => (
         <FadeIn key={t} delay={WELCOME_BEATS.prompts + i * 60} duration={420} y={6}>
-          <Prompt label={label} text={t} icon={icon} off={off} onPress={() => {
+          <Prompt label={label} text={t} icon={icon} light={wide} off={off} onPress={() => {
             if (off) return;
             setPicked(true);
             onPick(t);
@@ -482,8 +550,29 @@ export const WELCOME_BEATS = { question: 140, composer: 220, prompts: 300 } as c
  * stays put (so it never slides out from under the pointer): its border warms, a soft shadow
  * gathers under it and the icon leans in. Pressing settles it to 0.98.
  */
-function Prompt({ label, text, icon, off, onPress }: { label: string; text: string; icon: typeof Check; off?: boolean; onPress: () => void }) {
+function Prompt({ label, text, icon, light, off, onPress }: { label: string; text: string; icon: typeof Check; light?: boolean; off?: boolean; onPress: () => void }) {
   const [hover, setHover] = useState(false);
+  if (light) {
+    // Desktop: a lightweight label, no border; a soft fill under the pointer, the icon leaning in.
+    return (
+      <Pressable
+        onPress={onPress}
+        disabled={off}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={`Sends: ${text}`}
+        className={cn(
+          'group h-8 flex-row items-center gap-1.5 rounded-lg px-2.5 active:bg-pressed',
+          Platform.select({ web: 'hover:bg-hover transition-colors duration-150' }),
+          off && 'opacity-45',
+          focusRing
+        )}
+      >
+        <Icon as={icon} size={14} strokeWidth={1.75} className={cn('text-ink-2', Platform.select({ web: 'transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110' }))} />
+        <Text className="text-meta text-ink-2 group-hover:text-foreground">{label}</Text>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}
