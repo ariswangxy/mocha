@@ -18,6 +18,19 @@ import { DataProvider, useData } from '@/lib/store';
 import { loadServerUrl } from '@/lib/api';
 import { syncNotifications } from '@/lib/notifications';
 
+// Web only: the browser's own surfaces (text selection, the caret, scrollbars) in the app's colours.
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const css = document.createElement('style');
+  css.textContent = [
+    `::selection { background: ${colors.accentSoft}; color: ${colors.ink}; }`,
+    `* { caret-color: ${colors.ink}; scrollbar-width: thin; scrollbar-color: rgba(46, 33, 26, 0.2) transparent; }`,
+    `::-webkit-scrollbar { width: 10px; height: 10px; }`,
+    `::-webkit-scrollbar-track { background: transparent; }`,
+    `::-webkit-scrollbar-thumb { background: rgba(46, 33, 26, 0.2); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }`,
+  ].join('\n');
+  document.head.appendChild(css);
+}
+
 /** Anything that fails to render below here gets a calm retry screen, not a blank page. */
 export const ErrorBoundary = RouteError;
 

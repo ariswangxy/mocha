@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
-import { ScreenHeader } from '@/components/ScreenHeader';
+import { RescuePin, ScreenHeader } from '@/components/ScreenHeader';
 import { AssistantMessage, FadeIn, FailedMessage, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, Welcome } from '@/components/Chat';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -174,6 +174,7 @@ export default function AgentScreen() {
   // Desktop: the rail already carries the cat's name plate, so the header introduces Mocha and
   // what it remembers. Phones: the header is the name plate.
   const remembered = memories?.length ?? 0;
+  const pinned = memories?.find((m) => m.category === 'instruction');
   const header = wide
     ? { title: 'Mocha', subtitle: pet?.name && remembered ? `Remembers ${remembered} ${remembered === 1 ? 'thing' : 'things'} about ${pet.name}` : 'Your foster companion' }
     : { title: pet ? pet.name || 'Mocha' : ' ', subtitle: pet ? petSubtitle(pet) : ' ' };
@@ -182,7 +183,8 @@ export default function AgentScreen() {
   return (
     <View style={styles.screen}>
       {/* The empty chat is Mocha's first note: on desktop it needs no header above it. */}
-      {showWelcome ? (wide ? null : <ScreenHeader title="Mocha" />) : <ScreenHeader title={header.title} subtitle={header.subtitle} />}
+      {showWelcome ? (wide ? null : <ScreenHeader title="Mocha" />) : <ScreenHeader title={header.title} subtitle={header.subtitle} voice={!wide && !!pet?.name} />}
+      {!wide && !showWelcome && pinned ? <RescuePin text={pinned.content} /> : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {!loaded ? (
           <View style={styles.center}><ActivityIndicator color={colors.ink2} /></View>

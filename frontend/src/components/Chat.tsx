@@ -125,20 +125,19 @@ const STAMP: Partial<Record<ProposalData['status'], string>> = { declined: 'Not 
 export function ProposalCard({ data, busy, onDecide }: { data: ProposalData; busy: boolean; onDecide: (approve: boolean) => void }) {
   if (data.status !== 'pending') return <ProposalReceipt data={data} />;
   const one = data.items.length === 1;
+  const hang = data.items.some((it) => it.category);
   return (
-    <PinnedNote>
-      <Text style={styles.noteKicker}>Mocha suggests</Text>
+    <PinnedNote accessibilityLabel="Mocha suggests">
       {data.items.map((item, i) => (
-        <View key={i} style={[styles.noteItem, i > 0 && styles.noteItemBorder]}>
-          <View style={styles.noteTitleRow}>
-            <View style={[styles.catDot, item.category ? { backgroundColor: categoryColor[item.category] } : styles.catRing]} />
-            <Text style={styles.noteTitle}>{item.title}</Text>
-          </View>
+        <View key={i} style={[styles.noteItem, hang && styles.noteItemHang, i > 0 && styles.noteItemBorder]}>
+          {/* A hanging category dot: titles line up whether or not an item has one. */}
+          {item.category ? <View style={[styles.catDot, styles.hangingDot, { backgroundColor: categoryColor[item.category] }]} /> : null}
+          <Text style={styles.noteTitle}>{item.title}</Text>
           <Caption style={styles.noteDetail}>{one ? item.detail : `${item.verb} · ${item.detail}`}</Caption>
         </View>
       ))}
       <View style={styles.noteActions}>
-        <PillButton label={one ? data.items[0].verb : `Do all ${data.items.length}`} size="sm" onPress={() => onDecide(true)} disabled={busy} />
+        <PillButton label={one ? data.items[0].verb : data.items.length === 2 ? 'Add both' : `Add all ${data.items.length}`} size="sm" onPress={() => onDecide(true)} disabled={busy} />
         <TextButton label="Not now" onPress={() => onDecide(false)} disabled={busy} />
       </View>
     </PinnedNote>
@@ -189,7 +188,7 @@ function ReceiptLine({ item, stamp }: { item: ProposalItem; stamp?: string }) {
 }
 
 /** The paper note and its magnet. It drops onto the door once, and the magnet snaps on. */
-export function PinnedNote({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; pin?: 'magnet' | 'rescue'; accessibilityLabel?: string }) {
   const [drop] = useState(() => new Animated.Value(0));
   const [snap] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -215,8 +214,8 @@ export function PinnedNote({ children, style }: { children: React.ReactNode; sty
   const scale = snap.interpolate({ inputRange: [0, 1], outputRange: [1.35, 1] });
   return (
     <Animated.View style={[styles.noteWrap, style, { opacity: drop, transform: [{ translateY }, { rotate }] }]}>
-      <View style={styles.note}>{children}</View>
-      <Animated.View style={[styles.magnet, { transform: [{ scale }] }]} />
+      <View style={styles.note} accessibilityLabel={accessibilityLabel}>{children}</View>
+      <Animated.View style={[styles.magnet, pin === 'rescue' && styles.rescuePin, { transform: [{ scale }] }]} />
     </Animated.View>
   );
 }
@@ -257,7 +256,6 @@ export function Welcome({ onPick, disabled, large }: { onPick: (text: string) =>
   return (
     <View style={[styles.welcome, large && styles.welcomeLarge]}>
       <FadeIn>
-        {large ? <Text style={styles.speaker}>Mocha</Text> : null}
         <Text style={styles.welcomeTitle} accessibilityRole="header">Your first foster.{'\n'}You’re not alone.</Text>
       </FadeIn>
       <FadeIn delay={160}>
@@ -342,14 +340,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.magnet,
     boxShadow: shadow.magnet,
   },
-  noteKicker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.magnetInk },
   noteItem: { paddingVertical: 8 },
+  noteItemHang: { paddingLeft: 16 },
+  hangingDot: { position: 'absolute', left: 0, top: 17 },
+  rescuePin: { width: 16, height: 16, borderRadius: 8, top: -7, backgroundColor: colors.ink },
   noteItemBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-  noteTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   catDot: { width: 8, height: 8, borderRadius: 4 },
-  catRing: { borderWidth: 1.5, borderColor: colors.ink2 },
   noteTitle: { flexShrink: 1, fontFamily: fonts.voiceBold, ...type.title, color: colors.ink },
-  noteDetail: { fontSize: 14, lineHeight: 20, marginTop: 2, marginLeft: 16 },
+  noteDetail: { fontSize: 14, lineHeight: 20, marginTop: 2 },
   noteActions: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: 12 },
   // Receipts: what the note left behind.
   receipts: { paddingHorizontal: space.lg, marginVertical: space.sm, gap: 6 },

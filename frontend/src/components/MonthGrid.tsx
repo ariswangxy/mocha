@@ -17,11 +17,13 @@ export const MonthGrid = memo(function MonthGrid({
   month,
   selected,
   marked,
+  busy,
   onSelect,
 }: {
   month: Date;
   selected: string;
-  marked: Set<string>;
+  marked: Map<string, string>;
+  busy: Set<string>;
   onSelect: (day: string) => void;
 }) {
   const { start, end } = monthRange(month);
@@ -53,7 +55,7 @@ export const MonthGrid = memo(function MonthGrid({
                   Haptics.selectionAsync();
                   onSelect(key);
                 }}
-                accessibilityLabel={format(d, 'EEEE, MMMM d') + (marked.has(key) ? ', has events' : '')}
+                accessibilityLabel={format(d, 'EEEE, MMMM d') + (busy.has(key) ? ', has events' : '')}
                 accessibilityState={{ selected: isSel }}
               >
                 <View style={[styles.circle, isToday && !isSel && styles.circleToday, isSel && styles.circleSel]}>
@@ -68,7 +70,7 @@ export const MonthGrid = memo(function MonthGrid({
                     {format(d, 'd')}
                   </Text>
                 </View>
-                <View style={[styles.dot, { opacity: marked.has(key) ? (inMonth ? 1 : 0.5) : 0 }]} />
+                <View style={[styles.dot, { backgroundColor: marked.get(key) ?? 'transparent', opacity: inMonth ? 1 : 0.5 }]} />
               </Pressable>
             );
           })}
@@ -92,5 +94,5 @@ const styles = StyleSheet.create({
   dayOut: { color: colors.faint },
   dayToday: { fontFamily: fonts.sansMedium },
   daySel: { color: colors.onAccent, fontFamily: fonts.sansMedium },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.ink2, marginTop: 3 },
+  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 3 },
 });

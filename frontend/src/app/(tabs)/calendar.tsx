@@ -47,7 +47,18 @@ export default function CalendarScreen() {
     load();
   }, [load, versions.events]);
 
-  const marked = useMemo(() => new Set(occ.map((o) => o.occurrence_start.slice(0, 10))), [occ]);
+  // Every day with something on it (for screen readers), and the dots: one-off events and the
+  // first day of a repeating one, in the category's colour. A daily routine would otherwise
+  // dot every day and the grid would say nothing.
+  const busy = useMemo(() => new Set(occ.map((o) => o.occurrence_start.slice(0, 10))), [occ]);
+  const marked = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const o of occ) {
+      const day = o.occurrence_start.slice(0, 10);
+      if ((o.recurrence === 'none' || day === o.start.slice(0, 10)) && !m.has(day)) m.set(day, categoryColor[o.category]);
+    }
+    return m;
+  }, [occ]);
   const dayItems = useMemo(() => occ.filter((o) => o.occurrence_start.startsWith(selected)), [occ, selected]);
 
   const shift = (n: number) => {
@@ -84,7 +95,7 @@ export default function CalendarScreen() {
           </Pressable>
         </View>
 
-        <MonthGrid month={month} selected={selected} marked={marked} onSelect={(d) => {
+        <MonthGrid month={month} selected={selected} marked={marked} busy={busy} onSelect={(d) => {
           setSelected(d);
           const m = startOfMonth(fromYmd(d));
           if (m.getTime() !== month.getTime()) setMonth(m);

@@ -166,21 +166,26 @@ export function SignIn() {
         </ScrollView>
         <View style={styles.panel} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={styles.door}>
-            <FadeIn delay={200}>
+            <FadeIn delay={160}>
+              <PinnedNote pin="rescue" style={styles.rescueNote}>
+                <Text style={styles.rescueLabel}>Pinned by the rescue</Text>
+                <Text style={styles.rescueText}>Wet kitten food three times a day. No free-feeding.</Text>
+              </PinnedNote>
+            </FadeIn>
+            <FadeIn delay={320}>
               <View style={styles.askBubble}>
                 <Text style={styles.askText}>Is it normal that she’s still hiding under the bed?</Text>
               </View>
             </FadeIn>
-            <FadeIn delay={380}>
+            <FadeIn delay={480}>
               <Text style={styles.speaker}>Mocha</Text>
               <Text style={styles.reply}>
                 Very normal. Most shy fosters hide for the first few days. Keep her food, water and litter close, sit in the
                 room for a while, and let her come to you.
               </Text>
             </FadeIn>
-            <FadeIn delay={560}>
+            <FadeIn delay={640}>
               <PinnedNote style={styles.doorNote}>
-                <Text style={styles.noteKicker}>Mocha suggests</Text>
                 <View style={styles.noteRow}>
                   <View style={[styles.noteDot, { backgroundColor: categoryColor.care }]} />
                   <Text style={styles.noteTitle}>Sit quietly with her for 15 minutes</Text>
@@ -295,13 +300,14 @@ const styles = StyleSheet.create({
   switchLink: { fontFamily: fonts.sansBold, color: colors.ink, textDecorationLine: 'underline' },
   // Desktop: form on the left; the cocoa door inset on the right.
   wideScreen: { flex: 1, flexDirection: 'row', backgroundColor: colors.bg },
-  wideLeft: { flex: 1 },
+  wideLeft: { flex: 1, backgroundColor: colors.surface },
   wideLeftContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl, paddingHorizontal: space.xl },
+  // The door itself: the app's cream ground, full height, a hairline from the form.
   panel: {
     flex: 1.1,
-    margin: 16,
-    borderRadius: radius.md,
-    backgroundColor: colors.rail,
+    backgroundColor: colors.bg,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: colors.hairline,
     alignItems: 'center',
     justifyContent: 'center',
     padding: space.xl,
@@ -317,11 +323,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   askText: { fontFamily: fonts.sans, ...type.body, color: colors.ink },
-  speaker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.onRail2, marginTop: space.lg, marginBottom: 4 },
-  reply: { fontFamily: fonts.voice, ...type.voice, color: colors.onRail },
+  speaker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink2, marginTop: space.lg, marginBottom: 4 },
+  reply: { fontFamily: fonts.voice, ...type.voice, color: colors.ink },
+  rescueNote: { marginHorizontal: 0, marginTop: 0, marginBottom: space.xl, maxWidth: 300 },
+  rescueLabel: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink2 },
+  rescueText: { fontFamily: fonts.voice, fontSize: 16, lineHeight: 24, color: colors.ink, marginTop: 4 },
   doorNote: { marginHorizontal: 0, marginTop: space.lg + 6 },
-  noteKicker: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.magnetInk },
-  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   noteDot: { width: 8, height: 8, borderRadius: 4 },
   noteTitle: { flexShrink: 1, fontFamily: fonts.voiceBold, ...type.title, color: colors.ink },
   noteMeta: { fontFamily: fonts.sans, ...type.caption, color: colors.ink2, marginTop: 4, marginLeft: 16 },
