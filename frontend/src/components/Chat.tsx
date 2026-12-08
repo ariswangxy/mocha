@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { router } from 'expo-router';
 import { categoryColor, colors, fonts, motion, radius, shadow, space, type } from '@/theme';
 import type { FeedItem, ProposalData, ProposalItem } from '@/lib/types';
 import { focusRing, PillButton, TextButton } from './Form';
@@ -69,10 +70,16 @@ export function FailedMessage({
         <InlineAction label="Retry" onPress={onRetry} />
         <InlineAction label="Edit" onPress={onEdit} />
       </View>
-      <Caption style={styles.failedNote}>
-        {reason} If {catName || 'your cat'} seems unwell, don’t wait for Mocha: call your rescue or a vet.
-      </Caption>
-      {rescueCall ? <InlineAction label="Call your rescue" onPress={() => Linking.openURL(rescueCall)} /> : null}
+      <Caption style={styles.failedReason}>{reason}</Caption>
+      {/* The safety line is the one thing here that must be read: full ink, readable size. */}
+      <Text style={styles.failedSafety}>
+        If {catName || 'your cat'} seems unwell, don’t wait for Mocha: call your rescue or a vet.
+      </Text>
+      {rescueCall ? (
+        <InlineAction label="Call your rescue" onPress={() => Linking.openURL(rescueCall)} />
+      ) : (
+        <InlineAction label="Your rescue’s contact details" onPress={() => router.push('/profile')} />
+      )}
     </View>
   );
 }
@@ -319,7 +326,8 @@ const styles = StyleSheet.create({
   userBubbleFailed: { opacity: 0.75 },
   failedMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   failedLabel: { fontFamily: fonts.sansBold, color: colors.ink },
-  failedNote: { color: colors.ink2, textAlign: 'right', maxWidth: 440, marginTop: 4 },
+  failedReason: { color: colors.ink2, maxWidth: 440, marginTop: 4, textAlign: 'right' },
+  failedSafety: { fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 22, color: colors.ink, maxWidth: 440, marginTop: 6, marginBottom: 2, textAlign: 'right' },
   inlineAction: { paddingHorizontal: 2, paddingVertical: 2, borderRadius: 4 },
   inlineActionText: { fontFamily: fonts.sansBold, color: colors.ink, textDecorationLine: 'underline' },
   assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: space.sm, maxWidth: 680 },

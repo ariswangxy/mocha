@@ -11,6 +11,7 @@ import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, hmLabel, today } from '@/lib/dates';
 import { useData } from '@/lib/store';
+import { usePet } from '@/lib/pet';
 import type { Task } from '@/lib/types';
 import { colors, fonts, radius, shadow, space, type } from '@/theme';
 
@@ -39,7 +40,8 @@ export default function TasksScreen() {
     load();
   }, [load, versions.tasks]);
 
-  const { todayList, upcoming, done } = useMemo(() => {
+  const pet = usePet();
+  const { todayList, upcoming, done, doneToday } = useMemo(() => {
     const t = today();
     const open = tasks.filter((x) => !x.completed);
     return {
@@ -47,6 +49,8 @@ export default function TasksScreen() {
       todayList: open.filter((x) => !x.due_date || x.due_date <= t),
       upcoming: open.filter((x) => x.due_date && x.due_date > t),
       done: tasks.filter((x) => x.completed),
+      // Something was ticked off today (completed_at is the server's local time).
+      doneToday: tasks.some((x) => x.completed && x.completed_at?.slice(0, 10) === t),
     };
   }, [tasks]);
 
@@ -120,7 +124,7 @@ export default function TasksScreen() {
             </View>
           ) : (
             <>
-              <TaskSection title="Today" tasks={todayList} onToggle={toggle} empty="Nothing for today. Tell Mocha about her routine and it will suggest what to add." />
+              <TaskSection title="Today" tasks={todayList} onToggle={toggle} empty={doneToday ? 'All done for today.' : `Nothing for today. Tell Mocha about ${pet?.name ? `${pet.name}’s` : 'your cat’s'} routine and it will suggest what to add.`} />
               {upcoming.length ? <TaskSection title="Upcoming" tasks={upcoming} onToggle={toggle} /> : null}
             </>
           )}

@@ -21,15 +21,17 @@ import { STAGES, type Memory, type MemoryCategory, type Pet } from '@/lib/types'
 import { colors, fonts, space } from '@/theme';
 
 // Contact and Vet are read in a hurry (an emergency line), so they wrap in full and offer a call.
+// Empty fields ask for what belongs there ("Add age"), never show example values that could
+// pass for her real details.
 const PET_FIELDS: { key: keyof Pet; label: string; placeholder: string; contact?: boolean }[] = [
-  { key: 'name', label: 'Name', placeholder: 'Mocha' },
-  { key: 'age', label: 'Age', placeholder: 'About 4 months' },
-  { key: 'sex', label: 'Sex', placeholder: 'Female' },
-  { key: 'coat', label: 'Coat', placeholder: 'Brown tabby' },
-  { key: 'weight', label: 'Weight', placeholder: '2.1 kg' },
-  { key: 'foster_org', label: 'Rescue', placeholder: 'Shelter or rescue' },
-  { key: 'org_contact', label: 'Contact', placeholder: 'Coordinator, emergency line', contact: true },
-  { key: 'vet', label: 'Vet', placeholder: 'Clinic and phone', contact: true },
+  { key: 'name', label: 'Name', placeholder: 'Add a name' },
+  { key: 'age', label: 'Age', placeholder: 'Add age' },
+  { key: 'sex', label: 'Sex', placeholder: 'Add sex' },
+  { key: 'coat', label: 'Coat', placeholder: 'Add coat colour' },
+  { key: 'weight', label: 'Weight', placeholder: 'Add weight' },
+  { key: 'foster_org', label: 'Rescue', placeholder: 'Add shelter or rescue' },
+  { key: 'org_contact', label: 'Contact', placeholder: 'Add coordinator and phone', contact: true },
+  { key: 'vet', label: 'Vet', placeholder: 'Add clinic and phone', contact: true },
 ];
 
 const MEMORY_LABEL: Record<MemoryCategory, string> = {
