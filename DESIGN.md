@@ -371,6 +371,9 @@ No box. Single-letter weekdays in 12px 600 `ink-2`; 38px day discs; the selected
 ### Pet Avatar
 The cat's coat as three hard-edged diagonal bands (118deg) from the coat field, in a circle with a 2px ring of the ground colour and a 1px hairline beyond. Before a coat is known it is Mocha's "M" in Literata 600 on a cocoa disc (cream disc on the rail), never an invented cat.
 
+### App Mark
+The same "M" is the app's mark everywhere outside the app: the app icon (cream `#F6EDE2` Literata 600 "M" on full-bleed cocoa `#2E211A`), the favicon (the same on a cocoa disc), the Android adaptive icon (cream "M" inside the safe zone over cocoa) and its monochrome variant. The web page's background and theme colour are the cream door `#FAF6F0`, set in `public/index.html` so loading never flashes white. The Android notification accent is `ink-2` `#6B5749`, never caramel.
+
 ## Do's and Don'ts
 
 ### Do:

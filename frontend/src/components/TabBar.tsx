@@ -76,7 +76,7 @@ function Rail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps)
         onPress={() => router.push('/profile')}
         accessibilityRole="button"
         accessibilityLabel={pet?.name ? `${pet.name}'s profile` : 'Profile'}
-        style={({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => [styles.plate, hovered && styles.hover, focusRing(focused)]}
+        style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.plate, hovered && styles.hover, focused && styles.railFocus]}
       >
         {plateLoading ? (
           <>

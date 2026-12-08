@@ -17,7 +17,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FBFAF8",
+        "backgroundColor": "#2E211A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -29,8 +29,8 @@
       "output": "single",
       "favicon": "./assets/favicon.png",
       "name": "Mocha",
-      "backgroundColor": "#FBFAF8",
-      "themeColor": "#FBFAF8"
+      "backgroundColor": "#FAF6F0",
+      "themeColor": "#FAF6F0"
     },
     "plugins": [
       "expo-router",
@@ -42,13 +42,13 @@
         "expo-notifications",
         {
           "enableRemoteNotifications": false,
-          "color": "#FFC531"
+          "color": "#6B5749"
         }
       ],
       "expo-secure-store"
     ],
     "scheme": "mocha",
-    "backgroundColor": "#FBFAF8",
+    "backgroundColor": "#FAF6F0",
     "experiments": {
       "typedRoutes": true
     }
