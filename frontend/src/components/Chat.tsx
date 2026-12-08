@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { categoryColor, colors, fonts, radius, space } from '@/theme';
 import type { FeedItem, ProposalData } from '@/lib/types';
@@ -8,9 +8,9 @@ import { Caption, Serif } from './Type';
 
 /** Fades and lifts new content in, once. */
 export function FadeIn({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
-  const v = useRef(new Animated.Value(0)).current;
+  const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 320, delay, useNativeDriver: true }).start();
+    Animated.timing(v, { toValue: 1, duration: 320, delay, useNativeDriver: Platform.OS !== 'web' }).start();
   }, [v, delay]);
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
   return <Animated.View style={{ opacity: v, transform: [{ translateY }] }}>{children}</Animated.View>;
@@ -99,8 +99,8 @@ export function TypingDots() {
       Animated.loop(
         Animated.sequence([
           Animated.delay(i * 160),
-          Animated.timing(d, { toValue: 1, duration: 420, useNativeDriver: true }),
-          Animated.timing(d, { toValue: 0.25, duration: 420, useNativeDriver: true }),
+          Animated.timing(d, { toValue: 1, duration: 420, useNativeDriver: Platform.OS !== 'web' }),
+          Animated.timing(d, { toValue: 0.25, duration: 420, useNativeDriver: Platform.OS !== 'web' }),
           Animated.delay((2 - i) * 160),
         ]),
       ),

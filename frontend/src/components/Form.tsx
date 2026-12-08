@@ -89,7 +89,7 @@ export function PillButton({ label, onPress, disabled }: { label: string; onPres
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.pill, { opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }]}
+      style={({ pressed }) => [styles.pill, { opacity: disabled ? 0.4 : pressed ? 0.8 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }] }]}
     >
       <Text style={styles.pillText}>{label}</Text>
     </Pressable>
