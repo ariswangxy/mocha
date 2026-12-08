@@ -1,162 +1,127 @@
-import { ReactNode, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { coatColors, colors, fonts, radius, shadow, space } from '@/theme';
-import { usePet, usePetState } from '@/lib/pet';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
-import { focusRing } from './Form';
-import { Caption, Display } from './Type';
+import { cn, focusRing } from '@/lib/utils';
+import { layout } from '@/theme';
+import { PetAvatar } from './PetAvatar';
 
-/** Screen title on the left; on phones, the cat's coat on the right opens her profile. */
-export function ScreenHeader({ title, subtitle, left, voice }: { title: string; subtitle?: string; left?: ReactNode; voice?: boolean }) {
+type ScreenHeaderProps = {
+  title: string;
+  /** One quiet line under a page title (a count, the year). Pages only. */
+  subtitle?: string;
+  /** Sheets: the action on the left, usually Cancel or Close. */
+  leading?: ReactNode;
+  /**
+   * The action on the right. On a phone, a page defaults to the cat's avatar, which opens her
+   * profile (on desktop the profile lives in the rail); pass `null` for none.
+   */
+  trailing?: ReactNode;
+  /** `page`: a tab's title, large and left aligned. `sheet`: a modal's title, small and centred between its actions. */
+  variant?: 'page' | 'sheet';
+};
+
+/**
+ * The one header for every screen. Titles share the page inset (`space.lg`) so they line up with
+ * the content below, and are marked as headings for screen readers.
+ */
+export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'page' }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
-  const wide = useWide(); // on desktop, the profile lives in the rail
-  return (
-    <View style={[styles.wrap, { paddingTop: wide ? space.xl + 8 : insets.top + space.md }]}>
-      <View style={{ flex: 1 }}>
-        {left}
-        <Display numberOfLines={1} style={voice ? styles.voiceTitle : null}>{title}</Display>
-        {subtitle ? <Caption style={styles.subtitle}>{subtitle}</Caption> : null}
+  const wide = useWide();
+
+  if (variant === 'sheet') {
+    return (
+      <View className="border-border min-h-14 flex-row items-center border-b px-6">
+        <View className="min-w-20 items-start">{leading}</View>
+        <Text role="heading" aria-level={1} className="text-body flex-1 text-center font-semibold" numberOfLines={1}>
+          {title}
+        </Text>
+        <View className="min-w-20 items-end">{trailing}</View>
       </View>
-      {wide ? null : <ProfileButton />}
+    );
+  }
+
+  const end = trailing === undefined ? (wide ? null : <ProfileButton />) : trailing;
+  // One bar for every page, the full width of the workspace: the title, a quiet caption beside it
+  // (it wraps under the title when there isn't room), an action at the end, a border below.
+  return (
+    <View className="border-border bg-background border-b" style={{ paddingTop: wide ? 0 : insets.top }}>
+      <View className="min-h-14 flex-row items-center gap-4 px-6 py-2">
+        <View className="min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-3">
+          <Text role="heading" aria-level={1} className="text-heading font-semibold" numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? <Text className="text-meta text-ink-2">{subtitle}</Text> : null}
+        </View>
+        {end}
+      </View>
     </View>
   );
 }
 
 /**
- * The cat's avatar: her coat, as three bands of colour taken from the Coat field. A ring of
- * the page colour lifts it off any ground (the rail, the cream). Before there is a coat to
- * show, it is Mocha's own mark instead, never an invented cat.
+ * A text action in a header ("Cancel", "Save", "Edit"). `quiet` is for the way out, in `ink-2`;
+ * the default is the screen's main action, in cocoa. 44px to touch; the label stays on the inset.
  */
-export function PetAvatar({ size = 36, coat, ring = colors.bg }: { size?: number; coat?: string; ring?: string }) {
-  const { data: pet, loading } = usePetState();
-  const known = (coat ?? pet?.coat ?? '').trim();
-  // While her record loads, a quiet disc: no "M" flashing before her coat appears.
-  if (!known && coat === undefined && loading && !pet) {
-    return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: ring === colors.rail ? colors.railRaised : colors.accentSoft }} />;
-  }
-  if (!known) {
-    const onRail = ring === colors.rail;
-    return (
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: onRail ? colors.onRail : colors.ink,
-          boxShadow: `0px 0px 0px 2px ${ring}, 0px 0px 0px 3px rgba(46, 33, 26, 0.12)`,
-        }}
-      >
-        <Text style={{ fontFamily: fonts.voiceBold, fontSize: size * 0.5, lineHeight: size * 0.62, color: onRail ? colors.ink : colors.onAccent }}>M</Text>
-      </View>
-    );
-  }
-  const [a, b, c] = coatColors(known);
+export function HeaderAction({ label, onPress, disabled, quiet }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean }) {
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: b,
-        backgroundImage: `linear-gradient(118deg, ${a} 0%, ${a} 30%, ${b} 30%, ${b} 52%, ${c} 52%, ${c} 70%, ${b} 70%, ${b} 100%)`,
-        boxShadow: `0px 0px 0px 2px ${ring}, 0px 0px 0px 3px rgba(46, 33, 26, 0.12)`,
-      }}
+    <Button variant="ghost" size="sm" className="-mx-3 px-3" onPress={onPress} disabled={disabled}>
+      <Text className={quiet ? 'text-muted-foreground' : undefined}>{label}</Text>
+    </Button>
+  );
+}
+
+/** Header for modal sheets: Cancel · Title · Save. `onCancel` replaces the default, which closes the sheet. */
+export function SheetHeader({ title, onSave, saveLabel = 'Save', canSave = true, cancelLabel = 'Cancel', onCancel }: {
+  title: string;
+  onSave?: () => void;
+  saveLabel?: string;
+  canSave?: boolean;
+  cancelLabel?: string;
+  onCancel?: () => void;
+}) {
+  return (
+    <ScreenHeader
+      variant="sheet"
+      title={title}
+      leading={<HeaderAction quiet label={cancelLabel} onPress={onCancel ?? (() => router.back())} />}
+      trailing={onSave ? <HeaderAction label={saveLabel} onPress={onSave} disabled={!canSave} /> : null}
     />
   );
 }
 
+/** Phones: the cat's avatar in the header's corner opens her profile. 44px to touch. */
 function ProfileButton() {
   const pet = usePet();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={pet?.name ? `${pet.name}'s profile, memory and settings` : 'Profile, memory and settings'}
-      hitSlop={12}
       onPress={() => {
         Haptics.selectionAsync();
         router.push('/profile');
       }}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.avatarButton, pressed && { opacity: 0.7 }, focusRing(focused), Platform.OS === 'web' && { borderRadius: 20 }]}
+      className={cn('-mr-[3px] size-11 items-center justify-center rounded-full active:opacity-70', focusRing)}
     >
-      <PetAvatar size={38} />
+      <PetAvatar size={32} />
     </Pressable>
   );
 }
 
 /**
- * Phones: the rescue's latest instruction, pinned under the header where it can't be missed
- * (on desktop it lives in the rail). One line until tapped, so the conversation keeps its
- * room. Cocoa pin, never the caramel magnet: it is the rescue's word, not Mocha's suggestion.
+ * A screen's column in the desktop workspace: centred, at most `width` wide (reading width by
+ * default, wider for the calendar). On phones it is simply the full width.
  */
-export function RescuePin({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
+export function PageColumn({ width = layout.content, className, children }: { width?: number; className?: string; children: ReactNode }) {
+  const wide = useWide();
   return (
-    <Pressable
-      onPress={() => setOpen((o) => !o)}
-      accessibilityRole="button"
-      accessibilityLabel={`Pinned by the rescue: ${text}`}
-      accessibilityHint={open ? 'Collapses the note' : 'Shows the whole note'}
-      accessibilityState={{ expanded: open }}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.pinStrip, pressed && { opacity: 0.85 }, focusRing(focused)]}
-    >
-      <View style={styles.pinRow}>
-        <View style={[styles.pin, styles.pinInline]} />
-        <Text style={styles.pinText} numberOfLines={open ? undefined : 1}>
-          <Text style={styles.pinLabel}>Pinned by the rescue  </Text>
-          {text}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-/** Phones: the rescue's note couldn't load. Say so, rather than letting it vanish. */
-export function RescuePinError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <View style={[styles.pinStrip, styles.pinError]} accessibilityRole="alert">
-      <View style={styles.pinHead}>
-        <View style={styles.pin} />
-        <Text style={styles.pinLabel}>Couldn’t load the rescue’s note</Text>
-      </View>
-      <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={10} style={({ focused }: { pressed: boolean; focused?: boolean }) => [styles.pinRetry, focusRing(focused)]}>
-        <Text style={styles.pinRetryText}>Try again</Text>
-      </Pressable>
+    <View className={cn('w-full self-center', className)} style={wide ? { maxWidth: width } : undefined}>
+      {children}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  pinError: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pinRetry: { borderRadius: 6, paddingVertical: 2 },
-  pinRetryText: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink, textDecorationLine: 'underline' },
-  voiceTitle: { fontFamily: fonts.voiceBold, letterSpacing: -0.4 },
-  pinStrip: {
-    marginHorizontal: space.lg,
-    marginBottom: space.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: radius.note,
-    backgroundColor: colors.surface,
-    boxShadow: shadow.note,
-    gap: 4,
-  },
-  pinHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pinRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink },
-  pinInline: { marginTop: 7 },
-  pinLabel: { fontFamily: fonts.sansBold, fontSize: 13, lineHeight: 18, color: colors.ink2 },
-  pinText: { flex: 1, fontFamily: fonts.voice, fontSize: 15, lineHeight: 22, color: colors.ink },
-  wrap: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: space.lg,
-    paddingBottom: space.md,
-  },
-  subtitle: { marginTop: 4, fontSize: 14, lineHeight: 20 },
-  avatarButton: { marginTop: 2 },
-});

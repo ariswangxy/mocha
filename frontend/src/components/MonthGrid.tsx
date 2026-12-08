@@ -1,10 +1,10 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { addDays, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from 'date-fns';
 import * as Haptics from 'expo-haptics';
-import { colors, fonts, shadow } from '@/theme';
+import { Text } from '@/components/ui/text';
 import { today, ymd } from '@/lib/dates';
-import { focusRing } from './Form';
+import { cn, focusRing } from '@/lib/utils';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -12,7 +12,11 @@ export function monthRange(month: Date) {
   return { start: startOfWeek(startOfMonth(month)), end: endOfWeek(endOfMonth(month)) };
 }
 
-/** A quiet month grid. Days with events get a single small dot. */
+/**
+ * A quiet month grid, no box. The selected day is a cocoa disc; today, when not selected, is an
+ * `accent-soft` disc in heavier type; days outside the month are `faint`. A day with an event
+ * gets one small dot in its category colour.
+ */
 export const MonthGrid = memo(function MonthGrid({
   month,
   selected,
@@ -34,43 +38,54 @@ export const MonthGrid = memo(function MonthGrid({
   const t = today();
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.week}>
+    <View className="px-2">
+      <View className="flex-row pb-2" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {WEEKDAYS.map((w, i) => (
-          <Text key={i} style={styles.weekday}>{w}</Text>
+          <Text key={i} className="text-caption text-ink-2 flex-1 text-center font-medium">
+            {w}
+          </Text>
         ))}
       </View>
       {weeks.map((week, wi) => (
-        <View key={wi} style={styles.week}>
+        <View key={wi} className="flex-row">
           {week.map((d) => {
             const key = ymd(d);
             const inMonth = isSameMonth(d, month);
             const isSel = key === selected;
             const isToday = key === t;
+            const dot = marked.get(key);
             return (
               <Pressable
                 key={key}
-                style={({ hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [styles.cell, hovered && !isSel && styles.cellHover, focusRing(focused)]}
                 onPress={() => {
                   Haptics.selectionAsync();
                   onSelect(key);
                 }}
-                accessibilityLabel={format(d, 'EEEE, MMMM d') + (busy.has(key) ? ', has events' : '')}
+                accessibilityRole="button"
+                accessibilityLabel={format(d, 'EEEE, MMMM d') + (isToday ? ', today' : '') + (busy.has(key) ? ', has events' : '')}
                 accessibilityState={{ selected: isSel }}
+                aria-selected={isSel}
+                className={cn('group flex-1 items-center rounded-lg py-1', focusRing)}
               >
-                <View style={[styles.circle, isToday && !isSel && styles.circleToday, isSel && styles.circleSel]}>
+                <View
+                  className={cn(
+                    'size-[38px] items-center justify-center rounded-full',
+                    isSel ? 'bg-primary' : isToday ? 'bg-secondary' : 'group-active:bg-pressed',
+                    Platform.select({ web: cn(!isSel && !isToday && 'group-hover:bg-hover', 'transition-colors duration-150') })
+                  )}
+                >
                   <Text
-                    style={[
-                      styles.day,
-                      !inMonth && styles.dayOut,
-                      isToday && styles.dayToday,
-                      isSel && styles.daySel,
-                    ]}
+                    className={cn(
+                      'text-body-sm',
+                      !inMonth && 'text-faint',
+                      isToday && 'font-semibold',
+                      isSel && 'text-primary-foreground font-medium'
+                    )}
                   >
                     {format(d, 'd')}
                   </Text>
                 </View>
-                <View style={[styles.dot, { backgroundColor: marked.get(key) ?? 'transparent', opacity: inMonth ? 1 : 0.5 }]} />
+                <View className="mt-[3px] size-1.5 rounded-full" style={{ backgroundColor: dot ?? 'transparent', opacity: inMonth ? 1 : 0.5 }} />
               </Pressable>
             );
           })}
@@ -78,21 +93,4 @@ export const MonthGrid = memo(function MonthGrid({
       ))}
     </View>
   );
-});
-
-const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: 14 },
-  week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.sansBold, fontSize: 12, color: colors.ink2, paddingBottom: 8 },
-  cell: { flex: 1, alignItems: 'center', paddingVertical: 3, borderRadius: 12 },
-  cellHover: { backgroundColor: colors.hover },
-  circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  // Chosen day: a cocoa disc; today: a cocoa ring.
-  circleSel: { backgroundColor: colors.accent },
-  circleToday: { boxShadow: shadow.inputFocus },
-  day: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
-  dayOut: { color: colors.faint },
-  dayToday: { fontFamily: fonts.sansMedium },
-  daySel: { color: colors.onAccent, fontFamily: fonts.sansMedium },
-  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 3 },
 });

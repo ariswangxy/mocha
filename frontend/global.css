@@ -1,0 +1,7 @@
+/*
+ * Tailwind's layers, compiled by NativeWind v4. Mocha's colours, type and corners reach Tailwind
+ * from src/theme.ts through tailwind.config.js, so nothing is defined here.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

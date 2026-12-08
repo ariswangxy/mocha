@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import type { ErrorBoundaryProps } from 'expo-router';
-import { colors, fonts, space, type } from '@/theme';
-import { PillButton } from './Form';
-import { Body, Caption } from './Type';
+import { colors, space } from '@/theme';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 
 const WIDTHS = ['62%', '48%', '70%', '40%', '56%'] as const;
 
@@ -45,11 +45,10 @@ export function LoadError({ message, onRetry, title = "Couldn't load this", inse
   const [busy, setBusy] = useState(false);
   return (
     <View style={[states.loadError, { paddingHorizontal: inset }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
-      <Body style={states.loadTitle}>{title}</Body>
-      <Caption style={states.loadMessage}>{message}</Caption>
-      <PillButton
-        label={busy ? 'Trying…' : 'Try again'}
-        variant="secondary"
+      <Text className="font-medium">{title}</Text>
+      <Text className="text-meta text-ink-2 mb-2">{message}</Text>
+      <Button
+        variant="outline"
         size="sm"
         disabled={busy}
         onPress={async () => {
@@ -60,7 +59,9 @@ export function LoadError({ message, onRetry, title = "Couldn't load this", inse
             setBusy(false);
           }
         }}
-      />
+      >
+        <Text>{busy ? 'Trying…' : 'Try again'}</Text>
+      </Button>
     </View>
   );
 }
@@ -96,8 +97,6 @@ const skeleton = StyleSheet.create({
 
 const states = StyleSheet.create({
   loadError: { alignItems: 'flex-start', gap: 6, paddingHorizontal: space.md, paddingVertical: space.md },
-  loadTitle: { fontFamily: fonts.sansMedium, ...type.body, color: colors.ink },
-  loadMessage: { color: colors.ink2, marginBottom: space.sm },
   route: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg, padding: space.lg },
   routeInner: { width: '100%', maxWidth: 360 },
 });

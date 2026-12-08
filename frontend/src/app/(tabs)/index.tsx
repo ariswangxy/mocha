@@ -1,24 +1,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { RescuePin, RescuePinError, ScreenHeader } from '@/components/ScreenHeader';
-import { AssistantMessage, FadeIn, FailedMessage, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, Welcome } from '@/components/Chat';
+import { ArrowUp, BellPlus, Cat, EyeOff, House, Stethoscope } from 'lucide-react-native';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { RescuePin, RescuePinError } from '@/components/RescuePin';
+import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
+import { AssistantMessage, FadeIn, FailedMessage, Intro, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, type Prompt } from '@/components/Chat';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { petSubtitle, useMemoriesState, usePet } from '@/lib/pet';
+import { useMemoriesState, usePet } from '@/lib/pet';
 import { phoneLink } from '@/lib/phone';
 import { LoadError } from '@/components/States';
 import { useData } from '@/lib/store';
 import { useWide } from '@/lib/useWide';
-import type { FeedItem } from '@/lib/types';
-import { focusRing } from '@/components/Form';
-import { colors, fonts, radius, shadow, space, type } from '@/theme';
+import type { DataKind, FeedItem } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { colors, layout, shadow, space } from '@/theme';
 
-const DEMO_SUGGESTIONS = [
-  "She's still hiding under the bed. Is that normal?",
-  'Remind me to give her dewormer on Saturday at 9am',
-  'What should I ask at her vet check-up?',
+/** Fresh accounts: onboarding starts as a conversation. */
+const ONBOARDING_REPLIES: Prompt[] = [
+  { label: 'Preparing for a foster', text: "I'm preparing for a foster cat", icon: House },
+  { label: 'My foster is here', text: 'My foster cat is already here', icon: Cat },
+];
+
+/**
+ * The demo's seeded greeting (backend/app/demo.py, WELCOME). The intro says the same thing in
+ * fewer words, so on screen it stands in for the greeting. This is display only: the greeting
+ * stays in the feed, and the model never sees the feed.
+ */
+const DEMO_GREETING_PREFIX = 'Hi! This is a demo of Mocha';
+
+// Short labels on the chips; each sends the full question.
+const DEMO_SUGGESTIONS: Prompt[] = [
+  { label: 'Still hiding', text: "She's still hiding under the bed. Is that normal?", icon: EyeOff },
+  { label: 'Dewormer reminder', text: 'Remind me to give her dewormer on Saturday at 9am', icon: BellPlus },
+  { label: 'Vet visit questions', text: 'What should I ask at her vet check-up?', icon: Stethoscope },
 ];
 
 type Failed = { text: string; reason: string };
@@ -42,6 +59,14 @@ export default function AgentScreen() {
   const memoriesState = useMemoriesState();
   const memories = memoriesState.data;
   const tempId = useRef(-1);
+  // Replies that saved something to the cat's memory, marked with a quiet line. This session only:
+  // the feed doesn't record it, so a reload shows the memory count in the header instead.
+  const [remembered, setRemembered] = useState<Set<number>>(() => new Set());
+  const markRemembered = (items: FeedItem[], changed: DataKind[]) => {
+    if (!changed.includes('memories')) return;
+    const reply = [...items].reverse().find((i) => i.kind === 'assistant');
+    if (reply) setRemembered((r) => new Set(r).add(reply.id));
+  };
 
   const load = useCallback(async () => {
     try {
@@ -93,6 +118,7 @@ export default function AgentScreen() {
     try {
       const res = await api.send(message);
       merge(res.items);
+      markRemembered(res.items, res.changed);
       bump(res.changed);
     } catch (e) {
       // The server keeps nothing from a failed turn, so the message stays here, marked, with Retry.
@@ -113,6 +139,7 @@ export default function AgentScreen() {
       const res = await api.decide(item.data.action_id, approve);
       Haptics.notificationAsync(approve ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
       merge(res.items);
+      markRemembered(res.items, res.changed);
       bump(res.changed);
     } catch (e) {
       setActionError((e as Error).message);
@@ -123,22 +150,28 @@ export default function AgentScreen() {
     }
   };
 
+  const demo = auth.status === 'signedIn' && auth.demo;
+  const shown = useMemo(
+    () => (demo ? feed.filter((i) => !(i.kind === 'assistant' && i.text.startsWith(DEMO_GREETING_PREFIX))) : feed),
+    [feed, demo],
+  );
+
   // Inverted list: newest first.
   const rows: Row[] = useMemo(() => {
-    const r: Row[] = [...feed].reverse();
+    const r: Row[] = [...shown].reverse();
     if (thinking) r.unshift({ id: -100000, kind: 'typing' });
     if (failed) r.unshift({ id: -100002, kind: 'failed' });
     const notice = actionError ?? (feed.length ? loadError : null);
     if (notice) r.unshift({ id: -100001, kind: 'error', text: notice });
     return r;
-  }, [feed, thinking, failed, actionError, loadError]);
+  }, [shown, feed.length, thinking, failed, actionError, loadError]);
 
   const renderItem = ({ item }: { item: Row }) => {
     switch (item.kind) {
       case 'user':
         return <FadeIn><UserMessage text={item.text} /></FadeIn>;
       case 'assistant':
-        return <FadeIn><AssistantMessage text={item.text} /></FadeIn>;
+        return <FadeIn><AssistantMessage text={item.text} remembered={remembered.has(item.id)} /></FadeIn>;
       case 'notice':
         return <FadeIn><Notice text={item.text} /></FadeIn>;
       case 'proposal':
@@ -166,65 +199,79 @@ export default function AgentScreen() {
     }
   };
 
-  const showWelcome = loaded && feed.length === 0 && !thinking && !failed && !loadError;
+  const showWelcome = loaded && shown.length === 0 && !thinking && !failed && !loadError;
   const showLoadError = loaded && feed.length === 0 && !failed && !!loadError;
-  // The very first message failed: keep Mocha's welcome above it, so the page still explains
-  // itself and the other quick reply stays one tap away.
-  const welcomeAboveFailure = loaded && feed.length === 0 && !!failed && !loadError;
+  // The very first message failed: keep the intro above it, so the page still explains itself
+  // and the other quick reply stays one tap away.
+  const welcomeAboveFailure = loaded && shown.length === 0 && !!failed && !loadError;
   const wide = useWide();
-  // Desktop: the rail already carries the cat's name plate, so the header introduces Mocha and
-  // what it remembers. Phones: the header is the name plate.
-  const remembered = memories?.length ?? 0;
+  // The page title, with what Mocha remembers as its quiet caption.
+  const memoryCount = memories?.length ?? 0;
   const pinned = memories?.find((m) => m.category === 'instruction');
-  const header = wide
-    ? { title: 'Mocha', subtitle: pet?.name && remembered ? `Remembers ${remembered} ${remembered === 1 ? 'thing' : 'things'} about ${pet.name}` : 'Your foster companion' }
-    : { title: pet ? pet.name || 'Mocha' : ' ', subtitle: pet ? petSubtitle(pet) : ' ' };
-  const showSuggestions = auth.status === 'signedIn' && auth.demo && loaded && !thinking && !feed.some((i) => i.kind === 'user');
+  const subtitle = memoryCount ? `${memoryCount} ${memoryCount === 1 ? 'memory' : 'memories'}` : undefined;
+  // The demo's three prompts, until the visitor has said something; a fresh account's onboarding replies.
+  const showSuggestions = demo && loaded && !thinking && !feed.some((i) => i.kind === 'user');
+  const suggestions = (
+    <Suggestions options={demo ? (showSuggestions ? DEMO_SUGGESTIONS : []) : ONBOARDING_REPLIES} onPick={send} disabled={thinking} once={!demo} />
+  );
+  const composer = (
+    <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} />
+  );
 
   return (
-    <View style={styles.screen}>
-      {/* The empty chat is Mocha's first note: on desktop it needs no header above it. */}
-      {showWelcome || welcomeAboveFailure ? (wide ? null : <ScreenHeader title="Mocha" />) : <ScreenHeader title={header.title} subtitle={header.subtitle} voice={!wide && !!pet?.name} />}
+    <View className="bg-background flex-1">
+      <ScreenHeader title="Chat" subtitle={subtitle} />
       {/* Phones: the rescue's note under the header, out of the way while typing. */}
       {wide || showWelcome || welcomeAboveFailure || composing ? null : pinned ? (
-        <RescuePin text={pinned.content} />
+        <View className="mt-3"><RescuePin text={pinned.content} /></View>
       ) : memoriesState.error && !memories ? (
-        <RescuePinError onRetry={memoriesState.retry} />
+        <View className="mt-3"><RescuePinError onRetry={memoriesState.retry} /></View>
       ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {!loaded ? (
-          <View style={styles.center}><ActivityIndicator color={colors.ink2} /></View>
+          <View className="flex-1 items-center justify-center" accessibilityLabel="Loading the conversation"><ActivityIndicator color={colors.ink2} /></View>
         ) : showLoadError ? (
-          <View style={styles.center}>
+          <View className="flex-1 items-center justify-center">
             <LoadError title="Couldn't load your conversation" message={loadError!} onRetry={load} />
           </View>
         ) : showWelcome ? (
-          <View style={{ flex: 1 }}>
-            {actionError ? <Notice text={actionError} tone="error" /> : null}
-            <Welcome onPick={send} disabled={thinking} large={wide} />
-          </View>
+          // The empty conversation: the question, the composer right under it, then what to try,
+          // centred in the workspace. The composer moves to the foot once the conversation starts.
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: space.xl }} keyboardShouldPersistTaps="handled">
+            <PageColumn width={640}>
+              {actionError ? <Notice text={actionError} tone="error" /> : null}
+              <Intro petName={pet?.name} />
+              <View className="mt-6">{composer}</View>
+              <View className="mt-4">{suggestions}</View>
+            </PageColumn>
+          </ScrollView>
         ) : (
+          <>
           <View style={{ flex: 1 }}>
           <FlatList
             inverted
             data={rows}
             keyExtractor={(r) => String(r.id)}
             renderItem={renderItem}
-            // The list is inverted, so its footer sits at the top.
-            ListFooterComponent={welcomeAboveFailure ? <Welcome onPick={send} disabled={thinking} large={wide} /> : undefined}
+            // Once anything has been sent (even a send that failed) the welcome and its prompts are
+            // gone: the conversation starts with the person's own words.
             onEndReached={loadOlder}
             onEndReachedThreshold={0.3}
-            // Desktop: a short conversation reads from the top, under the header, not from the floor.
-            contentContainerStyle={[{ paddingVertical: space.md }, wide && { flexGrow: 1, justifyContent: 'flex-end' }]}
+            // One reading column, centred in the workspace. Desktop: a short conversation reads from
+            // the top, under the header. Inverted, so paddingBottom is the visual top: 40px clears the fade.
+            contentContainerStyle={[
+              { paddingTop: space.md, paddingBottom: space.lg + space.md, width: '100%', maxWidth: layout.content, alignSelf: 'center' },
+              wide && { flexGrow: 1, justifyContent: 'flex-end' },
+            ]}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
           />
-          {/* Text scrolling up under the header fades into the cream rather than being cut mid-line. */}
-          <View pointerEvents="none" style={styles.topFade} />
+          {/* Text scrolling up under the header fades out rather than being cut mid-line. */}
+          <View pointerEvents="none" className="absolute inset-x-0 top-0 h-10" style={topFade} />
           </View>
+          <PageColumn>{composer}</PageColumn>
+          </>
         )}
-        {showSuggestions ? <Suggestions items={DEMO_SUGGESTIONS} onPick={send} disabled={thinking} /> : null}
-        <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} disabled={thinking} catName={pet?.name} keyboardHint={wide} onFocusChange={setComposing} />
       </KeyboardAvoidingView>
     </View>
   );
@@ -236,52 +283,51 @@ function dismissPending(i: FeedItem): FeedItem {
 }
 
 /**
- * The composer: a strip of white paper with a cocoa ring that firms up on focus. The input
- * starts one line tall and grows with the text. Desktop puts the send disc on its own row
- * below; on phones it sits inline, so the conversation keeps its room.
+ * The composer: a compact paper field with a hairline border and a cocoa send disc inside it on
+ * the right. It starts at one line (52px), grows with the text to 144px, then scrolls inside. It
+ * sits in its own row below the conversation, so it never covers a message. Focus turns the
+ * border cocoa.
  */
-function Composer({ value, onChange, onSend, disabled, catName, keyboardHint, onFocusChange }: {
+function Composer({ value, onChange, onSend, sending, onFocusChange, wide }: {
   value: string;
   onChange: (t: string) => void;
   onSend: () => void;
-  disabled: boolean;
-  catName?: string;
-  keyboardHint?: boolean;
+  /** A message is on its way: the field stays editable, the button shows progress. */
+  sending: boolean;
   onFocusChange?: (focused: boolean) => void;
+  wide?: boolean;
 }) {
-  const canSend = value.trim().length > 0 && !disabled;
+  const canSend = value.trim().length > 0 && !sending;
   const [focused, setFocused] = useState(false);
   const [contentHeight, setContentHeight] = useState(0);
-  const inline = !keyboardHint;
-  const sendButton = (
-    <Pressable
-      onPress={onSend}
-      disabled={!canSend}
-      accessibilityRole="button"
-      accessibilityLabel="Send"
-      // At least 44pt to touch, whatever the disc's drawn size.
-      hitSlop={inline ? 2 : 5}
-      style={({ pressed, focused: f }: { pressed: boolean; focused?: boolean }) => [
-        styles.send,
-        inline && styles.sendInline,
-        canSend ? styles.sendOn : styles.sendOff,
-        pressed && { transform: [{ scale: 0.94 }] },
-        focusRing(f),
-      ]}
-    >
-      <Feather name="arrow-up" size={18} color={canSend ? colors.onAccent : colors.muted} />
-    </Pressable>
-  );
+  // The web reports a field's scroll height, which never drops below the height it was given.
+  // So when the text gets shorter (a deleted line, or the draft cleared on send), measure
+  // again from one line.
+  const lastLength = useRef(value.length);
+  useEffect(() => {
+    if (value.length < lastLength.current) setContentHeight(0);
+    lastLength.current = value.length;
+  }, [value]);
+  const height = Math.min(INPUT_MAX, Math.max(INPUT_MIN, contentHeight));
+  // One line: the text and the button share a centre. More lines: the button stays at the foot.
+  const multiline = contentHeight > INPUT_MIN + 2;
   return (
-    <View style={[styles.composerWrap, inline && styles.composerWrapInline]}>
-      <View style={[styles.composer, inline && styles.composerInline, focused && styles.composerFocused]}>
+    <View className={cn('px-4 pt-2', wide ? 'pb-5' : 'pb-3')}>
+      <View
+        className={cn(
+          'bg-card min-h-[56px] flex-row gap-2 rounded-xl border py-1.5 pl-3.5 pr-2',
+          multiline ? 'items-end pb-2' : 'items-center',
+          focused ? 'border-brand/40' : 'border-border',
+          Platform.select({ web: 'transition-[border-color,box-shadow] duration-200 ease-out' })
+        )}
+        style={{ boxShadow: focused ? shadow.composerFocus : shadow.composer }}
+      >
         <TextInput
           value={value}
           onChangeText={onChange}
           onFocus={() => { setFocused(true); onFocusChange?.(true); }}
           onBlur={() => { setFocused(false); onFocusChange?.(false); }}
-          // Phones get the short form, so the field starts one line tall.
-          placeholder={inline ? (catName ? `Tell Mocha about ${catName}…` : 'Ask Mocha anything…') : catName ? `Tell Mocha about ${catName}, or ask anything…` : 'Ask Mocha anything…'}
+          placeholder="Ask Mocha anything…"
           placeholderTextColor={colors.muted}
           multiline
           {...(Platform.OS === 'web' ? { rows: 1 } : null)}
@@ -294,54 +340,45 @@ function Composer({ value, onChange, onSend, disabled, catName, keyboardHint, on
               if (canSend) onSend();
             }
           } : undefined}
-          style={[styles.input, inline && styles.inputInline, Platform.OS === 'web' && { height: Math.min(160, Math.max(inline ? 40 : 32, contentHeight)) }]}
+          // The field's own focus is shown on the composer's border, not around the text.
+          className={cn('text-foreground font-sans text-body flex-1 px-1 py-2.5', Platform.select({ web: 'outline-none' }))}
+          style={[{ minHeight: INPUT_MIN, maxHeight: INPUT_MAX }, Platform.OS === 'web' && { height }]}
           maxLength={4000}
           accessibilityLabel="Message"
         />
-        {inline ? (
-          sendButton
-        ) : (
-          <View style={styles.toolbar}>
-            {sendButton}
-          </View>
-        )}
+        <Button
+          size="icon"
+          variant={canSend ? 'default' : 'secondary'}
+          onPress={onSend}
+          disabled={!canSend}
+          accessibilityLabel={sending ? 'Sending' : 'Send'}
+          accessibilityState={{ disabled: !canSend, busy: sending }}
+          // Drawn at 32px; the slop makes the touch target 44 x 44.
+          hitSlop={6}
+          // Cocoa once there is something to send; it presses in a touch.
+          className={cn(
+            'size-8 rounded-lg opacity-100 md:size-8',
+            canSend ? cn('bg-brand', Platform.select({ web: 'hover:bg-brand/90 active:scale-95 transition-all duration-150' })) : 'bg-well'
+          )}
+        >
+          {sending ? (
+            <ActivityIndicator size="small" color={colors.ink2} />
+          ) : (
+            <Icon as={ArrowUp} size={16} strokeWidth={2.25} className={canSend ? 'text-primary-foreground' : 'text-faint'} />
+          )}
+        </Button>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  topFade: { position: 'absolute', top: 0, left: 0, right: 0, height: 20, backgroundImage: `linear-gradient(to bottom, ${colors.bg}, rgba(250, 246, 240, 0))` },
-  composerWrap: { paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.md },
-  composer: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.composer,
-    boxShadow: shadow.composer,
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 10,
-    gap: 4,
-  },
-  composerFocused: { boxShadow: shadow.composerFocus },
-  input: {
-    fontFamily: fonts.sans,
-    ...type.body,
-    color: colors.ink,
-    minHeight: 40,
-    maxHeight: 160,
-    paddingHorizontal: 6,
-    paddingTop: 4,
-    paddingBottom: 4,
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
-  },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
-  send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  sendInline: { width: 40, height: 40, borderRadius: 20 },
-  composerWrapInline: { paddingHorizontal: space.lg - 8, paddingBottom: space.sm + 4 },
-  composerInline: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingLeft: 12, paddingRight: 6, paddingTop: 6, paddingBottom: 6 },
-  inputInline: { flex: 1, minHeight: 40, paddingTop: 8, paddingBottom: 8 },
-  sendOn: { backgroundColor: colors.accent, boxShadow: shadow.button },
-  sendOff: { backgroundColor: colors.accentSoft },
-});
+/** The input's height: one 24px line plus padding, growing to keep the whole field within 144px. */
+const INPUT_MIN = 42;
+const INPUT_MAX = 132;
+
+/**
+ * Text scrolling up under the header fades into the cream rather than being cut mid-line. 40px,
+ * solid for the first third, so even a 36px line of the welcome question disappears cleanly
+ * instead of showing a half-faded strip.
+ */
+const topFade = { backgroundImage: `linear-gradient(to bottom, ${colors.bg} 30%, rgba(255, 255, 255, 0))` };

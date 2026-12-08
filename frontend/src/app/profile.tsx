@@ -1,38 +1,51 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { SheetHeader } from '@/components/SheetHeader';
-import { PetAvatar } from '@/components/ScreenHeader';
+import { SheetHeader } from '@/components/ScreenHeader';
+import { PetAvatar } from '@/components/PetAvatar';
 import { petSubtitle } from '@/lib/pet';
-import { Chips, DateTimeField, GrowingInput, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
+import { DateTimeField, GrowingInput, Row, Section, TextButton, Toggle } from '@/components/Form';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
+import { Textarea } from '@/components/ui/textarea';
+import { cn, fieldFocusRing, focusRing } from '@/lib/utils';
+import { Phone } from 'lucide-react-native';
 import { Notice } from '@/components/Chat';
 import { LoadError, SkeletonRows } from '@/components/States';
-import Feather from '@expo/vector-icons/Feather';
 import { phoneLink } from '@/lib/phone';
-import { Body, Caption, Voice } from '@/components/Type';
 import { api, defaultServerUrl, getServerUrl, setServerUrl } from '@/lib/api';
 import { fromYmd, ymd } from '@/lib/dates';
 import { useAuth } from '@/lib/auth';
 import { confirmAction, notify } from '@/lib/confirm';
 import { ensurePermission, remindersSupported, syncNotifications } from '@/lib/notifications';
 import { useData } from '@/lib/store';
-import { STAGES, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
-import { colors, fonts, space } from '@/theme';
+import { STAGES, type FosterStage, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
+import { space } from '@/theme';
 
-// Contact and Vet are read in a hurry (an emergency line), so they wrap in full and offer a call.
 // Empty fields ask for what belongs there ("Add age"), never show example values that could
 // pass for her real details.
-const PET_FIELDS: { key: keyof Pet; label: string; placeholder: string; contact?: boolean }[] = [
+type Field = { key: keyof Pet; label: string; placeholder: string; contact?: boolean };
+const PET_FIELDS: Field[] = [
   { key: 'name', label: 'Name', placeholder: 'Add a name' },
   { key: 'age', label: 'Age', placeholder: 'Add age' },
   { key: 'sex', label: 'Sex', placeholder: 'Add sex' },
   { key: 'coat', label: 'Coat', placeholder: 'Add coat colour' },
   { key: 'weight', label: 'Weight', placeholder: 'Add weight' },
+];
+// Contact and Vet are read in a hurry (an emergency line), so they wrap in full and offer a call.
+const CONTACT_FIELDS: Field[] = [
   { key: 'foster_org', label: 'Rescue', placeholder: 'Add shelter or rescue' },
   { key: 'org_contact', label: 'Contact', placeholder: 'Add coordinator and phone', contact: true },
   { key: 'vet', label: 'Vet', placeholder: 'Add clinic and phone', contact: true },
 ];
+
+/** Memories shown before "Show all". */
+const MEMORY_PREVIEW = 4;
 
 const MEMORY_LABEL: Record<MemoryCategory, string> = {
   instruction: 'Rescue / vet instruction',
@@ -53,6 +66,8 @@ export default function ProfileSheet() {
   const [error, setError] = useState<string | null>(null); // a save or edit that failed
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Read first: the profile opens as an overview, and Edit turns its details into fields.
+  const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -73,6 +88,7 @@ export default function ProfileSheet() {
   const value = <K extends keyof Pet>(k: K): Pet[K] | undefined => (k in draft ? (draft[k] as Pet[K]) : pet?.[k]);
   const set = (patch: Partial<Pet>) => setDraft((d) => ({ ...d, ...patch }));
   const dirty = Object.keys(draft).length > 0;
+  const text = (k: keyof Pet) => ((value(k) as string | null | undefined) ?? '').trim();
 
   const save = async () => {
     setSaving(true);
@@ -80,114 +96,204 @@ export default function ProfileSheet() {
       if (dirty) setPet(await api.updatePet(draft));
       setDraft({});
       bump(['pet']);
-      router.back();
+      setEditing(false);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setSaving(false);
     }
   };
+  const cancelEdit = () => {
+    setDraft({});
+    setEditing(false);
+  };
+
+  const shown = pet ? { ...pet, ...draft } : null;
+  const details = [text('age'), text('sex'), text('coat')].filter(Boolean).join(' · ');
+  const journey = shown && (shown.foster_stage !== 'unknown' || shown.arrival_date) ? petSubtitle(shown) : '';
+  const stageLabel = STAGES.find((s) => s.value === value('foster_stage'))?.label;
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SheetHeader title="Profile" cancelLabel={dirty ? 'Cancel' : 'Close'} onSave={dirty ? save : undefined} canSave={!saving} />
+    <KeyboardAvoidingView className="bg-background flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {editing ? (
+        <SheetHeader title="Edit profile" cancelLabel="Cancel" onCancel={cancelEdit} onSave={save} canSave={!saving && dirty} />
+      ) : (
+        <SheetHeader title="Profile" cancelLabel="Close" onSave={pet ? () => setEditing(true) : undefined} saveLabel="Edit" />
+      )}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
         {error ? <Notice text={error} tone="error" /> : null}
 
         {/* Until her record has loaded there is nothing to edit: a form of placeholders here
             could be saved over the real profile. */}
         {!pet ? (
-          loadError ? (
-            <View style={styles.state}>
+          <View className="mx-6 mt-6">
+            {loadError ? (
               <LoadError title="Couldn't load the profile" message={loadError} onRetry={load} inset={0} />
-            </View>
-          ) : (
-            <View style={styles.state}>
-              <SkeletonRows count={6} inset={0} />
-            </View>
-          )
+            ) : (
+              <View className="gap-6" accessibilityLabel="Loading">
+                <View className="flex-row items-center gap-4">
+                  <Skeleton className="size-14 rounded-full" />
+                  <View className="flex-1 gap-2">
+                    <Skeleton className="h-5 w-2/5 rounded-full" />
+                    <Skeleton className="h-3 w-3/5 rounded-full" />
+                  </View>
+                </View>
+                <SkeletonRows count={4} inset={0} />
+              </View>
+            )}
+          </View>
         ) : (
         <>
         {loadError ? <Notice text={`Couldn't refresh the profile. ${loadError}`} tone="error" /> : null}
 
-        {pet && value('name') ? (
-          <View style={styles.hero}>
-            <PetAvatar size={64} coat={(value('coat') as string) ?? undefined} />
-            <View style={{ flex: 1 }}>
-              <Voice style={styles.heroName} numberOfLines={1}>{value('name') as string}</Voice>
-              <Caption style={styles.heroSub}>{petSubtitle({ ...pet, ...draft })}</Caption>
-            </View>
+        {/* Who she is, compact: her avatar, her name, one line of details, where you are together. */}
+        <View className="mx-6 mt-2 flex-row items-center gap-4">
+          <PetAvatar size={56} />
+          <View className="min-w-0 flex-1">
+            <Text className={cn('font-voice-semibold text-pet-name', !text('name') && 'text-ink-2')} numberOfLines={1}>
+              {text('name') || 'Your foster cat'}
+            </Text>
+            {details ? <Text className="text-body-sm">{details}</Text> : null}
+            {journey ? <Text className="text-meta text-ink-2">{journey}</Text> : null}
           </View>
-        ) : null}
+        </View>
 
-        <Section title="Your foster cat">
-          <Row label="Stage">
-            <Chips options={STAGES} value={value('foster_stage') ?? 'unknown'} onChange={(v) => set({ foster_stage: v })} />
-          </Row>
-          <Row label="Arrival">
-            <View style={styles.inline}>
-              {value('arrival_date') ? (
-                <DateTimeField mode="date" value={fromYmd(value('arrival_date') as string)} onChange={(d) => set({ arrival_date: ymd(d) })} />
-              ) : null}
-              <Toggle value={!!value('arrival_date')} onChange={(on) => set({ arrival_date: on ? ymd(new Date()) : null })} />
-            </View>
-          </Row>
-          {PET_FIELDS.map((f, i) => {
-            const text = (value(f.key) as string) ?? '';
-            const call = f.contact ? phoneLink(text) : null;
-            return (
-              <Row key={f.key} label={f.label} stacked={f.contact}>
-                {f.contact ? (
-                  <GrowingInput
-                    value={text}
-                    onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)}
-                    placeholder={f.placeholder}
-                    style={styles.contactInput}
-                  />
-                ) : (
-                  <Input value={text} onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)} placeholder={f.placeholder} />
-                )}
-                {call ? (
-                  <Pressable
-                    onPress={() => Linking.openURL(call)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Call ${f.label === 'Vet' ? 'the vet' : 'your rescue'}`}
-                    hitSlop={8}
-                    style={({ hovered, pressed }) => [styles.call, (hovered || pressed) && { opacity: 0.6 }]}
-                  >
-                    <Feather name="phone" size={14} color={colors.ink} />
-                    <Caption style={styles.callText}>Call</Caption>
-                  </Pressable>
-                ) : null}
+        {/* 1. Pet information and foster journey */}
+        <Section title={text('name') ? `About ${text('name')}` : 'About your cat'}>
+          {editing ? (
+            <>
+              {PET_FIELDS.map((f) => (
+                <Row key={f.key} label={f.label}>
+                  <Field value={(value(f.key) as string) ?? ''} onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)} placeholder={f.placeholder} label={f.label} />
+                </Row>
+              ))}
+              <Row label="Stage">
+                <StageSelect value={value('foster_stage') ?? 'unknown'} onChange={(v) => set({ foster_stage: v })} />
               </Row>
-            );
-          })}
-          <Input
-            value={(value('notes') as string) ?? ''}
-            onChangeText={(t) => set({ notes: t })}
-            placeholder="Anything else about them"
-            multiline
-            style={styles.notes}
-          />
+              <Row label="Arrival">
+                <View className="flex-row items-center gap-2.5">
+                  {value('arrival_date') ? (
+                    <DateTimeField mode="date" value={fromYmd(value('arrival_date') as string)} onChange={(d) => set({ arrival_date: ymd(d) })} />
+                  ) : null}
+                  <Toggle value={!!value('arrival_date')} onChange={(on) => set({ arrival_date: on ? ymd(new Date()) : null })} label="Arrival date" />
+                </View>
+              </Row>
+              <Row label="Notes" stacked last>
+                <Textarea value={(value('notes') as string) ?? ''} onChangeText={(t) => set({ notes: t })} placeholder="Anything else about them" accessibilityLabel="Notes" />
+              </Row>
+            </>
+          ) : (
+            <>
+              <Info label="Stage" value={stageLabel} />
+              <Info label="Arrival" value={value('arrival_date') ? formatDay(value('arrival_date') as string) : undefined} />
+              <Info label="Weight" value={text('weight')} last={!text('notes')} />
+              {text('notes') ? <Info label="Notes" value={text('notes')} stacked last /> : null}
+            </>
+          )}
         </Section>
 
+        {/* 2. Memories */}
         <MemorySection memories={memories} onChanged={() => { bump(['memories']); load(); }} onError={setError} />
 
-        <SettingsSection name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} />
+        {/* 3. Rescue and veterinary contacts: always open, because they are needed in a hurry. */}
+        <Section title="Rescue and vet">
+          {CONTACT_FIELDS.map((f, i) => {
+            const t = text(f.key);
+            const call = f.contact ? phoneLink(t) : null;
+            const last = i === CONTACT_FIELDS.length - 1;
+            const callButton = call ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2 gap-1.5 self-start pl-3"
+                onPress={() => Linking.openURL(call)}
+                accessibilityLabel={`Call ${f.label === 'Vet' ? 'the vet' : 'your rescue'}`}
+              >
+                <Icon as={Phone} size={14} />
+                <Text>Call</Text>
+              </Button>
+            ) : null;
+            return editing ? (
+              <Row key={f.key} label={f.label} stacked={f.contact} last={last}>
+                {f.contact ? (
+                  <GrowingInput
+                    value={(value(f.key) as string) ?? ''}
+                    onChangeText={(v) => set({ [f.key]: v } as Partial<Pet>)}
+                    placeholder={f.placeholder}
+                    accessibilityLabel={f.label}
+                    minHeight={44}
+                    className={cn('bg-card border-input text-foreground font-sans text-body rounded-md border px-3.5 py-2.5', fieldFocusRing)}
+                  />
+                ) : (
+                  <Field value={(value(f.key) as string) ?? ''} onChangeText={(v) => set({ [f.key]: v } as Partial<Pet>)} placeholder={f.placeholder} label={f.label} />
+                )}
+              </Row>
+            ) : (
+              <Info key={f.key} label={f.label} value={t} stacked={f.contact && !!t} last={last}>{callButton}</Info>
+            );
+          })}
+        </Section>
 
+        {/* 4. Account settings */}
+        <SettingsSection name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} />
         </>
         )}
-
-        <View style={styles.footer}>
-          <Voice style={styles.tagline}>Your first foster. You’re not alone.</Voice>
-        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
+/** An editable value in a profile row: the registry Input, up to 320px wide. */
+function Field({ label, ...props }: React.ComponentProps<typeof Input> & { label: string }) {
+  return <Input accessibilityLabel={label} {...props} className="w-full max-w-[320px]" />;
+}
+
+/** A read-only line: label on the left, value on the right (or below, for text read whole). */
+function Info({ label, value, stacked, last, children }: { label: string; value?: string | null; stacked?: boolean; last?: boolean; children?: React.ReactNode }) {
+  const empty = !value;
+  return (
+    <View className={cn('min-h-12 py-3', stacked ? 'gap-1' : 'flex-row items-center gap-4', !last && 'border-hairline border-b')}>
+      <Text className={cn('text-body-sm text-ink-2', !stacked && 'w-24')}>{label}</Text>
+      <View className={stacked ? undefined : 'flex-1 items-end'}>
+        <Text className={cn('text-body-sm', !stacked && 'text-right', empty && 'text-placeholder')}>{empty ? 'Not added' : value}</Text>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** The foster stage: the registry Select, with the five stages as options. */
+function StageSelect({ value, onChange }: { value: FosterStage | 'unknown'; onChange: (v: FosterStage) => void }) {
+  const current = STAGES.find((s) => s.value === value);
+  return (
+    <Select
+      value={current ? { value: current.value, label: current.label } : undefined}
+      onValueChange={(o) => o && onChange(o.value as FosterStage)}
+    >
+      <SelectTrigger className="w-full max-w-[320px]" accessibilityLabel={`Foster stage: ${current?.label ?? 'not set'}`}>
+        <SelectValue placeholder="Choose a stage" />
+      </SelectTrigger>
+      <SelectContent className="w-[240px]">
+        {STAGES.map((s) => (
+          <SelectItem key={s.value} value={s.value} label={s.label}>
+            {s.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function formatDay(d: string) {
+  return fromYmd(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; onChanged: () => void; onError: (e: string) => void }) {
   const [editing, setEditing] = useState<number | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  // The rescue's instructions first; then the rest, a few at a time.
+  const ordered = [...memories].sort((a, b) => Number(b.category === 'instruction') - Number(a.category === 'instruction'));
+  const visible = showAll ? ordered : ordered.slice(0, MEMORY_PREVIEW);
   const [text, setText] = useState('');
   const [adding, setAdding] = useState('');
 
@@ -226,47 +332,64 @@ function MemorySection({ memories, onChanged, onError }: { memories: Memory[]; o
   };
 
   return (
-    <Section title="Memory">
+    <Section title="Memories">
       {memories.length === 0 ? (
-        <Caption style={styles.memoryEmpty}>Nothing yet. As you chat, the things that matter about your cat will collect here.</Caption>
+        <Text className="text-body-sm text-ink-2 my-4">Nothing yet. As you chat, the things that matter about your cat will collect here.</Text>
       ) : null}
-      {memories.map((m) => (
-        <Pressable
-          key={m.id}
-          onPress={() => { setEditing(m.id); setText(m.content); }}
-          onLongPress={() => remove(m)}
-          style={styles.memory}
-        >
-          {m.category === 'instruction' ? (
-            <View style={styles.pinnedHead}>
-              <View style={styles.pin} />
-              <Caption style={[styles.memoryLabel, styles.memoryLabelPinned]}>{MEMORY_LABEL[m.category]}</Caption>
+      {visible.map((m, i) => {
+        const open = editing === m.id;
+        const label =
+          m.category === 'instruction' ? (
+            <View className="mb-1 flex-row items-center gap-1.5">
+              <View className="bg-ink size-1.5 rounded-full" />
+              <Text className="text-caption font-medium">{MEMORY_LABEL[m.category]}</Text>
             </View>
           ) : (
-            <Caption style={styles.memoryLabel}>{MEMORY_LABEL[m.category]}</Caption>
-          )}
-          {editing === m.id ? (
-            <View>
-              <TextInput value={text} onChangeText={setText} multiline autoFocus style={styles.memoryInput} />
-              <View style={styles.memoryActions}>
-                <TextButton label="Forget" color={colors.danger} onPress={() => remove(m)} />
-                <TextButton label="Done" onPress={() => commit(m)} />
-              </View>
+            <Text className="text-caption text-ink-2 mb-0.5 font-medium">{MEMORY_LABEL[m.category]}</Text>
+          );
+        return open ? (
+          <View key={m.id} className={cn('py-3', i > 0 && 'border-hairline border-t')}>
+            {label}
+            <Textarea value={text} onChangeText={setText} autoFocus accessibilityLabel="Memory" className="mt-1" />
+            <View className="mt-2 flex-row items-center justify-between">
+              <TextButton label="Forget" tone="danger" onPress={() => remove(m)} />
+              <Button size="sm" onPress={() => commit(m)}>
+                <Text>Done</Text>
+              </Button>
             </View>
-          ) : (
-            <Body style={m.category === 'instruction' ? styles.pinnedText : null}>{m.content}</Body>
-          )}
-        </Pressable>
-      ))}
-      <View style={styles.memoryAdd}>
-        <TextInput
+          </View>
+        ) : (
+          <View key={m.id} className={i > 0 ? 'border-hairline border-t' : undefined}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Edit or forget this memory"
+            onPress={() => { setEditing(m.id); setText(m.content); }}
+            onLongPress={() => remove(m)}
+            className={cn(
+              '-mx-2.5 rounded-lg px-2.5 py-3 active:bg-pressed',
+              Platform.select({ web: 'hover:bg-hover transition-colors duration-150' }),
+              focusRing
+            )}
+          >
+            {label}
+            <Text className="text-body-sm">{m.content}</Text>
+          </Pressable>
+          </View>
+        );
+      })}
+      {ordered.length > MEMORY_PREVIEW ? (
+        <View className="border-hairline items-start border-t py-1">
+          <TextButton label={showAll ? 'Show fewer' : `Show all ${ordered.length}`} tone="quiet" onPress={() => setShowAll((v) => !v)} />
+        </View>
+      ) : null}
+      <View className={cn('py-3', memories.length > 0 && 'border-hairline border-t')}>
+        <Input
           value={adding}
           onChangeText={setAdding}
           onSubmitEditing={add}
           placeholder="Add something to remember"
-          placeholderTextColor={colors.muted}
           returnKeyType="done"
-          style={styles.memoryAddInput}
+          accessibilityLabel="Add something to remember"
         />
       </View>
     </Section>
@@ -322,15 +445,15 @@ function SettingsSection({ name, setName, onError, onReset }: {
     });
 
   return (
-    <Section title="Settings">
+    <Section title="Account">
       <Row label="Your name">
-        <Input value={name} onChangeText={setName} onBlur={saveName} placeholder="Optional" />
+        <Field value={name} onChangeText={setName} onBlur={saveName} placeholder="Optional" label="Your name" />
       </Row>
       <Row label="Reminders">
         {!remindersSupported ? (
-          <Caption>In the phone app</Caption>
+          <Text className="text-meta text-ink-2">In the phone app</Text>
         ) : notifOn ? (
-          <Caption>On</Caption>
+          <Text className="text-meta text-ink-2">On</Text>
         ) : (
           <TextButton
             label="Turn on"
@@ -338,75 +461,49 @@ function SettingsSection({ name, setName, onError, onReset }: {
               const ok = await ensurePermission(true);
               setNotifOn(ok);
               if (ok) syncNotifications();
-              else notify('Reminders are off', 'You can allow notifications for Expo Go (or Mocha) in iOS Settings.');
+              else notify('Reminders are off', 'To get them, allow notifications for Mocha in your phone’s Settings.');
             }}
           />
         )}
       </Row>
       {showServer ? (
-      <>
-      <Row label="Server" last>
-        <Input
-          value={server}
-          onChangeText={setServer}
-          onSubmitEditing={testServer}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          style={{ fontSize: 14 }}
-        />
-      </Row>
-      <View style={styles.serverRow}>
-        <Caption style={{ color: colors.ink2 }}>{serverStatus ?? ''}</Caption>
-        <TextButton label="Test connection" onPress={testServer} />
-      </View>
-      </>
+        <Row label="Server" stacked>
+          <View className="flex-row items-center gap-2">
+            <Input
+              value={server}
+              onChangeText={setServer}
+              onSubmitEditing={testServer}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              accessibilityLabel="Server address"
+              className="text-meta flex-1"
+            />
+            <Button variant="outline" size="sm" onPress={testServer}>
+              <Text>Test</Text>
+            </Button>
+          </View>
+          {serverStatus ? <Text className="text-meta text-ink-2" accessibilityLiveRegion="polite">{serverStatus}</Text> : null}
+        </Row>
       ) : null}
       <Row label="Account" last>
         {auth.state.status === 'signedIn' && auth.state.demo ? (
-          <View style={styles.inline}>
-            <Caption>Demo</Caption>
-            <TextButton label="Exit demo" color={colors.ink2} onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut())} />
+          <View className="flex-row items-center gap-3">
+            <Text className="text-meta text-ink-2">Demo</Text>
+            <TextButton label="Exit demo" tone="quiet" onPress={() => confirmAction('Leave the demo?', 'This demo account and its data are deleted within a day.', 'Exit demo', () => void auth.signOut(), { destructive: false })} />
           </View>
         ) : (
-          <View style={styles.inline}>
-            <Caption>{auth.state.status === 'signedIn' ? auth.state.username : ''}</Caption>
-            <TextButton label="Sign out" color={colors.ink2} onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut())} />
+          <View className="flex-row items-center gap-3">
+            <Text className="text-meta text-ink-2">{auth.state.status === 'signedIn' ? auth.state.username : ''}</Text>
+            <TextButton label="Sign out" tone="quiet" onPress={() => confirmAction('Sign out of Mocha?', undefined, 'Sign out', () => void auth.signOut(), { destructive: false })} />
           </View>
         )}
       </Row>
-      <View style={styles.reset}>
-        <TextButton label="Start a fresh conversation" color={colors.danger} onPress={reset} />
+      {/* Destructive, so it stands apart below the group, and still asks first. */}
+      <View className="mt-6 items-start gap-0.5">
+        <TextButton label="Start a fresh conversation" tone="danger" onPress={reset} />
+        <Text className="text-meta text-ink-2">Clears the chat. The profile and memories stay.</Text>
       </View>
     </Section>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  state: { marginHorizontal: space.lg, marginTop: space.lg },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginTop: space.md },
-  heroName: { fontFamily: fonts.voiceBold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
-  heroSub: { fontSize: 14, lineHeight: 20, marginTop: 2 },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  notes: { textAlign: 'left', marginTop: space.sm, marginBottom: space.sm, minHeight: 60, textAlignVertical: 'top' },
-  memoryEmpty: { color: colors.ink2, paddingVertical: 14, fontSize: 14, lineHeight: 20 },
-  memory: { paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
-  memoryLabel: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 16, color: colors.ink2, marginBottom: 2 },
-  memoryLabelPinned: { fontFamily: fonts.sansBold, color: colors.ink, marginBottom: 0 },
-  pinnedHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink, boxShadow: 'inset 0px -1.5px 0px 0px rgba(0, 0, 0, 0.18)' },
-  pinnedText: { fontFamily: fonts.voice },
-  memoryInput: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 23, color: colors.ink, paddingVertical: 4 },
-  memoryActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
-  memoryAdd: {},
-  memoryAddInput: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 12 },
-  contactInput: { textAlign: 'left', minWidth: 0, lineHeight: 22 },
-  call: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingVertical: 4 },
-  callText: { fontFamily: fonts.sansMedium, color: colors.ink },
-  serverRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.sm },
-  reset: { alignItems: 'flex-start', paddingVertical: space.md },
-  footer: { alignItems: 'center', marginTop: space.xxl },
-  tagline: { color: colors.ink2, fontSize: 16, lineHeight: 24 },
-});
-

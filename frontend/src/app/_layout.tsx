@@ -1,7 +1,9 @@
+import '../../global.css';
 import { ReactNode, useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 // Per-weight imports keep unused font files out of the bundle.
 import { HankenGrotesk_400Regular } from '@expo-google-fonts/hanken-grotesk/400Regular';
@@ -13,6 +15,7 @@ import { colors } from '@/theme';
 import { useWide } from '@/lib/useWide';
 import { SignIn } from '@/components/SignIn';
 import { RouteError } from '@/components/States';
+import { ConfirmHost } from '@/components/ConfirmHost';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
 import { loadServerUrl } from '@/lib/api';
@@ -55,6 +58,10 @@ export default function RootLayout() {
       <Frame>
         <Gate />
       </Frame>
+      {/* Web: confirmations and notices in the shared Dialog (native keeps the system alert). */}
+      {Platform.OS === 'web' ? <ConfirmHost /> : null}
+      {/* Where React Native Reusables overlays (menus, popovers, tooltips) render. Keep it last. */}
+      <PortalHost />
     </AuthProvider>
   );
 }

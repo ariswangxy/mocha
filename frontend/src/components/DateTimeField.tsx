@@ -32,5 +32,5 @@ export function DateTimeField({ value, mode, onChange }: { value: Date; mode: 'd
 }
 
 const styles = StyleSheet.create({
-  androidPicker: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.surface },
+  androidPicker: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 10, borderRadius: radius.field, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
 });

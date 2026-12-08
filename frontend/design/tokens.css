@@ -1,13 +1,14 @@
 /*
  * Mocha design tokens as CSS custom properties: the same values as src/theme.ts (the source of
  * truth), for any plain web surface (a landing page, email, docs). "The fridge door": a cream
- * door, white paper notes, cocoa ink, and one caramel magnet reserved for Mocha's suggestions.
+ * door, white paper notes, cocoa ink, an oatmeal rail, and one caramel magnet reserved for
+ * Mocha's suggestions.
  * See DESIGN.md at the repository root for how each token is used.
  */
 :root {
   /* ground and paper */
   --mocha-bg: #faf6f0;          /* the cream door: every screen's ground */
-  --mocha-surface: #fffdf9;     /* paper: notes, the composer, inputs */
+  --mocha-surface: #fffdf9;     /* paper: notes, the composer, fields */
   --mocha-well: #f3ece2;        /* hover fills, the web surround */
 
   /* ink */
@@ -16,6 +17,7 @@
   --mocha-muted: #7a6658;       /* placeholders, resting icons (5.0:1) */
   --mocha-faint: #9c8a7c;       /* out-of-month calendar days only (3.1:1) */
   --mocha-hairline: rgba(46, 33, 26, 0.12);
+  --mocha-border: rgba(46, 33, 26, 0.16); /* 1px borders: composer, quick-add, profile fields */
 
   /* actions and states */
   --mocha-accent: #2e211a;      /* primary pill: cocoa */
@@ -23,6 +25,7 @@
   --mocha-accent-soft: #efe3d4; /* the person's own messages, selected fills */
   --mocha-hover: rgba(46, 33, 26, 0.05);
   --mocha-pressed: rgba(46, 33, 26, 0.09);
+  --mocha-scrim: rgba(46, 33, 26, 0.32); /* behind a dialog: cocoa, never black */
   --mocha-focus: #2e211a;       /* focus rings: 2px cocoa, offset 2px */
   --mocha-danger: #b3412e;      /* brick: destructive actions and failures only */
   --mocha-success: #5e7d58;     /* sage: something that landed */
@@ -31,11 +34,11 @@
   --mocha-magnet: #c47a3d;
   --mocha-magnet-ink: #95561f;  /* caramel text on cream or paper (5.4:1) */
 
-  /* the desktop rail */
-  --mocha-rail: #2e211a;
-  --mocha-rail-raised: #3b2b22;
-  --mocha-on-rail: #f6ede2;     /* 13.4:1 */
-  --mocha-on-rail-2: #cdbba8;   /* 8.4:1 */
+  /* the desktop rail: oatmeal, with cocoa text */
+  --mocha-rail: #f1ece5;
+  --mocha-rail-raised: rgba(46, 33, 26, 0.07); /* the selected item and hover */
+  --mocha-on-rail: #2e211a;     /* 13.3:1 */
+  --mocha-on-rail-2: #6b5749;   /* 5.8:1 */
 
   /* event categories: dots only */
   --mocha-cat-vet: #3f6e8c;
@@ -44,18 +47,24 @@
   --mocha-cat-foster: #6b5ba0;
   --mocha-cat-other: #8a7a6e;
 
-  /* type: Hanken Grotesk for the interface, Literata for Mocha's voice and the cat's name */
+  /* type: Hanken Grotesk for everything people read and use; Literata for the cat's name and the
+     odd editorial heading. Weights: 600 headings, 500 navigation, buttons and small labels, 400 reading. */
   --mocha-font-sans: 'Hanken Grotesk', system-ui, sans-serif;
   --mocha-font-voice: 'Literata', Georgia, serif;
-  --mocha-text-hero: 600 34px/40px var(--mocha-font-voice);          /* letter-spacing -0.6px */
-  --mocha-text-display: 600 30px/36px var(--mocha-font-sans);        /* letter-spacing -0.75px */
-  --mocha-text-heading-sm: 600 22px/28px var(--mocha-font-voice);    /* letter-spacing -0.3px */
-  --mocha-text-title: 600 19px/25px var(--mocha-font-voice);         /* letter-spacing -0.1px */
-  --mocha-text-voice: 400 17px/27px var(--mocha-font-voice);
+  --mocha-text-hero: 600 30px/36px var(--mocha-font-voice);       /* letter-spacing -0.5px */
+  --mocha-text-display: 600 28px/34px var(--mocha-font-sans);     /* letter-spacing -0.6px */
+  --mocha-text-pet-name: 600 24px/30px var(--mocha-font-voice);   /* letter-spacing -0.3px */
+  --mocha-text-heading: 600 24px/30px var(--mocha-font-sans);     /* letter-spacing -0.4px */
+  --mocha-text-section: 600 16px/24px var(--mocha-font-sans);
+  --mocha-text-voice: 400 17px/26px var(--mocha-font-voice);
+  --mocha-text-message: 400 16px/26px var(--mocha-font-sans);
   --mocha-text-body: 400 16px/24px var(--mocha-font-sans);
-  --mocha-text-ui: 400 15px/20px var(--mocha-font-sans);
-  --mocha-text-ui-sm: 400 14px/20px var(--mocha-font-sans);
-  --mocha-text-caption: 400 13px/18px var(--mocha-font-sans);
+  --mocha-text-body-sm: 400 15px/22px var(--mocha-font-sans);
+  --mocha-text-nav: 500 15px/20px var(--mocha-font-sans);
+  --mocha-text-button: 500 14px/20px var(--mocha-font-sans);
+  --mocha-text-secondary: 400 13px/18px var(--mocha-font-sans);
+  --mocha-text-caption: 400 12px/16px var(--mocha-font-sans);
+  --mocha-paragraph-gap: 12px;
 
   /* space */
   --mocha-space-xs: 4px;
@@ -66,23 +75,21 @@
   --mocha-space-xxl: 48px;
 
   /* radius */
+  --mocha-radius-field: 8px;
   --mocha-radius-note: 8px;
   --mocha-radius-sm: 12px;
   --mocha-radius-md: 16px;
-  --mocha-radius-composer: 22px;
   --mocha-radius-pill: 999px;
 
   /* depth */
   --mocha-shadow-note: 0 1px 0 0 rgba(46, 33, 26, 0.06), 0 14px 28px -14px rgba(46, 33, 26, 0.35);
-  --mocha-shadow-composer: 0 0 0 1px rgba(46, 33, 26, 0.12), 0 18px 36px -20px rgba(46, 33, 26, 0.3);
-  --mocha-shadow-composer-focus: 0 0 0 1.5px #2e211a, 0 18px 36px -20px rgba(46, 33, 26, 0.3);
   --mocha-shadow-magnet: inset 0 -3px 0 0 rgba(0, 0, 0, 0.18), 0 3px 6px 0 rgba(46, 33, 26, 0.3);
   --mocha-shadow-button: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), 0 2px 4px -1px rgba(46, 33, 26, 0.3);
   --mocha-shadow-button-quiet: inset 0 0 0 1px rgba(46, 33, 26, 0.2);
-  --mocha-shadow-rail-item: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
   --mocha-shadow-input: inset 0 0 0 1px rgba(46, 33, 26, 0.2);
   --mocha-shadow-input-focus: inset 0 0 0 1.5px #2e211a;
   --mocha-shadow-input-error: inset 0 0 0 1.5px #b3412e;
+  --mocha-shadow-nav-item: 0 0 0 1px rgba(46, 33, 26, 0.06), 0 1px 2px 0 rgba(46, 33, 26, 0.08);
 
   /* motion */
   --mocha-duration-fast: 150ms;
@@ -93,7 +100,8 @@
 
   /* layout */
   --mocha-wide-min: 860px;
-  --mocha-sidebar: 264px;
+  --mocha-sidebar: 240px;        /* the room it takes, including the inset */
+  --mocha-sidebar-inset: 12px;  /* cream around the sidebar panel */
   --mocha-content: 760px;
   --mocha-calendar: 1040px;
 }
