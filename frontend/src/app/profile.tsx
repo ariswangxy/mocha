@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SheetHeader } from '@/components/SheetHeader';
-import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
+import { Chips, DateTimeField, GrowingInput, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
+import Feather from '@expo/vector-icons/Feather';
+import { phoneLink } from '@/lib/phone';
 import { Body, Caption, Serif } from '@/components/Type';
 import { api, defaultServerUrl, getServerUrl, setServerUrl } from '@/lib/api';
 import { fromYmd, ymd } from '@/lib/dates';
@@ -15,15 +17,16 @@ import { useData } from '@/lib/store';
 import { STAGES, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
 import { colors, fonts, space } from '@/theme';
 
-const PET_FIELDS: { key: keyof Pet; label: string; placeholder: string }[] = [
+// Contact and Vet are read in a hurry (an emergency line), so they wrap in full and offer a call.
+const PET_FIELDS: { key: keyof Pet; label: string; placeholder: string; contact?: boolean }[] = [
   { key: 'name', label: 'Name', placeholder: 'Mocha' },
   { key: 'age', label: 'Age', placeholder: 'About 4 months' },
   { key: 'sex', label: 'Sex', placeholder: 'Female' },
   { key: 'coat', label: 'Coat', placeholder: 'Brown tabby' },
   { key: 'weight', label: 'Weight', placeholder: '2.1 kg' },
   { key: 'foster_org', label: 'Rescue', placeholder: 'Shelter or rescue' },
-  { key: 'org_contact', label: 'Contact', placeholder: 'Coordinator, emergency line' },
-  { key: 'vet', label: 'Vet', placeholder: 'Clinic and phone' },
+  { key: 'org_contact', label: 'Contact', placeholder: 'Coordinator, emergency line', contact: true },
+  { key: 'vet', label: 'Vet', placeholder: 'Clinic and phone', contact: true },
 ];
 
 const MEMORY_LABEL: Record<MemoryCategory, string> = {
@@ -97,15 +100,36 @@ export default function ProfileSheet() {
               <Toggle value={!!value('arrival_date')} onChange={(on) => set({ arrival_date: on ? ymd(new Date()) : null })} />
             </View>
           </Row>
-          {PET_FIELDS.map((f, i) => (
-            <Row key={f.key} label={f.label} last={i === PET_FIELDS.length - 1}>
-              <Input
-                value={(value(f.key) as string) ?? ''}
-                onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)}
-                placeholder={f.placeholder}
-              />
-            </Row>
-          ))}
+          {PET_FIELDS.map((f, i) => {
+            const text = (value(f.key) as string) ?? '';
+            const call = f.contact ? phoneLink(text) : null;
+            return (
+              <Row key={f.key} label={f.label} last={i === PET_FIELDS.length - 1} stacked={f.contact}>
+                {f.contact ? (
+                  <GrowingInput
+                    value={text}
+                    onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)}
+                    placeholder={f.placeholder}
+                    style={styles.contactInput}
+                  />
+                ) : (
+                  <Input value={text} onChangeText={(t) => set({ [f.key]: t } as Partial<Pet>)} placeholder={f.placeholder} />
+                )}
+                {call ? (
+                  <Pressable
+                    onPress={() => Linking.openURL(call)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Call ${f.label === 'Vet' ? 'the vet' : 'your rescue'}`}
+                    hitSlop={8}
+                    style={({ hovered, pressed }) => [styles.call, (hovered || pressed) && { opacity: 0.6 }]}
+                  >
+                    <Feather name="phone" size={14} color={colors.ink} />
+                    <Caption style={styles.callText}>Call</Caption>
+                  </Pressable>
+                ) : null}
+              </Row>
+            );
+          })}
           <Input
             value={(value('notes') as string) ?? ''}
             onChangeText={(t) => set({ notes: t })}
@@ -327,6 +351,9 @@ const styles = StyleSheet.create({
   memoryActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
   memoryAdd: { marginHorizontal: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
   memoryAddInput: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 12 },
+  contactInput: { textAlign: 'left', minWidth: 0, lineHeight: 22 },
+  call: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4, paddingVertical: 4 },
+  callText: { fontFamily: fonts.sansMedium, color: colors.ink },
   serverRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: space.lg, marginTop: space.sm },
   reset: { alignItems: 'center', marginTop: space.xl },
   footer: { alignItems: 'center', marginTop: space.xxl },

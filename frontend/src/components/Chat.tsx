@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { categoryColor, colors, fonts, radius, shadow, space, type } from '@/theme';
 import type { FeedItem, ProposalData } from '@/lib/types';
@@ -32,6 +32,58 @@ export function AssistantMessage({ text }: { text: string }) {
     <View style={styles.assistantRow}>
       <Serif selectable>{text}</Serif>
     </View>
+  );
+}
+
+/**
+ * A message that didn't reach Mocha. It stays where the person wrote it, with what went wrong
+ * and a way forward, and a reminder that a worry about the cat shouldn't wait on the app.
+ */
+export function FailedMessage({
+  text,
+  reason,
+  catName,
+  rescueCall,
+  onRetry,
+  onEdit,
+}: {
+  text: string;
+  reason: string;
+  catName?: string;
+  rescueCall?: string | null;
+  onRetry: () => void;
+  onEdit: () => void;
+}) {
+  return (
+    <View style={styles.userRow} accessibilityLiveRegion="polite">
+      <View style={[styles.userBubble, styles.userBubbleFailed]}>
+        <Text style={styles.userText} selectable>{text}</Text>
+      </View>
+      <View style={styles.failedMeta}>
+        <Feather name="alert-circle" size={14} color={colors.danger} />
+        <Caption style={styles.failedLabel}>Not sent</Caption>
+        <InlineAction label="Retry" onPress={onRetry} />
+        <InlineAction label="Edit" onPress={onEdit} />
+      </View>
+      <Caption style={styles.failedNote}>{reason}</Caption>
+      <Caption style={styles.failedNote}>
+        If {catName || 'your cat'} seems unwell, don’t wait for Mocha: call your rescue or a vet.
+      </Caption>
+      {rescueCall ? <InlineAction label="Call your rescue" onPress={() => Linking.openURL(rescueCall)} /> : null}
+    </View>
+  );
+}
+
+function InlineAction({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      style={({ hovered, pressed }) => [styles.inlineAction, (hovered || pressed) && { opacity: 0.6 }]}
+    >
+      <Caption style={styles.inlineActionText}>{label}</Caption>
+    </Pressable>
   );
 }
 
@@ -174,6 +226,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   userText: { fontFamily: fonts.sans, ...type.body, color: colors.ink },
+  userBubbleFailed: { opacity: 0.7 },
+  failedMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  failedLabel: { fontFamily: fonts.sansMedium, color: colors.ink },
+  failedNote: { color: colors.ink2, textAlign: 'right', maxWidth: 420, marginTop: 2 },
+  inlineAction: { paddingHorizontal: 2, paddingVertical: 2 },
+  inlineActionText: { fontFamily: fonts.sansMedium, color: colors.ink, textDecorationLine: 'underline' },
   assistantRow: { paddingHorizontal: space.lg, paddingRight: space.xl, marginVertical: space.sm },
   noticeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.lg, marginVertical: 4 },
   noticeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.muted },

@@ -7,7 +7,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { MonthGrid, monthRange } from '@/components/MonthGrid';
 import { Body, Caption, Label, Serif } from '@/components/Type';
-import { Notice } from '@/components/Chat';
+import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
@@ -28,12 +28,14 @@ export default function CalendarScreen() {
   const [selected, setSelected] = useState(today());
   const [occ, setOcc] = useState<Occurrence[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loadedMonth, setLoadedMonth] = useState<string | null>(null); // which month `occ` holds
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     const { start, end } = monthRange(month);
     try {
       setOcc(await api.listEvents(ymd(start), ymd(end)));
+      setLoadedMonth(ymd(month));
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -90,9 +92,14 @@ export default function CalendarScreen() {
 
         <View style={[styles.card, wide ? styles.agendaSide : styles.agenda]}>
           <Label style={styles.agendaTitle}>{agendaTitle(selected)}</Label>
-          {error ? <Notice text={error} tone="error" /> : null}
-          {dayItems.length === 0 && !error ? <Serif style={styles.empty}>Nothing planned.</Serif> : null}
-          {dayItems.map((o) => (
+          {error ? (
+            <LoadError title="Couldn't load the calendar" message={error} onRetry={load} />
+          ) : loadedMonth !== ymd(month) ? (
+            <SkeletonRows count={2} />
+          ) : dayItems.length === 0 ? (
+            <Serif style={styles.empty}>Nothing planned.</Serif>
+          ) : null}
+          {!error && loadedMonth === ymd(month) && dayItems.map((o) => (
             <Pressable
               key={`${o.id}-${o.occurrence_start}`}
               onPress={() => router.push({ pathname: '/event', params: { id: String(o.id) } })}

@@ -12,10 +12,14 @@ import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { colors } from '@/theme';
 import { useWide } from '@/lib/useWide';
 import { SignIn } from '@/components/SignIn';
+import { RouteError } from '@/components/States';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
 import { loadServerUrl } from '@/lib/api';
 import { syncNotifications } from '@/lib/notifications';
+
+/** Anything that fails to render below here gets a calm retry screen, not a blank page. */
+export const ErrorBoundary = RouteError;
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({

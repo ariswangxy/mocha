@@ -4,10 +4,12 @@ import Feather from '@expo/vector-icons/Feather';
 import * as Haptics from 'expo-haptics';
 import { differenceInCalendarDays } from 'date-fns';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { AssistantMessage, FadeIn, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, Welcome } from '@/components/Chat';
+import { AssistantMessage, FadeIn, FailedMessage, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, Welcome } from '@/components/Chat';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fromYmd } from '@/lib/dates';
+import { phoneLink } from '@/lib/phone';
+import { LoadError } from '@/components/States';
 import { useData } from '@/lib/store';
 import { useWide } from '@/lib/useWide';
 import { STAGES, type FeedItem, type Pet } from '@/lib/types';
@@ -20,7 +22,8 @@ const DEMO_SUGGESTIONS = [
   'What should I ask at her vet check-up?',
 ];
 
-type Row = FeedItem | { id: number; kind: 'typing' } | { id: number; kind: 'error'; text: string };
+type Failed = { text: string; reason: string };
+type Row = FeedItem | { id: number; kind: 'typing' } | { id: number; kind: 'error'; text: string } | { id: number; kind: 'failed' };
 
 export default function AgentScreen() {
   const { versions, bump } = useData();
@@ -31,7 +34,10 @@ export default function AgentScreen() {
   const [draft, setDraft] = useState('');
   const [thinking, setThinking] = useState(false);
   const [busyAction, setBusyAction] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Kept apart on purpose: reloading the feed after a failed send must not erase the failure.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<Failed | null>(null);
   const [pet, setPet] = useState<Pet | null>(null);
   const tempId = useRef(-1);
 
@@ -40,9 +46,9 @@ export default function AgentScreen() {
       const items = await api.feed();
       setFeed(items);
       setHasOlder(items.length >= 60);
-      setError(null);
+      setLoadError(null);
     } catch (e) {
-      setError((e as Error).message);
+      setLoadError((e as Error).message);
     } finally {
       setLoaded(true);
     }
@@ -83,17 +89,18 @@ export default function AgentScreen() {
     const optimistic: FeedItem = { id: tempId.current--, kind: 'user', text: message, data: null, created_at: new Date().toISOString() };
     setFeed((f) => [...f.map(dismissPending), optimistic]);
     setDraft('');
-    setError(null);
+    setFailed(null);
+    setActionError(null);
     setThinking(true);
     try {
       const res = await api.send(message);
       merge(res.items);
       bump(res.changed);
     } catch (e) {
+      // The server keeps nothing from a failed turn, so the message stays here, marked, with Retry.
       setFeed((f) => f.filter((i) => i.id !== optimistic.id));
-      setDraft(message);
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
-      load();
+      setFailed({ text: message, reason: e instanceof ApiError ? e.message : 'Something went wrong. Try again.' });
+      load(); // brings back a suggestion the reply would have skipped
     } finally {
       setThinking(false);
     }
@@ -102,7 +109,7 @@ export default function AgentScreen() {
   const decide = async (item: FeedItem, approve: boolean) => {
     if (!item.data) return;
     setBusyAction(item.id);
-    setError(null);
+    setActionError(null);
     if (approve) setThinking(true);
     try {
       const res = await api.decide(item.data.action_id, approve);
@@ -110,7 +117,7 @@ export default function AgentScreen() {
       merge(res.items);
       bump(res.changed);
     } catch (e) {
-      setError((e as Error).message);
+      setActionError((e as Error).message);
       load();
     } finally {
       setBusyAction(null);
@@ -122,9 +129,11 @@ export default function AgentScreen() {
   const rows: Row[] = useMemo(() => {
     const r: Row[] = [...feed].reverse();
     if (thinking) r.unshift({ id: -100000, kind: 'typing' });
-    if (error) r.unshift({ id: -100001, kind: 'error', text: error });
+    if (failed) r.unshift({ id: -100002, kind: 'failed' });
+    const notice = actionError ?? (feed.length ? loadError : null);
+    if (notice) r.unshift({ id: -100001, kind: 'error', text: notice });
     return r;
-  }, [feed, thinking, error]);
+  }, [feed, thinking, failed, actionError, loadError]);
 
   const renderItem = ({ item }: { item: Row }) => {
     switch (item.kind) {
@@ -142,10 +151,25 @@ export default function AgentScreen() {
         return <TypingDots />;
       case 'error':
         return <Notice text={item.text} tone="error" />;
+      case 'failed':
+        return failed ? (
+          <FailedMessage
+            text={failed.text}
+            reason={failed.reason}
+            catName={pet?.name}
+            rescueCall={phoneLink(pet?.org_contact)}
+            onRetry={() => send(failed.text)}
+            onEdit={() => {
+              setDraft(failed.text);
+              setFailed(null);
+            }}
+          />
+        ) : null;
     }
   };
 
-  const showWelcome = loaded && feed.length === 0 && !thinking;
+  const showWelcome = loaded && feed.length === 0 && !thinking && !failed && !loadError;
+  const showLoadError = loaded && feed.length === 0 && !failed && !!loadError;
   const wide = useWide();
   const { width } = useWindowDimensions();
   // On desktop the screen sits in a centred column; the glow reaches past it to the window's edge.
@@ -160,9 +184,13 @@ export default function AgentScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {!loaded ? (
           <View style={styles.center}><ActivityIndicator color={colors.ink2} /></View>
+        ) : showLoadError ? (
+          <View style={styles.center}>
+            <LoadError title="Couldn't load your conversation" message={loadError!} onRetry={load} />
+          </View>
         ) : showWelcome ? (
           <View style={{ flex: 1 }}>
-            {error ? <Notice text={error} tone="error" /> : null}
+            {actionError ? <Notice text={actionError} tone="error" /> : null}
             <Welcome onPick={send} disabled={thinking} large={wide} />
           </View>
         ) : (

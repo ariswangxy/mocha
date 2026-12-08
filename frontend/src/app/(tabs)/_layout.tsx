@@ -1,10 +1,14 @@
 import { useWindowDimensions } from 'react-native';
 import { Tabs } from 'expo-router';
+import { RouteError } from '@/components/States';
 import { TabBar } from '@/components/TabBar';
 import { useWide } from '@/lib/useWide';
 import { colors, layout } from '@/theme';
 
 const WIDTH: Record<string, number> = { index: layout.chat, calendar: layout.calendar, tasks: layout.tasks };
+
+/** A tab that fails to load (a dropped connection mid-switch) shows a retry screen. */
+export const ErrorBoundary = RouteError;
 
 export default function TabsLayout() {
   const wide = useWide();

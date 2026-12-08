@@ -5,6 +5,7 @@ import { SheetHeader } from '@/components/SheetHeader';
 import { Chips, DateTimeField, Input, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Notice } from '@/components/Chat';
 import { Caption } from '@/components/Type';
+import { remindersSupported } from '@/lib/notifications';
 import { api } from '@/lib/api';
 import { confirmAction } from '@/lib/confirm';
 import { fromHm, fromYmd, hm, RECURRENCES, ymd } from '@/lib/dates';
@@ -118,7 +119,11 @@ export default function TaskSheet() {
             </>
           ) : null}
         </Section>
-        {hasDate && hasTime ? <Caption style={styles.hint}>You'll get a reminder at this time.</Caption> : null}
+        {hasDate && hasTime ? (
+          <Caption style={styles.hint}>
+            {remindersSupported ? "You'll get a reminder at this time." : 'Reminders arrive on your phone, in the Mocha app.'}
+          </Caption>
+        ) : null}
         <Section title="Notes">
           <Input value={notes} onChangeText={setNotes} placeholder="Details" multiline style={styles.notes} />
         </Section>

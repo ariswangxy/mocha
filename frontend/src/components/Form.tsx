@@ -1,15 +1,16 @@
-import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, TextInputProps, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { colors, fonts, gradient, radius, shadow, space, type } from '@/theme';
 import { Body, Label } from './Type';
 
 /** One labelled row in a grouped card. */
-export function Row({ label, children, last }: { label: string; children: ReactNode; last?: boolean }) {
+/** A labelled form row. `stacked` puts the label above a full-width value, for text that must be read whole. */
+export function Row({ label, children, last, stacked }: { label: string; children: ReactNode; last?: boolean; stacked?: boolean }) {
   return (
-    <View style={[styles.row, !last && styles.rowBorder]}>
-      <Body style={styles.rowLabel}>{label}</Body>
-      <View style={styles.rowValue}>{children}</View>
+    <View style={[styles.row, stacked && styles.rowStacked, !last && styles.rowBorder]}>
+      <Body style={[styles.rowLabel, stacked && styles.rowLabelStacked]}>{label}</Body>
+      <View style={stacked ? styles.rowValueStacked : styles.rowValue}>{children}</View>
     </View>
   );
 }
@@ -26,6 +27,20 @@ export function Section({ title, children, plain }: { title?: string; children: 
 
 export function Input(props: TextInputProps) {
   return <TextInput placeholderTextColor={colors.muted} {...props} style={[styles.input, props.style]} />;
+}
+
+/** A multiline input that is exactly as tall as its text (the web's textarea otherwise reserves two lines). */
+export function GrowingInput({ minHeight = 24, style, ...props }: TextInputProps & { minHeight?: number }) {
+  const [height, setHeight] = useState<number | null>(null);
+  return (
+    <Input
+      {...props}
+      multiline
+      {...(Platform.OS === 'web' ? { rows: 1 } : null)}
+      onContentSizeChange={(e) => setHeight(e.nativeEvent.contentSize.height)}
+      style={[style, { height: Math.max(minHeight, height ?? minHeight) }]}
+    />
+  );
 }
 
 export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
@@ -133,6 +148,9 @@ const styles = StyleSheet.create({
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
   rowLabel: { color: colors.ink2, width: 96 },
   rowValue: { flex: 1, alignItems: 'flex-end' },
+  rowStacked: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 12, gap: 2 },
+  rowLabelStacked: { width: 'auto' },
+  rowValueStacked: { alignItems: 'stretch' },
   input: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, paddingVertical: 6, textAlign: 'right', minWidth: 120 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' },
   chip: {

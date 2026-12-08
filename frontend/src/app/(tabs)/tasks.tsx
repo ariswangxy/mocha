@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Body, Caption, Label, Serif } from '@/components/Type';
 import { Notice } from '@/components/Chat';
+import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, hmLabel, today } from '@/lib/dates';
 import { useData } from '@/lib/store';
@@ -15,7 +16,10 @@ import { colors, fonts, gradient, radius, shadow, space, type } from '@/theme';
 export default function TasksScreen() {
   const { versions, bump } = useData();
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // A failed tick or add; kept apart so the reload that follows doesn't erase it.
+  const [actionError, setActionError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [showDone, setShowDone] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -23,9 +27,10 @@ export default function TasksScreen() {
   const load = useCallback(async () => {
     try {
       setTasks(await api.listTasks());
-      setError(null);
+      setLoaded(true);
+      setLoadError(null);
     } catch (e) {
-      setError((e as Error).message);
+      setLoadError((e as Error).message);
     }
   }, []);
 
@@ -48,10 +53,11 @@ export default function TasksScreen() {
     Haptics.impactAsync(task.completed ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setTasks((ts) => ts.map((x) => (x.id === task.id ? { ...x, completed: !x.completed } : x)));
+    setActionError(null);
     try {
       await (task.completed ? api.uncompleteTask(task.id) : api.completeTask(task.id));
     } catch (e) {
-      setError((e as Error).message);
+      setActionError(`Couldn't update “${task.title}”. ${(e as Error).message}`);
     }
     bump(['tasks']);
   };
@@ -60,6 +66,7 @@ export default function TasksScreen() {
     const title = draft.trim();
     if (!title) return;
     setDraft('');
+    setActionError(null);
     try {
       await api.createTask({ title });
       Haptics.selectionAsync();
@@ -67,7 +74,7 @@ export default function TasksScreen() {
       bump(['tasks']);
     } catch (e) {
       setDraft(title);
-      setError((e as Error).message);
+      setActionError(`Couldn't add that task. ${(e as Error).message}`);
     }
   };
 
@@ -75,7 +82,7 @@ export default function TasksScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="Tasks" subtitle={openCount ? `${openCount} open` : 'All clear'} />
+      <ScreenHeader title="Tasks" subtitle={!loaded ? ' ' : openCount ? `${openCount} open` : 'All clear'} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -100,10 +107,22 @@ export default function TasksScreen() {
             ) : null}
           </View>
 
-          {error ? <Notice text={error} tone="error" /> : null}
+          {actionError ? <Notice text={actionError} tone="error" /> : null}
+          {loaded && loadError ? <Notice text={loadError} tone="error" /> : null}
 
-          <TaskSection title="Today" tasks={todayList} onToggle={toggle} empty="Nothing for today." />
-          {upcoming.length ? <TaskSection title="Upcoming" tasks={upcoming} onToggle={toggle} /> : null}
+          {!loaded ? (
+            <View style={styles.section}>
+              <Label style={styles.sectionTitle}>Today</Label>
+              <View style={styles.card}>
+                {loadError ? <LoadError title="Couldn't load your tasks" message={loadError} onRetry={load} /> : <SkeletonRows />}
+              </View>
+            </View>
+          ) : (
+            <>
+              <TaskSection title="Today" tasks={todayList} onToggle={toggle} empty="Nothing for today." />
+              {upcoming.length ? <TaskSection title="Upcoming" tasks={upcoming} onToggle={toggle} /> : null}
+            </>
+          )}
 
           {done.length ? (
             <View style={styles.section}>
