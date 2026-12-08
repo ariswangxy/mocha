@@ -12,7 +12,6 @@ import { LoadError } from '@/components/States';
 import { useData } from '@/lib/store';
 import { useWide } from '@/lib/useWide';
 import type { FeedItem } from '@/lib/types';
-import { Caption } from '@/components/Type';
 import { focusRing } from '@/components/Form';
 import { colors, fonts, radius, shadow, space, type } from '@/theme';
 
@@ -238,8 +237,8 @@ function dismissPending(i: FeedItem): FeedItem {
 
 /**
  * The composer: a strip of white paper with a cocoa ring that firms up on focus. The input
- * starts one line tall and grows with the text. Desktop keeps a toolbar row for the keyboard
- * hint; on phones the send disc sits inline, so the conversation keeps its room.
+ * starts one line tall and grows with the text. Desktop puts the send disc on its own row
+ * below; on phones it sits inline, so the conversation keeps its room.
  */
 function Composer({ value, onChange, onSend, disabled, catName, keyboardHint, onFocusChange }: {
   value: string;
@@ -303,7 +302,6 @@ function Composer({ value, onChange, onSend, disabled, catName, keyboardHint, on
           sendButton
         ) : (
           <View style={styles.toolbar}>
-            <Caption style={styles.hint}>Enter to send · Shift+Enter for a new line</Caption>
             {sendButton}
           </View>
         )}
@@ -338,8 +336,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 6 },
-  hint: { color: colors.ink2 },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
   send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   sendInline: { width: 40, height: 40, borderRadius: 20 },
   composerWrapInline: { paddingHorizontal: space.lg - 8, paddingBottom: space.sm + 4 },
