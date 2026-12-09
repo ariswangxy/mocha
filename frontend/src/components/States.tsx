@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { colors, space } from '@/theme';
+import { useScreenActive } from '@/components/Motion';
+import { useReduceMotion } from '@/lib/reduceMotion';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 
@@ -13,21 +15,17 @@ const WIDTHS = ['62%', '48%', '70%', '40%', '56%'] as const;
  */
 export function SkeletonRows({ count = 3, inset = space.md }: { count?: number; inset?: number }) {
   const [pulse] = useState(() => new Animated.Value(0.55));
+  const reduce = useReduceMotion();
+  // Only breathes where it can be seen: a hidden tab's placeholder waits.
+  const active = useScreenActive();
   useEffect(() => {
-    let loop: Animated.CompositeAnimation | null = null;
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (reduce || cancelled) return;
-      const step = (toValue: number) =>
-        Animated.timing(pulse, { toValue, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' });
-      loop = Animated.loop(Animated.sequence([step(1), step(0.55)]));
-      loop.start();
-    });
-    return () => {
-      cancelled = true;
-      loop?.stop();
-    };
-  }, [pulse]);
+    if (reduce || !active) return;
+    const step = (toValue: number) =>
+      Animated.timing(pulse, { toValue, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' });
+    const loop = Animated.loop(Animated.sequence([step(1), step(0.55)]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, reduce, active]);
   return (
     <Animated.View style={{ opacity: pulse }} accessibilityLabel="Loading" accessibilityRole="progressbar">
       {Array.from({ length: count }, (_, i) => (

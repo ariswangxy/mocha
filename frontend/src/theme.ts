@@ -124,12 +124,29 @@ export const shadow = {
   inputError: 'inset 0px 0px 0px 1.5px #B3412E',
 } as const;
 
+/**
+ * Motion tokens. Durations say how far a change goes: `feedback` acknowledges a press, `state` is
+ * a value or selection changing in place, `page` is a page or sheet settling in, `layout` is
+ * content moving. Leaving is quicker than arriving (`exit`). `reduced` is the plain fade that
+ * replaces movement when the system asks for reduced motion. Curves: `outQuint` (settle) for
+ * almost everything, `leave` for exits. See DESIGN.md, Motion language.
+ */
 export const motion = {
   fast: 150,
   base: 300,
   slow: 500,
+  feedback: 150,
+  state: 220,
+  page: 180,
+  layout: 360,
+  exit: 150,
+  reduced: 160,
+  /** How far things move: a revealed row or a new memory rises `rise`; a month slides `travel`. */
+  rise: 4,
+  travel: 12,
   decelerate: [0.2, 0, 0, 1] as const,
   outQuint: [0.22, 1, 0.36, 1] as const,
+  leave: [0.4, 0, 1, 1] as const,
 } as const;
 
 /**

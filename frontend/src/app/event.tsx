@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { PageColumn, pageBand, SheetHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { Chips, Choice, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
+import { Reveal } from '@/components/Motion';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { Notice } from '@/components/Chat';
@@ -116,22 +117,22 @@ export default function EventSheet() {
             <Row label="Date">
               <DateTimeField mode="date" value={start} onChange={(d) => setStart((s) => { const n = new Date(d); n.setHours(s.getHours(), s.getMinutes()); return n; })} />
             </Row>
-            {!allDay ? (
+            <Reveal show={!allDay} animate={!loading}>
               <Row label="Time">
                 <DateTimeField mode="time" value={start} onChange={(d) => setStart((s) => { const n = new Date(s); n.setHours(d.getHours(), d.getMinutes()); return n; })} />
               </Row>
-            ) : null}
+            </Reveal>
             <Row label="Repeat">
               <Choice label="Repeat" options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
             </Row>
-            {recurrence !== 'none' ? (
+            <Reveal show={recurrence !== 'none'} animate={!loading}>
               <Row label="Ends">
                 <View className="flex-row flex-wrap items-center justify-end gap-2">
                   {hasUntil ? <DateTimeField mode="date" value={until} onChange={setUntil} /> : null}
                   <Chips options={[{ value: 'never', label: 'Never' }, { value: 'on', label: 'On date' }] as const} value={hasUntil ? 'on' : 'never'} onChange={(v) => setHasUntil(v === 'on')} />
                 </View>
               </Row>
-            ) : null}
+            </Reveal>
             <Row label="Remind" last>
               <Choice label="Remind" options={REMINDERS} value={reminder} onChange={setReminder} />
             </Row>

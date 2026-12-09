@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { freshIds } from '@/lib/motionLogic';
+import { Animated, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { HeaderAction, PageColumn, pageBand, pageBody, PageFrame, ScreenHeader, SheetHeader } from '@/components/ScreenHeader';
 import { PetAvatar } from '@/components/PetAvatar';
 import { MochaCat } from '@/components/MochaCat';
-import { petSubtitle } from '@/lib/pet';
+import { FadeIn, Replay, useFlash } from '@/components/Motion';
+import { petSubtitle, petTitle, usePetState } from '@/lib/pet';
 import { DateTimeField, GrowingInput, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -15,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { cn, fieldFocusRing, focusRing } from '@/lib/utils';
-import { Phone, Pin } from 'lucide-react-native';
+import { Check, Phone, Pin } from 'lucide-react-native';
 import { Notice } from '@/components/Chat';
 import { LoadError, SkeletonRows } from '@/components/States';
 import { phoneLink } from '@/lib/phone';
@@ -26,7 +28,7 @@ import { confirmAction, notify } from '@/lib/confirm';
 import { ensurePermission, remindersSupported, syncNotifications } from '@/lib/notifications';
 import { useData } from '@/lib/store';
 import { STAGES, type FosterStage, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
-import { space } from '@/theme';
+import { motion, space } from '@/theme';
 import { useWide } from '@/lib/useWide';
 
 // Empty fields ask for what belongs there ("Add age"), never show example values that could
@@ -69,23 +71,27 @@ const MEMORY_GROUP: Record<MemoryCategory, string> = {
  */
 export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
   const { versions, bump } = useData();
-  const [pet, setPet] = useState<Pet | null>(null);
+  // Her record is the app's one copy (PetProvider): the rail, this title and every avatar read
+  // the same state, so her name is here on the first frame whenever it has loaded anywhere.
+  const petState = usePetState();
+  const pet = petState.data;
   const [draft, setDraft] = useState<Partial<Pet>>({});
   const [name, setName] = useState('');
   const [memories, setMemories] = useState<Memory[]>([]);
   const [error, setError] = useState<string | null>(null); // a save or edit that failed
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false); // memories and the account, fetched here
   const [saving, setSaving] = useState(false);
   // Read first: the profile opens as an overview, and Edit turns its details into fields.
   const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [p, m, s] = await Promise.all([api.getPet(), api.listMemories(), api.getSettings()]);
-      setPet(p);
+      const [m, s] = await Promise.all([api.listMemories(), api.getSettings()]);
       setMemories(m);
       setName(s.caregiver_name);
       setLoadError(null);
+      setLoaded(true);
     } catch (e) {
       setLoadError((e as Error).message);
     }
@@ -93,7 +99,7 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
 
   useEffect(() => {
     load();
-  }, [load, versions.memories, versions.pet]);
+  }, [load, versions.memories]);
 
   const value = <K extends keyof Pet>(k: K): Pet[K] | undefined => (k in draft ? (draft[k] as Pet[K]) : pet?.[k]);
   const set = (patch: Partial<Pet>) => setDraft((d) => ({ ...d, ...patch }));
@@ -103,7 +109,7 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
   const save = async () => {
     setSaving(true);
     try {
-      if (dirty) setPet(await api.updatePet(draft));
+      if (dirty) petState.set(await api.updatePet(draft));
       setDraft({});
       bump(['pet']);
       setEditing(false);
@@ -146,7 +152,7 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
           // Her page has a title like every page: her name, with Edit on its row. Her portrait and
           // details open the page below it.
           <ScreenHeader
-            title={pet ? text('name') || 'Your foster cat' : 'Profile'}
+            title={petTitle(petState)}
             trailing={pet ? <HeaderAction quiet label="Edit" onPress={() => setEditing(true)} /> : null}
           />
         )
@@ -160,10 +166,18 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
 
         {/* Until her record has loaded there is nothing to edit: a form of placeholders here
             could be saved over the real profile. */}
-        {!pet ? (
+        {!pet || !loaded ? (
           <View className={wide ? undefined : 'mx-6 mt-6'} style={wide ? pageBody('reading') : undefined}>
-            {loadError ? (
-              <LoadError title="Couldn't load the profile" message={loadError} onRetry={load} inset={0} />
+            {(!pet && petState.error) || (!loaded && loadError) ? (
+              <LoadError
+                title="Couldn't load the profile"
+                message={(!pet && petState.error) || loadError || ''}
+                onRetry={() => {
+                  if (!pet) petState.retry();
+                  if (!loaded) load();
+                }}
+                inset={0}
+              />
             ) : (
               <View className="gap-6" accessibilityLabel="Loading">
                 <View className="flex-row items-center gap-4">
@@ -181,6 +195,8 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
         <>
         {loadError ? <Notice text={`Couldn't refresh the profile. ${loadError}`} tone="error" /> : null}
 
+        {/* Edit and back (saved or cancelled): the other view comes up in place, nothing moves. */}
+        <Replay on={editing} from={{ opacity: 0 }}>
         {editing ? (
         // Editing keeps the plain form, on the page column.
         <PageColumn fit="reading">
@@ -321,6 +337,7 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
           </View>
         </View>
         )}
+        </Replay>
         </>
         )}
       </ScrollView>
@@ -348,7 +365,10 @@ function Journey({ current, day }: { current: number; day?: string }) {
         return (
           <View key={s.value} className="flex-row gap-3" accessibilityLabel={`${s.label}${now ? ', now' : past ? ', done' : ''}`}>
             <View className="w-2.5 items-center">
-              <View className={cn('mt-[5px] size-2.5 rounded-full border-[1.5px]', now ? 'bg-brand border-brand' : past ? 'bg-ink-2 border-ink-2' : 'border-border bg-background')} />
+              {/* Moving on a stage: the new dot lands. */}
+              <Replay on={now} from={{ scale: now ? 0.4 : 1 }} duration={motion.state}>
+                <View className={cn('mt-[5px] size-2.5 rounded-full border-[1.5px]', now ? 'bg-brand border-brand' : past ? 'bg-ink-2 border-ink-2' : 'border-border bg-background')} />
+              </Replay>
               {!last ? <View className={cn('my-1 w-px flex-1', past || now ? 'bg-ink-2/40' : 'bg-border')} /> : null}
             </View>
             <View className={cn('flex-1', !last && 'pb-2.5')}>
@@ -468,6 +488,17 @@ function MemorySection({ memories, onChanged, onError, className, page }: { memo
     .filter(([, ms]) => ms.length > 0);
   const [text, setText] = useState('');
   const [adding, setAdding] = useState('');
+  // Memories that arrive while you're here (added below, or kept by Mocha in the chat) rise in;
+  // the ones already here when the page opened are simply there.
+  const [seen, setSeen] = useState<Set<number>>(() => new Set(memories.map((m) => m.id)));
+  const [fresh, setFresh] = useState<Set<number>>(() => new Set());
+  const [shownList, setShownList] = useState(memories);
+  if (shownList !== memories) {
+    setShownList(memories);
+    const arrived = freshIds(seen, memories);
+    if (arrived.size) setFresh(arrived);
+    setSeen(new Set([...seen, ...memories.map((m) => m.id)]));
+  }
 
   const commit = async (m: Memory) => {
     try {
@@ -504,7 +535,12 @@ function MemorySection({ memories, onChanged, onError, className, page }: { memo
   };
 
   // One memory: tap to edit in place (Forget is there too), long press to forget.
-  const row = (m: Memory, pinned?: boolean) =>
+  const row = (m: Memory, pinned?: boolean) => (
+    <FadeIn key={m.id} appear={fresh.has(m.id)} y={motion.rise * 2} duration={motion.layout}>
+      {rowBody(m, pinned)}
+    </FadeIn>
+  );
+  const rowBody = (m: Memory, pinned?: boolean) =>
     editing === m.id ? (
       <View key={m.id} className="py-2">
         <Textarea value={text} onChangeText={setText} autoFocus accessibilityLabel="Memory" />
@@ -629,9 +665,14 @@ function SettingsSection({ name, setName, onError, onReset, className, page }: {
     ensurePermission(false).then(setNotifOn);
   }, []);
 
+  // The name saves when you leave the field; if it changed, a quiet "Saved" says so.
+  const [before, setBefore] = useState(name);
+  const [saves, setSaves] = useState(0);
   const saveName = async () => {
+    const changed = name.trim() !== before.trim();
     try {
       await api.updateSettings({ caregiver_name: name.trim() });
+      if (changed) setSaves((n) => n + 1);
     } catch (e) {
       onError((e as Error).message);
     }
@@ -663,7 +704,10 @@ function SettingsSection({ name, setName, onError, onReset, className, page }: {
 
   const nameRow = (
     <Row label="Your name">
-      <Field value={name} onChangeText={setName} onBlur={saveName} placeholder="Optional" label="Your name" />
+      <View className="w-full max-w-[320px] justify-center">
+        <Field value={name} onChangeText={setName} onFocus={() => setBefore(name)} onBlur={saveName} placeholder="Optional" label="Your name" />
+        <SavedMark at={saves} />
+      </View>
     </Row>
   );
   const remindersRow = (
@@ -762,11 +806,11 @@ function JourneyBar({ current, arrived }: { current: number; arrived: string }) 
   return (
     <View className="mt-8" accessibilityLabel={now ? `Foster journey: ${now.label}` : 'Foster journey: stage not set'}>
       <View className="flex-row gap-1">
+        {/* Moving on a stage: the new stage's segment fills from its left edge. */}
         {STAGES.map((s, i) => (
-          <View
-            key={s.value}
-            className={cn('h-[3px] flex-1 rounded-full', i === current ? 'bg-primary' : current >= 0 && i < current ? 'bg-ink-2/35' : 'bg-hairline')}
-          />
+          <Replay key={s.value} on={i === current} from={{ scaleX: i === current ? 0 : 1 }} duration={motion.layout} style={segment}>
+            <View className={cn('h-[3px] rounded-full', i === current ? 'bg-primary' : current >= 0 && i < current ? 'bg-ink-2/35' : 'bg-hairline')} />
+          </Replay>
         ))}
       </View>
       <Text className="text-meta text-ink-2 mt-2">
@@ -775,6 +819,23 @@ function JourneyBar({ current, arrived }: { current: number; arrived: string }) 
         {arrived ? ` · arrived ${arrived}` : ''}
       </Text>
     </View>
+  );
+}
+
+const segment = { flex: 1, transformOrigin: 'left center' } as const;
+
+/**
+ * "Saved", inside the end of a field that saves on its own: it fades in once the save lands,
+ * stays a moment and goes. It takes no room, so nothing moves.
+ */
+function SavedMark({ at }: { at: number }) {
+  const { opacity, shown } = useFlash(at);
+  if (!shown) return null;
+  return (
+    <Animated.View pointerEvents="none" style={{ opacity, position: 'absolute', right: 12, flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLiveRegion="polite" role="status">
+      <Icon as={Check} size={14} strokeWidth={2} className="text-success" />
+      <Text className="text-meta text-ink-2">Saved</Text>
+    </Animated.View>
   );
 }
 

@@ -338,6 +338,7 @@ Motion says that something arrived, moved or was done. It is soft, short and set
 - **Leave** `cubic-bezier(0.4, 0, 1, 1)`: exits, 150ms.
 - **Stamp** `cubic-bezier(0.34, 1.56, 0.64, 1)`: one tiny overshoot, kept for the success stamp alone.
 - Hover and press 150 to 200ms; entrances 240 to 480ms; places changing 360 to 520ms. Nothing over 650ms except the character's idle loops.
+- Tokens: `motion` in `theme.ts` (`feedback` 150, `state` 220, `page` 180, `layout` 360, `exit` 150, `reduced` 160; `rise` 4px, `travel` 12px). The primitives that use them live in `components/Motion.tsx` (`FadeIn`, `Replay`, `Reveal`, `useFlash`, `ScreenActive`); the reduced-motion setting is read once for the whole app in `lib/reduceMotion.ts`.
 
 **Mocha moving** (`MochaCat`): layered transforms only (tail, body, head, one ear, eyes, pupils); nothing reflows. Moods ease over the settle curve. Breathing is a 1.02 scale on the body. The idle tail swishes, then rests for about 4s; the ear flicks every 6s or so; blinks are irregular. The happy hop is 3px up and settles in 420ms, with no overshoot. Loops are slow and small enough to ignore.
 
@@ -352,14 +353,23 @@ Motion says that something arrived, moved or was done. It is soft, short and set
 - **Memory saved:** the bookmark drops 3px and scales 0.5 to 1.08 to 1 over 420ms, after 360ms; its text fades in.
 - **Ticking a task:** the checkbox's check zooms from 50% (200ms); one soft ring spreads from the box (`.mocha-ripple`, 2.4x, 560ms); the title greys and strikes through (200ms); the row stays 650ms so the tick is seen, then the list closes up as a view transition (each row, heading and group is named, so they glide rather than jump). Unticking, adding a task and opening Completed glide the same way.
 - **Header caption** ("3 open", "4 memories"): when it changes, the new text rises 5px and fades in over 360ms. Not on first render.
+- **Saving your name** (Settings): a sage check and "Saved" fade in at the end of the field once the save lands (150ms), stay 1.4s and fade out (300ms, the leave curve). Only when the name changed; it takes no room.
 
-**Navigation:** changing tab is an instant cut; only the rail's colour changes ease. Tabs stay mounted behind the active one (inert), so a page cross-fade showed both at once, and their named elements are kept out of every view transition (`[inert] { view-transition-name: none }`).
+**Calendar:** the next or previous month slides 12px in from the side it came from as it fades up (220ms); Today slides the way it goes. The chosen day's disc (and today's ears) settles from 0.86 (220ms) as its colour eases; the day's plan fades up 4px. Opening an event settles its editor in like a page.
+
+**Editors:** a row that a switch or choice reveals (an event's time when it isn't all day, when a repeat ends, a task's time and repeat) fades in, rising 4px (220ms); hiding is instant. Rows filled in by loading an existing item never animate.
+
+**Her page:** a memory that arrives while the page is open (added there, or kept by Mocha in the chat) rises 8px and fades in (360ms); the rest stay still. A new foster stage fills its segment of the journey bar from the left (360ms; on phones the stage's dot lands from 0.4). Edit and back switch by a 220ms fade in place.
+
+**Task list reloads:** when the list changes while it is showing (a task deleted or moved in its editor, pulled to refresh), the rows glide as a view transition, like a tick.
+
+**Navigation:** the arriving page (a tab or a sheet) settles in by opacity alone over 180ms (`.mocha-page`); the page it replaces is already gone, so two pages never show at once (a cross-fade did), and nothing on it moves, so titles keep their place. The sidebar's white highlight eases out of one place and into the next over 150ms. On phones the current tab's pill grows out from its icon (0.6 to 1 wide, 220ms). Tabs stay mounted behind the active one (display: none on the web), their named elements kept out of every view transition, and their loops (Mocha's idle life, the typing dots, skeleton breathing) paused until they show again.
 
 **Dialogs:** in, the paper fades, scales from 0.97 and rises 4px over 200ms ease-out while the scrim fades; out, a view transition sinks and fades it (150ms, the leave curve).
 
-**Reduced motion:** Mocha stands still (no breathing, tail, ear, blinks or hop; moods change instantly); `MochaNap`'s "z" is hidden; entrances become a 160ms opacity fade with no movement or delay; view transitions are skipped (instant change); the ripple is hidden; the dialog keeps only its fade; the stamp and memory mark simply appear. Checked with `prefers-reduced-motion` on the web and `AccessibilityInfo` (`useReduceMotion`) everywhere.
+**Reduced motion:** Mocha stands still (no breathing, tail, ear, blinks or hop; moods change instantly); `MochaNap`'s "z" is hidden; entrances become a 160ms opacity fade with no movement or delay; view transitions are skipped (instant change); the ripple is hidden; the dialog keeps only its fade; the stamp and memory mark simply appear. Pages, the month, the day's plan, revealed rows, the tab pill and "Saved" keep a 160ms fade with no slide, scale or fill. Read once for the whole app (`lib/reduceMotion.ts`: `prefers-reduced-motion` on the web, `AccessibilityInfo` on phones) and live when the setting changes.
 
-**Don't:** bounce or spring anything but the stamp; animate layout properties; move a chip or row on hover; loop anything except Mocha's idle life; animate history, skeleton-to-content swaps or first renders of a caption. Every view transition falls back to an instant change when the API is missing or the tab is hidden.
+**Don't:** bounce or spring anything but the stamp; animate layout properties; move a chip or row on hover; loop anything except Mocha's idle life, and never where it can't be seen; animate history, skeleton-to-content swaps, data loading into a form or first renders of a caption; make anyone wait for an animation (view transitions let clicks through to the live page). Every view transition falls back to an instant change when the API is missing or the tab is hidden.
 
 Source of truth: [`frontend/src/theme.ts`](frontend/src/theme.ts) (React Native, every platform). Tailwind (NativeWind) reads it directly, so class names and `StyleSheet` code share one set of values; see [Implementation](#implementation). CSS mirror: [`frontend/design/tokens.css`](frontend/design/tokens.css), maintained by hand for plain web surfaces outside the app. If this file and `theme.ts` ever disagree, `theme.ts` wins and this file is stale. The app shell (`components/TabBar.tsx`, `ScreenHeader.tsx`, `PetAvatar.tsx`, `RescuePin.tsx`) is built on the shared component library in `components/ui/`. Screen content is still built from the hand-written components (`components/Chat.tsx`, `Form.tsx`, `Type.tsx`, `States.tsx`, `SignIn.tsx`, `MonthGrid.tsx`) and moves to the library screen by screen.
 

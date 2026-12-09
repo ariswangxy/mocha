@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RescuePin, RescuePinError } from '@/components/RescuePin';
 import { PageColumn, pageBand, pageBody, ScreenHeader } from '@/components/ScreenHeader';
-import { AssistantMessage, FadeIn, FailedMessage, Intro, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, WELCOME_BEATS, type Prompt } from '@/components/Chat';
+import { AssistantMessage, FailedMessage, Intro, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, WELCOME_BEATS, type Prompt } from '@/components/Chat';
+import { FadeIn } from '@/components/Motion';
 import { transitionName, withViewTransition } from '@/lib/motion';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { useMemoriesState, usePet } from '@/lib/pet';
+import { useMemoriesState, usePetState } from '@/lib/pet';
 import { phoneLink } from '@/lib/phone';
 import { LoadError } from '@/components/States';
 import { useData } from '@/lib/store';
@@ -56,7 +57,11 @@ export default function AgentScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
   const [composing, setComposing] = useState(false); // phones: the keyboard is up
-  const pet = usePet();
+  // The first send moves the composer from the welcome to the foot of the conversation, a new
+  // field; if you were typing in it, the new one takes the focus so you can carry on.
+  const [refocus, setRefocus] = useState(false);
+  const petState = usePetState();
+  const pet = petState.data;
   const memoriesState = useMemoriesState();
   const memories = memoriesState.data;
   const tempId = useRef(-1);
@@ -118,6 +123,7 @@ export default function AgentScreen() {
     // From the welcome, one continuous move: the composer glides to the foot and Mocha shrinks
     // into her thinking spot while the welcome gives way to the conversation.
     const start = () => {
+      if (welcoming.current) setRefocus(composing);
       setFeed((f) => [...f.map(dismissPending), optimistic]);
       setDraft('');
       setFailed(null);
@@ -219,7 +225,9 @@ export default function AgentScreen() {
     }
   };
 
-  const showWelcome = loaded && shown.length === 0 && !thinking && !failed && !loadError;
+  // The welcome asks after her by name: it waits for her record too, so its question is never
+  // the nameless one for a frame before her name arrives.
+  const showWelcome = loaded && !petState.loading && shown.length === 0 && !thinking && !failed && !loadError;
   useEffect(() => {
     welcoming.current = showWelcome;
   }, [showWelcome]);
@@ -236,7 +244,7 @@ export default function AgentScreen() {
     <Suggestions options={showSuggestions ? (demo ? DEMO_SUGGESTIONS : ONBOARDING_REPLIES) : []} onPick={send} disabled={thinking} once={!demo} />
   );
   const composer = (
-    <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} welcome={showWelcome} />
+    <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} welcome={showWelcome} autoFocus={!showWelcome && refocus} />
   );
 
   return (
@@ -250,7 +258,7 @@ export default function AgentScreen() {
         <View className="mt-3"><RescuePinError onRetry={memoriesState.retry} /></View>
       ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {!loaded ? (
+        {!loaded || (petState.loading && shown.length === 0) ? (
           <View className="flex-1 items-center justify-center" accessibilityLabel="Loading the conversation"><ActivityIndicator color={colors.ink2} /></View>
         ) : showLoadError ? (
           <View className="flex-1 items-center justify-center">
@@ -325,7 +333,7 @@ function dismissPending(i: FeedItem): FeedItem {
  * sits in its own row below the conversation, so it never covers a message. Focus turns the
  * border cocoa.
  */
-function Composer({ value, onChange, onSend, sending, onFocusChange, wide, welcome }: {
+function Composer({ value, onChange, onSend, sending, onFocusChange, wide, welcome, autoFocus }: {
   value: string;
   onChange: (t: string) => void;
   onSend: () => void;
@@ -335,6 +343,8 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide, welco
   wide?: boolean;
   /** On the welcome, set in the cluster: the cluster owns the spacing around it. */
   welcome?: boolean;
+  /** Take the focus when it appears (read once, on mount). */
+  autoFocus?: boolean;
 }) {
   const canSend = value.trim().length > 0 && !sending;
   const [focused, setFocused] = useState(false);
@@ -365,6 +375,7 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide, welco
         <TextInput
           value={value}
           onChangeText={onChange}
+          autoFocus={autoFocus}
           onFocus={() => { setFocused(true); onFocusChange?.(true); }}
           onBlur={() => { setFocused(false); onFocusChange?.(false); }}
           placeholder="Ask Mocha anything…"
