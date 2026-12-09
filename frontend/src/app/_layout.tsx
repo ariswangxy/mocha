@@ -74,11 +74,13 @@ export default function RootLayout() {
  */
 function Frame({ children }: { children: ReactNode }) {
   const wide = useWide();
+  const { state } = useAuth();
   if (Platform.OS !== 'web') return <>{children}</>;
   // Same views either way (only styles change), so resizing never remounts the screen and loses input.
+  // The public landing page lays out its own width at every size.
   return (
     <View style={frame.backdrop}>
-      <View style={wide ? frame.full : frame.column}>{children}</View>
+      <View style={wide || state.status === 'signedOut' ? frame.full : frame.column}>{children}</View>
     </View>
   );
 }

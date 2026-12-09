@@ -17,7 +17,10 @@ const CSS = `
 [inert], [inert] * { view-transition-name: none !important; }
 ::view-transition-group(*) { animation-duration: 360ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
 ::view-transition-group(mocha), ::view-transition-group(composer) { animation-duration: 520ms; }
-::view-transition-old(mocha) { animation-duration: 260ms; }
+/* Mocha: the seated cat gives way to her small thinking head as she travels, one after the other
+   rather than both at half strength, so she never doubles. */
+::view-transition-old(mocha) { animation-duration: 120ms; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+::view-transition-new(mocha) { animation-duration: 240ms; animation-delay: 110ms; animation-fill-mode: both; }
 ::view-transition-old(dialog) { animation: 150ms cubic-bezier(0.4, 0, 1, 1) both mocha-dialog-out; }
 @keyframes mocha-dialog-out { to { opacity: 0; transform: translateY(4px) scale(0.97); } }
 

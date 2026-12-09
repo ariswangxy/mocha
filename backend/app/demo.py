@@ -13,7 +13,7 @@ from . import auth, config, db, repo
 from .schemas import EventCreate, MemoryCreate, PetUpdate, SettingsUpdate, TaskCreate
 
 WELCOME = (
-    "Hi! This is a demo of Mocha with a sample foster kitten, Biscuit. She arrived three days "
+    "Hi! This is a demo of Mocha. Meet your sample foster kitten, also called Mocha. She arrived three days "
     "ago and is still finding her feet.\n\n"
     "Ask me anything you'd ask on a first foster, like whether her hiding is normal, or tell me "
     "something to remember. When a reminder or task would help, I'll suggest it, and nothing is "
@@ -51,7 +51,7 @@ def _seed(timezone: str | None) -> None:
     d = lambda n: (today + timedelta(days=n)).isoformat()  # noqa: E731
 
     repo.update_pet(PetUpdate(
-        name="Biscuit", foster_stage="settling_in", arrival_date=d(-3), age="About 4 months",
+        name="Mocha", foster_stage="settling_in", arrival_date=d(-3), age="About 4 months",
         sex="Female", coat="Brown tabby", weight="1.8 kg", foster_org="Sample rescue (demo)",
         org_contact="Foster coordinator, weekdays 9–5", vet="Rescue's partner clinic (demo)",
     ))
@@ -77,7 +77,7 @@ def _seed(timezone: str | None) -> None:
 
     for t in [
         TaskCreate(title="Scoop the litter box", due_date=d(0), recurrence="daily"),
-        TaskCreate(title="Weigh Biscuit and note it for the rescue", due_date=d(1), due_time="18:00"),
+        TaskCreate(title="Weigh Mocha and note it for the rescue", due_date=d(1), due_time="18:00"),
         TaskCreate(title="Buy more wet kitten food", due_date=d(2)),
     ]:
         repo.create_task(t)

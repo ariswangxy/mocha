@@ -122,7 +122,7 @@ One Vercel project serves both halves from the same domain:
 
 ### Demo mode (for a portfolio)
 
-With `MOCHA_DEMO=on`, the first screen leads with **Try the demo**. One tap creates a throwaway account for that visitor, with nothing to fill in. It comes seeded with a sample foster kitten (Biscuit, day 4 of settling in), a vet visit and rescue check-ins on the calendar, a few tasks, rescue instructions in memory, and a welcome message with suggested questions. The AI is the real one, so visitors see the actual agent, its tool calls and the confirmation step.
+With `MOCHA_DEMO=on`, the first screen leads with **Try the demo**. One tap creates a throwaway account for that visitor, with nothing to fill in. It comes seeded with a sample foster kitten (Mocha, day 4 of settling in), a vet visit and rescue check-ins on the calendar, a few tasks, rescue instructions in memory, and a welcome message with suggested questions. The AI is the real one, so visitors see the actual agent, its tool calls and the confirmation step.
 
 - Each visitor gets their own account, so nobody sees anyone else's chat.
 - A demo account gets `MOCHA_DEMO_CHAT_LIMIT` model turns (default 15). It and its data are deleted after `MOCHA_DEMO_HOURS` (default 24), and the next demo start sweeps expired ones.
