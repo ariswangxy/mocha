@@ -144,9 +144,9 @@ export function Sidebar() {
   const { data: pet, loading } = usePetState();
   return (
     <View className="bg-rail px-3 pb-3 pt-4" style={{ width: layout.sidebar, flexShrink: 0 }} testID="rail">
-      <View className="h-7 flex-row items-center gap-2 px-2" accessibilityRole="header">
-        <BrandMark size={20} />
-        <Text className="text-body-sm font-semibold">Mocha</Text>
+      <View className="h-8 flex-row items-center gap-2 px-2" accessibilityRole="header">
+        <BrandMark size={32} />
+        <Text className="text-[20px] font-semibold leading-7">Mocha</Text>
       </View>
       <View className="mt-5 gap-px" role="tablist" aria-orientation="vertical">
         {PLACES.map((p) => (
@@ -155,8 +155,8 @@ export function Sidebar() {
       </View>
       <View className="gap-px">
         {loading && !pet ? (
-          <View className="h-8 flex-row items-center gap-2.5 px-2" aria-label="Loading">
-            <Skeleton className="bg-well size-[18px] rounded-full" />
+          <View className="h-11 flex-row items-center gap-3 px-2" aria-label="Loading">
+            <Skeleton className="bg-well size-5 rounded-full" />
             <Skeleton className="bg-well h-3 w-2/5 rounded-full" />
           </View>
         ) : (
@@ -186,8 +186,9 @@ const railPressable = cn(
 );
 
 /**
- * A place in the sidebar, 32px: a 16px icon (or the cat's 18px portrait) and the label. The
- * current one is white with a hairline ring, a piece of the canvas; its icon takes the cocoa.
+ * A place in the sidebar, 44px: a 20px icon (or the cat's 20px portrait), 12px, then the 16px
+ * label (500, or 600 when current). The current one is white with a hairline ring, a piece of
+ * the canvas; its icon takes the cocoa.
  */
 function NavItem({ label, icon, avatar, tab, current, onPress, accessibilityLabel }: {
   label: string;
@@ -205,15 +206,15 @@ function NavItem({ label, icon, avatar, tab, current, onPress, accessibilityLabe
       accessibilityState={{ selected: !!current }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      className={cn('h-8 flex-row items-center gap-2.5 px-2', current ? cn('bg-surface rounded-lg', focusRing) : railPressable)}
+      className={cn('h-11 flex-row items-center gap-3 px-2', current ? cn('bg-surface rounded-lg', focusRing) : railPressable)}
       style={current ? { boxShadow: shadow.navActive } : undefined}
     >
       {avatar ? (
-        <PetAvatar size={18} ring={colors.rail} />
+        <PetAvatar size={20} ring={colors.rail} />
       ) : icon ? (
-        <Icon as={icon} size={16} strokeWidth={current ? 2 : 1.75} className={current ? 'text-primary' : 'text-on-rail-2'} />
+        <Icon as={icon} size={20} strokeWidth={current ? 2 : 1.75} className={current ? 'text-primary' : 'text-on-rail-2'} />
       ) : null}
-      <Text className={cn('text-nav flex-1', current ? 'text-on-rail font-medium' : 'text-on-rail-2')} numberOfLines={1}>{label}</Text>
+      <Text className={cn('flex-1 text-[16px] leading-6', current ? 'text-on-rail font-semibold' : 'text-on-rail-2 font-medium')} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
