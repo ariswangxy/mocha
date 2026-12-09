@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { cn, focusRing } from '@/lib/utils';
 import * as Haptics from 'expo-haptics';
 import { format } from 'date-fns';
-import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
+import { PageColumn, pageBand, ScreenHeader } from '@/components/ScreenHeader';
 import { Notice } from '@/components/Chat';
 import { MochaCat, MochaNap } from '@/components/MochaCat';
 import { LoadError, SkeletonRows } from '@/components/States';
@@ -20,7 +20,7 @@ import { usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { transitionName, withViewTransition } from '@/lib/motion';
 import type { Task } from '@/lib/types';
-import { colors, layout, space } from '@/theme';
+import { colors, space } from '@/theme';
 
 export default function TasksScreen() {
   const { versions, bump } = useData();
@@ -151,19 +151,16 @@ export default function TasksScreen() {
 
   return (
     <View className="bg-background flex-1">
-      {wide ? (
-        <ScreenHeader title="Tasks" frame={layout.thread} />
-      ) : (
-        <ScreenHeader title="Tasks" subtitle={!loaded ? ' ' : openCount ? `${openCount} open` : 'All clear'} toolbar />
-      )}
+      <ScreenHeader title="Tasks" subtitle={!loaded ? ' ' : openCount ? `${openCount} open` : 'All clear'} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingTop: space.sm, paddingBottom: space.xxl }}
+          style={wide ? pageBand.scroll : undefined}
+          contentContainerStyle={{ paddingTop: wide ? 0 : space.sm, paddingBottom: space.xxl }}
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         >
           {/* A daily care planner in the reading column Chat uses: Today leads, then the days ahead. */}
-          <PageColumn width={layout.chat}>
+          <PageColumn fit="full">
           {actionError ? <View className="mx-6 mb-3"><Notice text={actionError} tone="error" /></View> : null}
           {loaded && loadError ? <View className="mx-6 mb-3"><Notice text={loadError} tone="error" /></View> : null}
 
@@ -247,8 +244,9 @@ function TaskGroup({ title, count, lead, aside, quiet, children }: { title: stri
   // Named so heading and rows travel together when the list reflows.
   const slug = title.toLowerCase();
   return (
-    <View className={cn('mx-6', lead ? 'mt-4' : quiet && title === 'Today' ? 'mt-1' : quiet ? 'mt-10' : 'mt-8')}>
-      <View ref={transitionName(`head-${slug}`)} className={cn('flex-row items-baseline gap-2', lead ? 'mb-2' : 'mb-1')}>
+    // Desktop (quiet): the first group starts the page; the rest are a section apart, 16px under their heading.
+    <View className={cn('mx-6', lead ? 'mt-4' : quiet && title === 'Today' ? 'mt-0' : 'mt-8')}>
+      <View ref={transitionName(`head-${slug}`)} className={cn('flex-row items-baseline gap-2', lead ? 'mb-2' : quiet ? 'mb-4' : 'mb-1')}>
         {/* Desktop: a quiet label over its rows (the page title already leads). */}
         <Text role="heading" aria-level={2} className={cn(quiet ? 'text-meta text-faint font-medium' : 'font-semibold', !quiet && (lead ? 'text-heading' : 'text-section'))}>{title}</Text>
         {count ? <Text className="text-meta text-ink-2">{count}</Text> : null}

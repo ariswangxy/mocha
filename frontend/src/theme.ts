@@ -75,7 +75,7 @@ export const type = {
   hero: { fontSize: 26, lineHeight: 32, letterSpacing: -0.4 }, // the chat welcome (Hanken 600)
   display: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 }, // sign-in title (Hanken 600)
   petName: { fontSize: 20, lineHeight: 26, letterSpacing: -0.2 }, // the cat's name in the profile header (Hanken 600)
-  title: { fontSize: 22, lineHeight: 28, letterSpacing: -0.2 }, // desktop page titles in the frame (Hanken 600)
+  title: { fontSize: 24, lineHeight: 32, letterSpacing: -0.3 }, // desktop page titles, every page alike (Hanken 600)
   heading: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 }, // page titles; an editor's title field (Hanken 600)
   section: { fontSize: 14, lineHeight: 20 }, // section and card headings (Hanken 600)
   voice: { fontSize: 17, lineHeight: 26 }, // sign-in tagline only (Literata 400)
@@ -133,14 +133,17 @@ export const motion = {
 } as const;
 
 /**
- * Web windows at least this wide get the desktop layout. The window is the warm-neutral ground:
- * the sidebar sits on it (`sidebar` wide, no divider) and every page lives on one white canvas
- * inset `canvasInset` from the window's top, right and bottom, with a hairline edge. Every page
- * has one column, centred on the canvas, with its title at the column's left edge: `thread` (680)
- * for reading pages, `frame` (1040) for the calendar, each plus `pageInset` (40) either side.
- * `chat` is the thread plus the 24px inset each message keeps on either side (680 + 48).
+ * Desktop geometry. Web windows at least `wideMin` wide get the app shell: the sidebar, `sidebar`
+ * wide on the warm-neutral ground, and one main panel, a white canvas inset `canvasInset` from the
+ * window's top, right and bottom. Every screen in the panel has the same header: its title
+ * `gutter` in from the panel's left edge and `top` below its top edge. Under it, the page's body
+ * takes the full width, `gutter` in from each side; reading pages stop at `readable`, and the
+ * conversation is a centred column at most `page` wide (see PageFit). Blocks that keep the
+ * phone's `inset` of their own sit in a PageColumn, which pads by `gutter - inset`.
+ * Rhythm inside the body: `section` between sections, `heading` under a section's heading,
+ * `related` between related items.
  */
-export const layout = { wideMin: 860, sidebar: 220, canvasInset: 8, header: 56, content: 720, calendar: 1120, chat: 728, frame: 1040, pageInset: 40, thread: 680 } as const;
+export const layout = { wideMin: 860, sidebar: 240, canvasInset: 8, page: 800, readable: 680, gutter: 32, top: 24, inset: 24, section: 32, heading: 16, related: 8 } as const;
 
 /** Each category's tone: its ink is the dot and label, its tint the fill of an event. */
 export const categoryTone: Record<string, Tone> = { vet: 'sky', medication: 'rose', care: 'sage', foster: 'caramel', other: 'neutral' };

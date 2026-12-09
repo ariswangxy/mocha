@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SheetHeader } from '@/components/ScreenHeader';
+import { PageColumn, pageBand, SheetHeader } from '@/components/ScreenHeader';
+import { useWide } from '@/lib/useWide';
 import { Chips, Choice, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
@@ -95,54 +96,59 @@ export default function EventSheet() {
     });
   };
 
+  // Desktop: an editor is a page like any other, its body at a readable width (see PageFit).
+  const wide = useWide();
+
   return (
     <KeyboardAvoidingView className="bg-background flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <SheetHeader title={editing ? 'Event' : 'New event'} onSave={save} canSave={!!title.trim() && !saving && !loading} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
-        {error ? <Notice text={error} tone="error" /> : null}
-        <TitleField value={title} onChangeText={setTitle} placeholder="Vet check-up, medication…" autoFocus={!editing} label="Event" />
-        <Section>
-          <Row label="Type">
-            <Choice label="Type" options={CATEGORIES} value={category} onChange={setCategory} />
-          </Row>
-          <Row label="All day">
-            <Toggle value={allDay} onChange={setAllDay} label="All day" />
-          </Row>
-          <Row label="Date">
-            <DateTimeField mode="date" value={start} onChange={(d) => setStart((s) => { const n = new Date(d); n.setHours(s.getHours(), s.getMinutes()); return n; })} />
-          </Row>
-          {!allDay ? (
-            <Row label="Time">
-              <DateTimeField mode="time" value={start} onChange={(d) => setStart((s) => { const n = new Date(s); n.setHours(d.getHours(), d.getMinutes()); return n; })} />
+      <ScrollView keyboardShouldPersistTaps="handled" style={wide ? pageBand.scroll : undefined} contentContainerStyle={{ paddingBottom: space.xxl }}>
+        <PageColumn fit="reading">
+          {error ? <Notice text={error} tone="error" /> : null}
+          <TitleField value={title} onChangeText={setTitle} placeholder="Vet check-up, medication…" autoFocus={!editing} label="Event" />
+          <Section>
+            <Row label="Type">
+              <Choice label="Type" options={CATEGORIES} value={category} onChange={setCategory} />
             </Row>
-          ) : null}
-          <Row label="Repeat">
-            <Choice label="Repeat" options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
-          </Row>
-          {recurrence !== 'none' ? (
-            <Row label="Ends">
-              <View className="flex-row flex-wrap items-center justify-end gap-2">
-                {hasUntil ? <DateTimeField mode="date" value={until} onChange={setUntil} /> : null}
-                <Chips options={[{ value: 'never', label: 'Never' }, { value: 'on', label: 'On date' }] as const} value={hasUntil ? 'on' : 'never'} onChange={(v) => setHasUntil(v === 'on')} />
-              </View>
+            <Row label="All day">
+              <Toggle value={allDay} onChange={setAllDay} label="All day" />
             </Row>
+            <Row label="Date">
+              <DateTimeField mode="date" value={start} onChange={(d) => setStart((s) => { const n = new Date(d); n.setHours(s.getHours(), s.getMinutes()); return n; })} />
+            </Row>
+            {!allDay ? (
+              <Row label="Time">
+                <DateTimeField mode="time" value={start} onChange={(d) => setStart((s) => { const n = new Date(s); n.setHours(d.getHours(), d.getMinutes()); return n; })} />
+              </Row>
+            ) : null}
+            <Row label="Repeat">
+              <Choice label="Repeat" options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
+            </Row>
+            {recurrence !== 'none' ? (
+              <Row label="Ends">
+                <View className="flex-row flex-wrap items-center justify-end gap-2">
+                  {hasUntil ? <DateTimeField mode="date" value={until} onChange={setUntil} /> : null}
+                  <Chips options={[{ value: 'never', label: 'Never' }, { value: 'on', label: 'On date' }] as const} value={hasUntil ? 'on' : 'never'} onChange={(v) => setHasUntil(v === 'on')} />
+                </View>
+              </Row>
+            ) : null}
+            <Row label="Remind" last>
+              <Choice label="Remind" options={REMINDERS} value={reminder} onChange={setReminder} />
+            </Row>
+          </Section>
+          {/* The web can't notify; the setting still applies on the phone app, so say where it lands. */}
+          {!remindersSupported && reminder !== null ? (
+            <Text className="text-meta text-ink-2 mx-6 mt-2">Reminders arrive on your phone, in the Mocha app.</Text>
           ) : null}
-          <Row label="Remind" last>
-            <Choice label="Remind" options={REMINDERS} value={reminder} onChange={setReminder} />
-          </Row>
-        </Section>
-        {/* The web can't notify; the setting still applies on the phone app, so say where it lands. */}
-        {!remindersSupported && reminder !== null ? (
-          <Text className="text-meta text-ink-2 mx-6 mt-2">Reminders arrive on your phone, in the Mocha app.</Text>
-        ) : null}
-        <Section title="Notes" plain>
-          <Textarea value={notes} onChangeText={setNotes} placeholder="Dose, instructions, what to bring…" accessibilityLabel="Notes" />
-        </Section>
-        {editing ? (
-          <View className="mx-6 mt-6 items-start">
-            <TextButton label="Delete event" tone="danger" onPress={remove} />
-          </View>
-        ) : null}
+          <Section title="Notes" plain>
+            <Textarea value={notes} onChangeText={setNotes} placeholder="Dose, instructions, what to bring…" accessibilityLabel="Notes" />
+          </Section>
+          {editing ? (
+            <View className="mx-6 mt-6 items-start">
+              <TextButton label="Delete event" tone="danger" onPress={remove} />
+            </View>
+          ) : null}
+        </PageColumn>
       </ScrollView>
     </KeyboardAvoidingView>
   );

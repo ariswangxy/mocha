@@ -1,6 +1,6 @@
 import '../../global.css';
 import { ReactNode, useEffect, useState } from 'react';
-import { AppState, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PortalHost } from '@rn-primitives/portal';
@@ -11,10 +11,11 @@ import { HankenGrotesk_500Medium } from '@expo-google-fonts/hanken-grotesk/500Me
 import { HankenGrotesk_600SemiBold } from '@expo-google-fonts/hanken-grotesk/600SemiBold';
 import { Literata_400Regular } from '@expo-google-fonts/literata/400Regular';
 import { Literata_600SemiBold } from '@expo-google-fonts/literata/600SemiBold';
-import { colors } from '@/theme';
+import { colors, layout, radius, shadow } from '@/theme';
 import { useWide } from '@/lib/useWide';
 import { SignIn } from '@/components/SignIn';
 import { RouteError } from '@/components/States';
+import { Sidebar } from '@/components/TabBar';
 import { ConfirmHost } from '@/components/ConfirmHost';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
@@ -100,26 +101,57 @@ const frame = StyleSheet.create({
 /** The app itself, once someone is signed in. Each account gets fresh client state. */
 function Gate() {
   const { state } = useAuth();
-  const wide = useWide();
-  const { width } = useWindowDimensions();
-  // Desktop: the profile and editor sheets keep a form width in the middle of the window.
-  const sheet = { backgroundColor: colors.bg, paddingHorizontal: wide ? Math.max(0, (width - 640) / 2) : 0 };
-  // The profile is a page about her, not a form: two columns, so it gets more room.
-  const profileSheet = { ...sheet, paddingHorizontal: wide ? Math.max(0, (width - 960) / 2) : 0 };
+  // Sheets lay out their own header and body (ScreenHeader, PageFit), the same as every other screen.
+  const sheet = { backgroundColor: colors.bg };
   if (state.status === 'loading') return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   if (state.status === 'signedOut') return <SignIn />;
   return (
     <DataProvider key={state.username}>
       <NotificationSync />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="profile" options={{ presentation: 'modal', contentStyle: profileSheet }} />
-        <Stack.Screen name="event" options={{ presentation: 'modal', contentStyle: sheet }} />
-        <Stack.Screen name="task" options={{ presentation: 'modal', contentStyle: sheet }} />
-      </Stack>
+      <Shell>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="profile" options={{ presentation: 'modal', contentStyle: sheet }} />
+          <Stack.Screen name="event" options={{ presentation: 'modal', contentStyle: sheet }} />
+          <Stack.Screen name="task" options={{ presentation: 'modal', contentStyle: sheet }} />
+        </Stack>
+      </Shell>
     </DataProvider>
   );
 }
+
+/**
+ * Desktop: the application shell, laid out once around every route (the tabs, the editors), so
+ * moving between pages never moves or resizes either part: the sidebar, `layout.sidebar` wide on
+ * the warm-neutral ground, and the main panel, one white canvas inset `layout.canvasInset` from
+ * the window's top, right and bottom with the same radius on every page. Each screen lays out
+ * its own header and body on the canvas (ScreenHeader, PageFit). Phones and narrower windows: just the screens.
+ */
+function Shell({ children }: { children: ReactNode }) {
+  const wide = useWide();
+  return (
+    <View style={wide ? shell.ground : shell.fill}>
+      {wide ? <Sidebar /> : null}
+      <View style={wide ? shell.panel : shell.fill} testID="main-panel">{children}</View>
+    </View>
+  );
+}
+
+const shell = StyleSheet.create({
+  fill: { flex: 1 },
+  ground: { flex: 1, flexDirection: 'row', backgroundColor: colors.rail },
+  panel: {
+    flex: 1,
+    minWidth: 0,
+    marginTop: layout.canvasInset,
+    marginRight: layout.canvasInset,
+    marginBottom: layout.canvasInset,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    backgroundColor: colors.bg,
+    boxShadow: shadow.canvas,
+  },
+});
 
 /** Keeps local reminders in step with the calendar and tasks. */
 function NotificationSync() {

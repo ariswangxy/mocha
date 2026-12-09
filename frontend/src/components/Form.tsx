@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import * as Haptics from 'expo-haptics';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { useWide } from '@/lib/useWide';
 import { cn, focusRing as focusRingClass } from '@/lib/utils';
 import { colors, fonts, shadow, type } from '@/theme';
 
@@ -16,10 +17,12 @@ import { colors, fonts, shadow, type } from '@/theme';
 
 /** A titled group of rows, set straight on the page between hairlines: no box. */
 export function Section({ title, children, plain, className }: { title?: string; children: ReactNode; plain?: boolean; className?: string }) {
+  // Sections sit a section gap (32px) apart; desktop puts 16px between a heading and its content.
+  const wide = useWide();
   return (
     <View className={cn('mx-6 mt-8', className)}>
       {title ? (
-        <Text role="heading" aria-level={2} className="text-section mb-2 font-semibold">
+        <Text role="heading" aria-level={2} className={cn('text-section font-semibold', wide ? 'mb-4' : 'mb-2')}>
           {title}
         </Text>
       ) : null}

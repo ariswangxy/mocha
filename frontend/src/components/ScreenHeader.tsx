@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, Pressable, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -25,25 +25,32 @@ type ScreenHeaderProps = {
   trailing?: ReactNode;
   /** `page`: a tab's title, large and left aligned. `sheet`: a modal's title, small and centred between its actions. */
   variant?: 'page' | 'sheet';
-  /**
-   * Desktop, tool pages (Chat): a borderless toolbar at the header's height. The content scrolls
-   * under it and fades out, so the canvas reads as one surface rather than a bar over a page.
-   */
-  toolbar?: boolean;
-  /**
-   * Desktop: the page's column width (`layout.thread`, `layout.frame`). The title sits at that
-   * column's left edge, 22px, with no rule below and no caption. Phones ignore it.
-   */
-  frame?: number;
 };
 
 /**
- * The one header for every screen. Titles share the page inset (`space.lg`) so they line up with
- * the content below, and are marked as headings for screen readers.
+ * The one header for every screen. Phones: a bar, or a sheet's Cancel · Title · Save. Desktop:
+ * every page and sheet gets the same title row (see DesktopHeader), so titles never move.
+ * Titles are marked as headings for screen readers.
  */
-export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'page', toolbar, frame }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'page' }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
   const wide = useWide();
+
+  if (wide) {
+    // A sheet's way out and its action join the title's row, the way out first.
+    const end =
+      variant === 'sheet' ? (
+        leading || trailing ? (
+          <>
+            {leading}
+            {trailing}
+          </>
+        ) : null
+      ) : (
+        trailing
+      );
+    return <DesktopHeader title={title} actions={end} />;
+  }
 
   if (variant === 'sheet') {
     return (
@@ -57,20 +64,11 @@ export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'pa
     );
   }
 
-  const end = trailing === undefined ? (wide ? null : <ProfileButton />) : trailing;
-  if (frame && wide) {
-    return (
-      <PageFrame width={frame} className="min-h-[68px] flex-row items-end gap-3 pb-3 pt-10">
-        <Text role="heading" aria-level={1} className="text-title flex-1 font-semibold" numberOfLines={1}>{title}</Text>
-        {/* Actions sit on the title's line without making it taller: every title lands at the same height. */}
-        {end ? <View className="h-7 flex-row items-center">{end}</View> : null}
-      </PageFrame>
-    );
-  }
-  // One bar for every page, the full width of the workspace: the title, a quiet caption beside it
-  // (it wraps under the title when there isn't room), an action at the end, a border below.
+  const end = trailing === undefined ? <ProfileButton /> : trailing;
+  // Phones: one bar for every page: the title, a quiet caption beside it (it wraps under the title
+  // when there isn't room), an action at the end, a border below.
   return (
-    <View className={cn('bg-background', !(toolbar && wide) && 'border-border border-b')} style={{ paddingTop: wide ? 0 : insets.top }}>
+    <View className="bg-background border-border border-b" style={{ paddingTop: insets.top }}>
       <View className="min-h-14 flex-row items-center gap-4 px-6 py-2">
         <View className="min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-3">
           <Text role="heading" aria-level={1} className="text-heading font-semibold" numberOfLines={1}>
@@ -140,6 +138,26 @@ export function SheetHeader({ title, onSave, saveLabel = 'Save', canSave = true,
   );
 }
 
+/**
+ * Desktop: the page header, the same on every page and apart from the page's body: the full width
+ * of the main panel, the title (24/32) `layout.gutter` in from the panel's left edge and
+ * `layout.top` below its top edge; actions (Edit, Cancel and Save, the month's controls) at the
+ * right of the same row, centred on the title's line without making it taller. The body starts
+ * one section gap below. No caption and no rule.
+ */
+function DesktopHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+  return (
+    <View
+      style={[pageBand.fixed, { paddingHorizontal: layout.gutter, paddingTop: layout.top, paddingBottom: layout.section }]}
+      className="flex-row items-start gap-4"
+      testID="page-header"
+    >
+      <Text role="heading" aria-level={1} className="text-title min-w-0 flex-1 font-semibold" numberOfLines={1}>{title}</Text>
+      {actions ? <View className="h-8 flex-row items-center gap-5">{actions}</View> : null}
+    </View>
+  );
+}
+
 /** Phones: the cat's avatar in the header's corner opens her profile. 44px to touch. */
 function ProfileButton() {
   const pet = usePet();
@@ -159,26 +177,51 @@ function ProfileButton() {
 }
 
 /**
- * A screen's column in the desktop workspace: centred, at most `width` wide (reading width by
- * default, wider for the calendar). On phones it is simply the full width.
+ * How a page's body sits in the main panel, under the header. Each page picks the one it needs:
+ * - `full`: the whole width, `layout.gutter` in from each side (Calendar, Tasks).
+ * - `reading`: from the same left edge, at most a readable `layout.readable` wide (her page,
+ *   Settings, the editors).
+ * - `centred`: a column at most `layout.page` wide, centred in the panel (the conversation).
  */
-export function PageColumn({ width = layout.content, className, children }: { width?: number; className?: string; children: ReactNode }) {
+export type PageFit = 'full' | 'reading' | 'centred';
+
+/** The body's geometry on desktop. `inset`: for blocks that keep the phone's 24px inset of their own. */
+export function pageBody(fit: PageFit, inset?: boolean): ViewStyle {
+  const pad = inset ? layout.gutter - layout.inset : layout.gutter;
+  const base: ViewStyle = { width: '100%', paddingHorizontal: pad };
+  if (fit === 'full') return base;
+  if (fit === 'reading') return { ...base, maxWidth: layout.readable + layout.gutter * 2, alignSelf: 'flex-start' };
+  return { ...base, maxWidth: layout.page, alignSelf: 'center' };
+}
+
+/** Desktop: a page's body, for blocks without an inset of their own. Phones: simply the full width. */
+export function PageFrame({ fit, className, style, children }: { fit: PageFit; className?: string; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const wide = useWide();
   return (
-    <View className={cn('w-full self-center', className)} style={wide ? { maxWidth: width } : undefined}>
+    <View className={cn('w-full self-center', className)} style={[wide && pageBody(fit), style]} testID="page-body">
       {children}
     </View>
   );
 }
 
 /**
- * Desktop: a page's column, centred on the canvas, `width` wide plus `pageInset` either side, so
- * a title and the content under it share one left edge.
+ * The same, for blocks that keep the phone's 24px inset of their own (`mx-6`, rows and messages):
+ * it pads by the difference, so their edges land on the header's edges.
  */
-export function PageFrame({ width = layout.frame, className, children }: { width?: number; className?: string; children: ReactNode }) {
+export function PageColumn({ fit, className, children }: { fit: PageFit; className?: string; children: ReactNode }) {
+  const wide = useWide();
   return (
-    <View className={cn('w-full self-center', className)} style={{ maxWidth: width + layout.pageInset * 2, paddingHorizontal: layout.pageInset }}>
+    <View className={cn('w-full self-center', className)} style={wide ? pageBody(fit, true) : undefined} testID="page-body">
       {children}
     </View>
   );
 }
+
+/**
+ * Where a scrollbar takes room (Windows, or "always show scrollbars"), every band of the page
+ * reserves the same gutter on both sides whether or not it scrolls, so the header, a scrolling
+ * body and the composer keep one centre and one width. `scroll` is for scroll views spanning the
+ * panel; `fixed` for the bands that don't scroll (the gutter only applies to a box that clips).
+ */
+const gutter = Platform.OS === 'web' ? ({ scrollbarGutter: 'stable both-edges' } as ViewStyle) : {};
+export const pageBand = { scroll: gutter, fixed: { ...gutter, overflow: 'hidden' } as ViewStyle };
