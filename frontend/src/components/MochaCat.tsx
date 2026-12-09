@@ -52,6 +52,7 @@ export function useReduceMotion() {
  * their own (tail, breath, head, eyes), so a mood is a pose, not a new drawing. `crop="head"` is
  * the bust, for small places. `still` keeps her posed without idle loops (the rail), and reduced
  * motion does the same everywhere while moods still change. `greet` opens with a cat's slow blink.
+ * `look` (-1 left to 1 right) turns her eyes and head a little toward something beside her.
  */
 export function MochaCat({
   size = 112,
@@ -59,12 +60,14 @@ export function MochaCat({
   crop = 'full',
   still = false,
   greet = false,
+  look = 0,
 }: {
   size?: number;
   mood?: MochaMood;
   crop?: 'full' | 'head';
   still?: boolean;
   greet?: boolean;
+  look?: number;
 }) {
   const box = crop === 'head' ? HEAD : FULL;
   const calm = useReduceMotion() || still;
@@ -87,8 +90,8 @@ export function MochaCat({
     const to = (val: Animated.Value, toValue: number, duration: number) =>
       Animated.timing(val, { toValue, duration: calm ? 0 : duration, easing: settle, useNativeDriver: native });
     const steps: Animated.CompositeAnimation[] = [
-      Animated.timing(v.gaze, { toValue: GAZE[mood], duration: calm ? 0 : 260, easing: settle, useNativeDriver: native }),
-      to(v.tilt, TILT[mood], 420),
+      Animated.timing(v.gaze, { toValue: { x: GAZE[mood].x + look * 1.8, y: GAZE[mood].y }, duration: calm ? 0 : 260, easing: settle, useNativeDriver: native }),
+      to(v.tilt, TILT[mood] + look * 3, 420),
       to(v.tail, TAIL[mood], 480),
       to(v.happy, mood === 'happy' ? 1 : 0, 160),
     ];
@@ -103,7 +106,7 @@ export function MochaCat({
     const a = Animated.parallel(steps);
     a.start();
     return () => a.stop();
-  }, [mood, calm, v]);
+  }, [mood, look, calm, v]);
 
   // Life between moods. The tail swishes lazily and then rests, like a cat's (a quick flick while
   // she thinks); she breathes; she blinks; now and then an ear flicks.

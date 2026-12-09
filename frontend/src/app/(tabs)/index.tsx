@@ -56,6 +56,7 @@ export default function AgentScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
   const [composing, setComposing] = useState(false); // phones: the keyboard is up
+  const [look, setLook] = useState<number | null>(null); // desktop: where the suggestion under the pointer sits, for Mocha to look at
   const pet = usePet();
   const memoriesState = useMemoriesState();
   const memories = memoriesState.data;
@@ -120,6 +121,7 @@ export default function AgentScreen() {
     const start = () => {
       setFeed((f) => [...f.map(dismissPending), optimistic]);
       setDraft('');
+      setLook(null); // the picked suggestion leaves without a hover-out
       setFailed(null);
       setActionError(null);
       setThinking(true);
@@ -233,7 +235,7 @@ export default function AgentScreen() {
   // Gone for good once anything has been sent, a failed send included.
   const showSuggestions = loaded && !thinking && !failed && !feed.some((i) => i.kind === 'user');
   const suggestions = (
-    <Suggestions options={showSuggestions ? (demo ? DEMO_SUGGESTIONS : ONBOARDING_REPLIES) : []} onPick={send} disabled={thinking} once={!demo} />
+    <Suggestions options={showSuggestions ? (demo ? DEMO_SUGGESTIONS : ONBOARDING_REPLIES) : []} onPick={send} disabled={thinking} once={!demo} onLook={setLook} />
   );
   const composer = (
     <Composer value={draft} onChange={setDraft} onSend={() => send(draft)} sending={thinking} onFocusChange={setComposing} wide={wide} welcome={showWelcome} />
@@ -269,7 +271,7 @@ export default function AgentScreen() {
           >
             <PageColumn fit="centred">
               {actionError ? <Notice text={actionError} tone="error" /> : null}
-              <Intro petName={pet?.name} listening={composing || draft.trim().length > 0} />
+              <Intro petName={pet?.name} listening={composing || draft.trim().length > 0} look={look} />
               <FadeIn delay={WELCOME_BEATS.composer} duration={480}>
                 <View className="mt-8">{composer}</View>
               </FadeIn>
@@ -352,8 +354,10 @@ function Composer({ value, onChange, onSend, sending, onFocusChange, wide, welco
   const multiline = contentHeight > INPUT_MIN + 2;
   return (
     // The field keeps the column's 24px inset on desktop, so its edges are the messages' edges.
-    <View ref={transitionName('composer')} className={cn(wide ? 'px-6' : 'px-4', welcome ? null : wide ? 'pb-6 pt-3' : 'pb-3 pt-2')}>
+    <View className={cn(wide ? 'px-6' : 'px-4', welcome ? null : wide ? 'pb-6 pt-3' : 'pb-3 pt-2')}>
+      {/* The field itself is what glides from the welcome to the foot: the same size at both ends, so it never doubles. */}
       <View
+        ref={transitionName('composer')}
         className={cn(
           'bg-card min-h-[56px] flex-row gap-2 rounded-xl border py-1.5 pl-3.5 pr-2',
           multiline ? 'items-end pb-2' : 'items-center',

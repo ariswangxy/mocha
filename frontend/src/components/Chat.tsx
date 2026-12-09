@@ -443,8 +443,11 @@ function ReceiptLine({ item, stamp, pop }: { item: ProposalItem; stamp?: string;
   );
 }
 
-/** The paper note and its magnet. It drops onto the door once, and the magnet snaps on. */
-export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; pin?: 'magnet' | 'rescue'; accessibilityLabel?: string }) {
+/**
+ * The paper note and its magnet. It drops onto the door once, `delay` ms after it mounts (its
+ * space is held meanwhile), and the magnet snaps on. Reduced motion: it's simply there.
+ */
+export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel, delay = 0 }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; pin?: 'magnet' | 'rescue'; accessibilityLabel?: string; delay?: number }) {
   const [drop] = useState(() => new Animated.Value(0));
   const [snap] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -457,6 +460,7 @@ export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel
         return;
       }
       Animated.sequence([
+        Animated.delay(delay),
         Animated.timing(drop, { toValue: 1, duration: 420, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native }),
         Animated.timing(snap, { toValue: 1, duration: 220, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native }),
       ]).start();
@@ -464,7 +468,7 @@ export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel
     return () => {
       cancelled = true;
     };
-  }, [drop, snap]);
+  }, [drop, snap, delay]);
   const translateY = drop.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] });
   const rotate = drop.interpolate({ inputRange: [0, 1], outputRange: ['-2.2deg', '-0.5deg'] });
   const scale = snap.interpolate({ inputRange: [0, 1], outputRange: [1.35, 1] });
@@ -522,7 +526,7 @@ export function TypingDots() {
  * centred, with the composer and the prompts under it (see the chat screen). It goes once anything
  * is sent.
  */
-export function Intro({ petName, listening }: { petName?: string; listening?: boolean }) {
+export function Intro({ petName, listening, look }: { petName?: string; listening?: boolean; look?: number | null }) {
   const wide = useWide();
   const name = petName?.trim();
   const title = name ? `How’s ${name} doing today?` : 'How can I help with your foster?';
@@ -531,9 +535,9 @@ export function Intro({ petName, listening }: { petName?: string; listening?: bo
   return (
     <View className="items-center px-6">
       <FadeIn duration={620} y={14}>
-        {/* While you type she looks down at what you're writing. */}
+        {/* While you type she looks down at what you're writing; on a suggestion, toward it. */}
         <View ref={transitionName('mocha')}>
-          <MochaFigure height={128} mood={listening ? 'listen' : 'idle'} greet />
+          <MochaFigure height={128} mood={listening || look != null ? 'listen' : 'idle'} look={look ?? 0} greet />
         </View>
       </FadeIn>
       <FadeIn delay={WELCOME_BEATS.question} duration={480}>
@@ -546,16 +550,20 @@ export function Intro({ petName, listening }: { petName?: string; listening?: bo
 /** A suggested prompt: a short `label` on the chip, the full `text` it sends. */
 export type Prompt = { label: string; text: string; icon: typeof Check };
 
-export function Suggestions({ options, onPick, disabled, once }: { options: Prompt[]; onPick: (t: string) => void; disabled?: boolean; once?: boolean }) {
+/**
+ * The suggested prompts. `onLook` reports where the one under the pointer or keyboard focus sits,
+ * from -1 (left) to 1 (right), or null when none is, so Mocha can look at it.
+ */
+export function Suggestions({ options, onPick, disabled, once, onLook }: { options: Prompt[]; onPick: (t: string) => void; disabled?: boolean; once?: boolean; onLook?: (x: number | null) => void }) {
   const [picked, setPicked] = useState(false);
   const wide = useWide();
   const off = disabled || (once && picked);
   if (!options.length) return null;
   return (
     <View className={cn('flex-row flex-wrap justify-center px-6', wide ? 'gap-1' : 'gap-2')}>
-      {options.slice(0, 3).map(({ label, text: t, icon }, i) => (
+      {options.slice(0, 3).map(({ label, text: t, icon }, i, shown) => (
         <FadeIn key={t} delay={WELCOME_BEATS.prompts + i * 60} duration={420} y={6}>
-          <Prompt label={label} text={t} icon={icon} light={wide} off={off} onPress={() => {
+          <Prompt label={label} text={t} icon={icon} light={wide} off={off} onLook={(on) => onLook?.(on ? (shown.length > 1 ? (2 * i) / (shown.length - 1) - 1 : 0) : null)} onPress={() => {
             if (off) return;
             setPicked(true);
             onPick(t);
@@ -574,13 +582,17 @@ export const WELCOME_BEATS = { question: 140, composer: 220, prompts: 300 } as c
  * stays put (so it never slides out from under the pointer): its border warms, a soft shadow
  * gathers under it and the icon leans in. Pressing settles it to 0.98.
  */
-function Prompt({ label, text, icon, light, off, onPress }: { label: string; text: string; icon: typeof Check; light?: boolean; off?: boolean; onPress: () => void }) {
+function Prompt({ label, text, icon, light, off, onPress, onLook }: { label: string; text: string; icon: typeof Check; light?: boolean; off?: boolean; onPress: () => void; onLook?: (on: boolean) => void }) {
   const [hover, setHover] = useState(false);
   if (light) {
     // Desktop: a lightweight label, no border; a soft fill under the pointer, the icon leaning in.
     return (
       <Pressable
         onPress={onPress}
+        onHoverIn={() => onLook?.(true)}
+        onHoverOut={() => onLook?.(false)}
+        onFocus={() => onLook?.(true)}
+        onBlur={() => onLook?.(false)}
         disabled={off}
         accessibilityRole="button"
         accessibilityLabel={label}
