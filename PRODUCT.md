@@ -25,7 +25,7 @@ An agent first, not a pet-management app. Calendar and Tasks are tools the agent
 
 ## Operating Context
 
-- **Portfolio viewing:** desktop browser, a short visit, the one-tap demo (a throwaway account with a sample foster kitten, Biscuit, three days in, with seeded memories, events and tasks; 15 demo chat messages; deleted after 24 hours).
+- **Portfolio viewing:** desktop browser, a short visit, the one-tap demo (a throwaway account with a sample foster kitten, Mocha, three days in, with seeded memories, events and tasks; 15 demo chat messages; deleted after 24 hours).
 - **In-world use:** mostly on a phone, in short moments during the day (a worry, a feeding question, a reminder to set), plus vet visits, rescue check-ins and instructions from the foster organization.
 - Three tabs: Mocha (chat, the default), Calendar, Tasks. Profile, memory and settings live in a sheet opened from the top right (the sidebar on desktop). Onboarding happens in the chat, not in forms.
 
@@ -47,7 +47,7 @@ An agent first, not a pet-management app. Calendar and Tasks are tools the agent
 
 ## Evidence on Hand
 
-- The live deployment and the seeded demo (sample cat Biscuit, sample rescue and clinic, all marked as demo).
+- The live deployment and the seeded demo (sample cat Mocha, sample rescue and clinic, all marked as demo).
 - The founder's own first-foster experience, which inspired the product (PRD.md).
 - PRD.md, README.md and DESIGN.md in the repository; automated tests for the backend (accounts, isolation, rate limits, demo, agent loop).
 - **No real users, testimonials, usage numbers, partner rescues or press.** Future work must not invent any.

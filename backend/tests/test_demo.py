@@ -33,13 +33,13 @@ def test_demo_account_is_seeded_and_works_without_signup(anon, demo_on, monkeypa
         me = c.get("/auth/me").json()
         assert me["demo"] is True and me["expires_at"] > time.time()
         pet = c.get("/pet").json()
-        assert pet["name"] == "Biscuit" and pet["foster_stage"] == "settling_in"
+        assert pet["name"] == "Mocha" and pet["foster_stage"] == "settling_in"
         assert c.get("/settings").json()["timezone"] == "America/Chicago"
         assert len(c.get("/memories").json()) == 4
         tasks = c.get("/tasks").json()
         assert len([t for t in tasks if not t["completed"]]) == 3 and any(t["completed"] for t in tasks)
         feed = c.get("/chat/feed").json()
-        assert len(feed) == 1 and feed[0]["kind"] == "assistant" and "Biscuit" in feed[0]["text"]
+        assert len(feed) == 1 and feed[0]["kind"] == "assistant" and "Meet your sample foster kitten, also called Mocha" in feed[0]["text"]
         start_day = date.fromisoformat(pet["arrival_date"])
         events = c.get("/events", params={"start": str(start_day), "end": str(start_day + timedelta(days=30))}).json()
         assert {"Vet check-up", "Weekly update to the rescue", "Quiet play session"} <= {e["title"] for e in events}
