@@ -11,34 +11,46 @@ export interface Fetched<T> {
   loading: boolean; // true until the first attempt settles
   error: string | null; // the latest attempt failed
   retry: () => void;
+  /** Replace the value with one already in hand (a save's result), here and for later readers. */
+  set: (value: T) => void;
 }
 
-function useFetched<T>(fetcher: () => Promise<T>, version: number): Fetched<T> {
-  const [data, setData] = useState<T | null>(null);
+/**
+ * A fetch shared by every screen that asks for the same `key`. A new reader starts from the
+ * app's last known value (the provider's cache), so its first frame already shows it; the
+ * refetch only refreshes it. Loading is true only when nothing is known yet.
+ */
+function useFetched<T>(key: string, fetcher: () => Promise<T>, version: number): Fetched<T> {
+  const { cache } = useData();
+  const [data, setData] = useState<T | null>(() => (cache.get(key) as T | undefined) ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(() => cache.has(key));
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     fetcher()
-      .then((d) => { if (live) { setData(d); setError(null); } })
+      .then((d) => { cache.set(key, d); if (live) { setData(d); setError(null); } })
       .catch((e) => { if (live) setError((e as Error).message); })
       .finally(() => { if (live) setSettled(true); });
     return () => { live = false; };
   }, [version, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { data, loading: !settled, error, retry: () => setAttempt((n) => n + 1) };
+  const set = (value: T) => {
+    cache.set(key, value);
+    setData(value);
+  };
+  return { data, loading: !settled, error, retry: () => setAttempt((n) => n + 1), set };
 }
 
 /** The foster cat, with loading and error state. */
 export function usePetState(): Fetched<Pet> {
   const { versions } = useData();
-  return useFetched(api.getPet, versions.pet);
+  return useFetched('pet', api.getPet, versions.pet);
 }
 
 /** What Mocha remembers, with loading and error state. */
 export function useMemoriesState(): Fetched<Memory[]> {
   const { versions } = useData();
-  return useFetched(api.listMemories, versions.memories);
+  return useFetched('memories', api.listMemories, versions.memories);
 }
 
 /** The foster cat, refetched whenever the agent or Profile changes her. Null until loaded. */
