@@ -1,6 +1,6 @@
-import { MochaCat } from './MochaCat';
+import { MochaFigure } from './MochaCat';
 
-/** Mocha's mark: her head, still. 24px beside the wordmark in the rail. */
-export function BrandMark({ size = 24 }: { size?: number }) {
-  return <MochaCat size={size} crop="head" still />;
+/** Mocha's mark: her head, still, `size` px of visible artwork tall. 32px beside the wordmark in the sidebar. */
+export function BrandMark({ size = 32 }: { size?: number }) {
+  return <MochaFigure height={size} crop="head" still />;
 }

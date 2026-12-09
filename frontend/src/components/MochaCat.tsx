@@ -245,6 +245,41 @@ export function MochaCat({
 }
 
 /**
+ * Where the drawing actually sits inside each crop's box, in its own units: from the tips of her
+ * ears (stroke included) to the crop's edge (head) or her paws (full; the faint ground shadow is
+ * left out). The boxes carry empty margin around her, so a `size` of 40 draws less than 40px of cat.
+ */
+const ART: Record<'head' | 'full', Box> = {
+  head: { x: 32.5, y: 14.5, w: 55, h: 61.5 },
+  full: { x: 32.5, y: 14.5, w: 78, h: 100.2 },
+};
+
+/**
+ * Mocha sized by what you see: her visible artwork is `height` px tall, and the layout box is
+ * exactly that height, the empty margin of the drawing's box trimmed away. The head is also
+ * trimmed to its visible width, so a gap beside it is measured from her cheek, not from padding.
+ * The full figure keeps her box's width, so she stays centred on her body rather than her tail.
+ * No container, background or shadow: just her.
+ */
+export function MochaFigure({ height, crop = 'full', ...props }: { height: number; crop?: 'full' | 'head' } & Omit<React.ComponentProps<typeof MochaCat>, 'size' | 'crop'>) {
+  const box = crop === 'head' ? HEAD : FULL;
+  const art = ART[crop];
+  const size = (height * box.h) / art.h; // the drawing's box, scaled so the art is `height` tall
+  const unit = size / box.h;
+  const width = crop === 'head' ? art.w * unit : size;
+  return (
+    <View style={{ width, height }} pointerEvents="none">
+      <View style={{ position: 'absolute', top: -(art.y - box.y) * unit, left: crop === 'head' ? -(art.x - box.x) * unit : 0 }}>
+        <MochaCat size={size} crop={crop} {...props} />
+      </View>
+    </View>
+  );
+}
+
+/** The visible width of her head at a given visible height. */
+export const headWidth = (height: number) => (height * ART.head.w) / ART.head.h;
+
+/**
  * Mocha asleep, curled into a loaf with her tail tucked round: what an empty day looks like.
  * She breathes, and a small "z" drifts up; under reduced motion she simply sleeps.
  */

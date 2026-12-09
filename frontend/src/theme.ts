@@ -36,7 +36,7 @@ export const colors = {
   rail: '#F5F2EE', // the ground: the desktop window and its sidebar
   railRaised: '#EFEBE6', // hover on the sidebar
   onRail: '#26201B', // text on the sidebar
-  onRail2: '#6E655D', // secondary text on the sidebar (5.2:1)
+  onRail2: '#5A5048', // inactive sidebar labels and icons: a deeper cocoa than ink2 (7.0:1)
   backdrop: '#F5F2EE', // web surround of the phone-width column
   scrim: 'rgba(38, 32, 27, 0.28)', // behind a dialog
 } as const;

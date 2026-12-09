@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { BookmarkCheck, Check, CircleExclamationPoint, Pencil, RotateCcw, Sparkles } from 'lucide-react-native';
-import { MochaCat, useReduceMotion } from './MochaCat';
+import { MochaCat, MochaFigure, headWidth, useReduceMotion } from './MochaCat';
+import { type as typeScale } from '@/theme';
 import { transitionName } from '@/lib/motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -78,34 +79,55 @@ export function UserMessage({ text }: { text: string }) {
 
 /** Mocha speaks unboxed, like a note from a friend: reading width, paragraphs 12px apart. */
 export function AssistantMessage({ text, remembered }: { text: string; remembered?: boolean }) {
-  const wide = useWide();
   // Blank lines become paragraph gaps rather than a full empty line.
   const paragraphs = text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
-  const body = (
-    <View className={cn('gap-2.5', wide ? 'flex-1' : turn)}>
-      {paragraphs.map((t, i) => (
-        <Text key={i} selectable className="text-message">
-          {t}
-        </Text>
-      ))}
-      {remembered ? <MemoryMark /> : null}
-    </View>
+  // Mocha's head beside what she says, so the conversation reads as hers.
+  return (
+    <MochaTurn>
+      <View className="min-w-0 flex-1 gap-2.5">
+        {paragraphs.map((t, i) => (
+          <Text key={i} selectable className="text-message">
+            {t}
+          </Text>
+        ))}
+        {remembered ? <MemoryMark /> : null}
+      </View>
+    </MochaTurn>
   );
-  // Desktop: Mocha's head beside what she says, so the conversation reads as hers.
-  return wide ? <MochaTurn>{body}</MochaTurn> : body;
 }
 
-/** Desktop: a turn of Mocha's, her 26px head in a gutter and the content beside it. */
+/** Her reply avatar's visible height: 40px on desktop, 32px on phones. */
+const AVATAR = { wide: 40, phone: 32 } as const;
+/** Desktop: the text column starts 38px in (where it always has), 12px past her head. */
+const DESKTOP_SLOT = 26;
+
+/**
+ * Where her head sits beside a turn: 12px from the text, centred on the first line. On desktop
+ * the slot keeps the text where it has always been, and the larger head reaches out into the
+ * turn's inset, so message widths don't change. On phones the slot is her head's width.
+ */
+function AvatarSlot({ children, size }: { children: React.ReactNode; size: number }) {
+  const wide = useWide();
+  const line = typeScale.message.lineHeight;
+  return (
+    <View style={{ width: wide ? DESKTOP_SLOT : headWidth(size), height: line }}>
+      <View style={{ position: 'absolute', right: 0, top: (line - size) / 2 }}>{children}</View>
+    </View>
+  );
+}
+
+/** A turn of Mocha's: her head in the gutter, the content beside it, 12px apart. */
 export function MochaTurn({ children, mood = 'listen', className }: { children: React.ReactNode; mood?: 'listen' | 'happy'; className?: string }) {
+  const size = useWide() ? AVATAR.wide : AVATAR.phone;
   return (
     <View className={cn(turn, 'flex-row gap-3', className)}>
-      <View className="pt-0.5"><MochaCat size={26} crop="head" mood={mood} still /></View>
+      <AvatarSlot size={size}><MochaFigure height={size} crop="head" mood={mood} still /></AvatarSlot>
       {children}
     </View>
   );
 }
 
-/** Desktop: the 38px gutter Mocha's head takes (26 + 12), for things that hang under her words. */
+/** Desktop: the 38px gutter beside her head (slot + 12), for things that hang under her words. */
 const GUTTER = 'ml-[38px]';
 
 /**
@@ -354,7 +376,7 @@ function ProposalReceipt({ data, fresh }: { data: ProposalData; fresh: boolean }
     // Desktop: in Mocha's turn; when something landed she's pleased about it.
     return (
       <FadeIn>
-        {landed ? <MochaTurn mood="happy" className="items-center">{lines}</MochaTurn> : <View className={cn('my-3 px-6')}><View className={GUTTER}>{lines}</View></View>}
+        {landed ? <MochaTurn mood="happy">{lines}</MochaTurn> : <View className={cn('my-3 px-6')}><View className={GUTTER}>{lines}</View></View>}
       </FadeIn>
     );
   }
@@ -478,12 +500,14 @@ export function TypingDots() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <FadeIn duration={240} y={4}>
-      <View className={cn(turn, wide ? 'flex-row items-center gap-2' : '-ml-1.5 flex-row items-center gap-1')} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">
-        {/* Shares the welcome cat's name: on the first send she shrinks down into this spot. */}
-        <View ref={transitionName('mocha')}>
-          <MochaCat size={wide ? 26 : 40} crop="head" mood="think" />
-        </View>
-        <View className="h-9 flex-row items-center gap-1.5 px-1">
+      <View className={cn(turn, 'flex-row gap-3')} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">
+        {/* Her reply avatar's spot. Shares the welcome cat's name: on the first send she shrinks down into it. */}
+        <AvatarSlot size={wide ? AVATAR.wide : AVATAR.phone}>
+          <View ref={transitionName('mocha')}>
+            <MochaFigure height={wide ? AVATAR.wide : AVATAR.phone} crop="head" mood="think" />
+          </View>
+        </AvatarSlot>
+        <View className="flex-row items-center gap-1.5 px-1" style={{ height: typeScale.message.lineHeight }}>
           {dots.map((d, i) => (
             <Animated.View key={i} style={[pinStyles.dot, { opacity: d }]} />
           ))}
@@ -509,7 +533,7 @@ export function Intro({ petName, listening }: { petName?: string; listening?: bo
       <FadeIn duration={620} y={14}>
         {/* While you type she looks down at what you're writing. */}
         <View ref={transitionName('mocha')}>
-          <MochaCat size={wide ? 104 : 124} mood={listening ? 'listen' : 'idle'} greet />
+          <MochaFigure height={128} mood={listening ? 'listen' : 'idle'} greet />
         </View>
       </FadeIn>
       <FadeIn delay={WELCOME_BEATS.question} duration={480}>
