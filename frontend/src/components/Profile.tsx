@@ -7,7 +7,7 @@ import { HeaderAction, PageColumn, pageBand, pageBody, PageFrame, ScreenHeader, 
 import { PetAvatar } from '@/components/PetAvatar';
 import { MochaCat } from '@/components/MochaCat';
 import { FadeIn, Replay, useFlash } from '@/components/Motion';
-import { petSubtitle } from '@/lib/pet';
+import { petSubtitle, petTitle, usePetState } from '@/lib/pet';
 import { DateTimeField, GrowingInput, Row, Section, TextButton, Toggle } from '@/components/Form';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -71,23 +71,27 @@ const MEMORY_GROUP: Record<MemoryCategory, string> = {
  */
 export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
   const { versions, bump } = useData();
-  const [pet, setPet] = useState<Pet | null>(null);
+  // Her record is the app's one copy (PetProvider): the rail, this title and every avatar read
+  // the same state, so her name is here on the first frame whenever it has loaded anywhere.
+  const petState = usePetState();
+  const pet = petState.data;
   const [draft, setDraft] = useState<Partial<Pet>>({});
   const [name, setName] = useState('');
   const [memories, setMemories] = useState<Memory[]>([]);
   const [error, setError] = useState<string | null>(null); // a save or edit that failed
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false); // memories and the account, fetched here
   const [saving, setSaving] = useState(false);
   // Read first: the profile opens as an overview, and Edit turns its details into fields.
   const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [p, m, s] = await Promise.all([api.getPet(), api.listMemories(), api.getSettings()]);
-      setPet(p);
+      const [m, s] = await Promise.all([api.listMemories(), api.getSettings()]);
       setMemories(m);
       setName(s.caregiver_name);
       setLoadError(null);
+      setLoaded(true);
     } catch (e) {
       setLoadError((e as Error).message);
     }
@@ -95,7 +99,7 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
 
   useEffect(() => {
     load();
-  }, [load, versions.memories, versions.pet]);
+  }, [load, versions.memories]);
 
   const value = <K extends keyof Pet>(k: K): Pet[K] | undefined => (k in draft ? (draft[k] as Pet[K]) : pet?.[k]);
   const set = (patch: Partial<Pet>) => setDraft((d) => ({ ...d, ...patch }));
@@ -105,7 +109,7 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
   const save = async () => {
     setSaving(true);
     try {
-      if (dirty) setPet(await api.updatePet(draft));
+      if (dirty) petState.set(await api.updatePet(draft));
       setDraft({});
       bump(['pet']);
       setEditing(false);
@@ -148,7 +152,7 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
           // Her page has a title like every page: her name, with Edit on its row. Her portrait and
           // details open the page below it.
           <ScreenHeader
-            title={pet ? text('name') || 'Your foster cat' : 'Profile'}
+            title={petTitle(petState)}
             trailing={pet ? <HeaderAction quiet label="Edit" onPress={() => setEditing(true)} /> : null}
           />
         )
@@ -162,10 +166,18 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
 
         {/* Until her record has loaded there is nothing to edit: a form of placeholders here
             could be saved over the real profile. */}
-        {!pet ? (
+        {!pet || !loaded ? (
           <View className={wide ? undefined : 'mx-6 mt-6'} style={wide ? pageBody('reading') : undefined}>
-            {loadError ? (
-              <LoadError title="Couldn't load the profile" message={loadError} onRetry={load} inset={0} />
+            {(!pet && petState.error) || (!loaded && loadError) ? (
+              <LoadError
+                title="Couldn't load the profile"
+                message={(!pet && petState.error) || loadError || ''}
+                onRetry={() => {
+                  if (!pet) petState.retry();
+                  if (!loaded) load();
+                }}
+                inset={0}
+              />
             ) : (
               <View className="gap-6" accessibilityLabel="Loading">
                 <View className="flex-row items-center gap-4">

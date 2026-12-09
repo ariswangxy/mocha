@@ -17,7 +17,7 @@ import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, hmLabel, today } from '@/lib/dates';
 import { useData } from '@/lib/store';
-import { usePet } from '@/lib/pet';
+import { usePetState } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { transitionName, withViewTransition } from '@/lib/motion';
 import { listChanged } from '@/lib/motionLogic';
@@ -90,7 +90,8 @@ export default function TasksScreen() {
     load();
   }, [load, versions.tasks]);
 
-  const pet = usePet();
+  const petState = usePetState();
+  const pet = petState.data;
   const wide = useWide();
   const { todayList, upcoming, done, doneToday } = useMemo(() => {
     const t = today();
@@ -214,7 +215,8 @@ export default function TasksScreen() {
           {loaded && loadError ? <View className="mx-6 mb-3"><Notice text={loadError} tone="error" /></View> : null}
 
           <TaskGroup title="Today" lead={!wide} aside={wide ? undefined : format(new Date(), 'EEEE, MMMM d')} count={loaded && !wide ? todayList.length : undefined} quiet={wide}>
-            {!loaded ? (
+            {/* The empty day speaks of her by name, so it waits for her record as well as the list. */}
+            {!loaded || (petState.loading && todayList.length === 0) ? (
               loadError ? <LoadError title="Couldn't load your tasks" message={loadError} onRetry={load} inset={0} /> : <SkeletonRows inset={0} />
             ) : todayList.length === 0 ? (
               <View className="my-2 flex-row items-center gap-4">
