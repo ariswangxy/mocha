@@ -8,7 +8,14 @@ import type { DataKind } from './types';
 type Kind = DataKind | 'chat'; // 'chat' is client-only: the conversation was reset
 type Versions = Record<Kind, number>;
 
-const Ctx = createContext<{ versions: Versions; bump: (kinds: Kind[]) => void } | null>(null);
+/**
+ * The last value each shared fetch returned (see useFetched in pet.ts), so a screen that mounts
+ * later starts from what the rest of the app already knows instead of an empty first frame. It
+ * lives with the provider, which is keyed by account, so one account never sees another's data.
+ */
+type Cache = Map<string, unknown>;
+
+const Ctx = createContext<{ versions: Versions; bump: (kinds: Kind[]) => void; cache: Cache } | null>(null);
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [versions, setVersions] = useState<Versions>({ events: 0, tasks: 0, memories: 0, pet: 0, chat: 0 });
@@ -20,7 +27,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
-  const value = useMemo(() => ({ versions, bump }), [versions, bump]);
+  const [cache] = useState<Cache>(() => new Map());
+  const value = useMemo(() => ({ versions, bump, cache }), [versions, bump, cache]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/text';
 import { usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
-import { layout, motion } from '@/theme';
+import { layout, motion, type } from '@/theme';
 import { useReduceMotion } from './MochaCat';
 import { PetAvatar } from './PetAvatar';
 
@@ -152,7 +152,8 @@ function DesktopHeader({ title, actions }: { title: string; actions?: ReactNode 
       className="flex-row items-start gap-4"
       testID="page-header"
     >
-      <Text role="heading" aria-level={1} className="text-title min-w-0 flex-1 font-semibold" numberOfLines={1}>{title}</Text>
+      {/* An empty title (her name, not loaded yet) keeps the line's height: nothing shifts when it arrives. */}
+      <Text role="heading" aria-level={1} className="text-title min-w-0 flex-1 font-semibold" style={{ minHeight: type.title.lineHeight }} numberOfLines={1}>{title}</Text>
       {actions ? <View className="h-8 flex-row items-center gap-5">{actions}</View> : null}
     </View>
   );
