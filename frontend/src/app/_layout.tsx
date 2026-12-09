@@ -109,7 +109,7 @@ function Gate() {
     <DataProvider key={state.username}>
       <NotificationSync />
       <Shell>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} screenLayout={sheetLayout}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" options={{ presentation: 'modal', contentStyle: sheet }} />
           <Stack.Screen name="event" options={{ presentation: 'modal', contentStyle: sheet }} />
@@ -119,6 +119,16 @@ function Gate() {
     </DataProvider>
   );
 }
+
+/**
+ * Web: a sheet (an editor, the profile) settles in by opacity like a page does (`.mocha-page`,
+ * lib/motion.web.ts); the tabs do their own (app/(tabs)/_layout.tsx). Phones present sheets natively.
+ */
+const sheetLayout =
+  Platform.OS === 'web'
+    ? ({ route, children }: { route: { name: string }; children: React.ReactElement }) =>
+        route.name === '(tabs)' ? children : <View className="mocha-page" style={{ flex: 1 }}>{children}</View>
+    : undefined;
 
 /**
  * Desktop: the application shell, laid out once around every route (the tabs, the editors), so

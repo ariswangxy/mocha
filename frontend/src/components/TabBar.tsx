@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { router, usePathname, type Tabs } from 'expo-router';
 import { Calendar, CalendarDays, Check, CircleCheck, MessageCircle, Settings, type LucideIcon } from 'lucide-react-native';
 import { Icon } from '@/components/ui/icon';
+import { Replay } from '@/components/Motion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { usePetState } from '@/lib/pet';
@@ -77,6 +78,13 @@ function BottomBar(props: TabBarProps) {
   const insets = useSafeAreaInsets();
   // The three places; her page and Settings are desktop pages (phones open the profile sheet).
   const tabs = useTabs(props, () => Haptics.selectionAsync()).filter((t) => t.name in ICONS);
+  // Whether you've moved since the bar first showed: only then does a pill arriving animate. (A
+  // tab's first press rebuilds it, NativeWind upgrading it for its press styles, so the pill can
+  // mount already current.)
+  const index = props.state.index;
+  const [start] = useState(index);
+  const [moved, setMoved] = useState(false);
+  if (!moved && index !== start) setMoved(true);
   if (useKeyboardOpen()) return null;
   return (
     <View
@@ -94,14 +102,18 @@ function BottomBar(props: TabBarProps) {
           onPress={t.onPress}
           className={cn('group min-h-[52px] flex-1 items-center justify-center gap-1 rounded-lg', focusRing)}
         >
-          <View
-            className={cn(
-              'h-8 w-14 items-center justify-center rounded-full',
-              t.current ? 'bg-secondary' : 'group-active:bg-pressed',
-              Platform.select({ web: 'transition-colors duration-150' })
-            )}
-          >
-            <Icon as={t.icon} size={20} strokeWidth={t.current ? 2 : 1.75} className={t.current ? 'text-foreground' : 'text-ink-2'} />
+          {/* One class list in both states (the pill shows the current place), so the view is never
+              swapped for a new one when the place changes and the pill can animate. */}
+          <View className="group-active:bg-pressed h-8 w-14 items-center justify-center rounded-full">
+            {/* The current place's pill grows out from its icon when you arrive (always drawn, hidden
+                elsewhere, so it can play on the change rather than on first render). */}
+            <View pointerEvents="none" style={[pill, { opacity: t.current ? 1 : 0 }]}>
+              <Replay on={t.current} initial={t.current && moved} from={{ opacity: 0, scaleX: 0.6 }} style={pillFill} />
+            </View>
+            {/* In its own view so it draws over the pill on the web too (a positioned box paints last). */}
+            <View>
+              <Icon as={t.icon} size={20} strokeWidth={t.current ? 2 : 1.75} className={t.current ? 'text-foreground' : 'text-ink-2'} />
+            </View>
           </View>
           <Text className={cn('text-caption font-medium', t.current ? 'text-foreground' : 'text-ink-2')}>{t.label}</Text>
         </Pressable>
@@ -109,6 +121,9 @@ function BottomBar(props: TabBarProps) {
     </View>
   );
 }
+
+const pill = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const;
+const pillFill = { flex: 1, borderRadius: 999, backgroundColor: colors.accentSoft } as const;
 
 // ---------------------------------------------------------------------------------------------
 // Desktop
@@ -178,12 +193,14 @@ export function Sidebar() {
 /** The sidebar's icons, a touch more descriptive than the phone bar's. */
 const SIDEBAR_ICONS: Record<string, LucideIcon> = { index: MessageCircle, calendar: CalendarDays, tasks: Check };
 
+/**
+ * The current place's white and its ring ease in and out over the same 150ms, so moving between
+ * places reads as the highlight passing from one to the other.
+ */
+const navEase = Platform.select({ web: 'transition-[background-color,box-shadow,color] duration-150 ease-out' });
+
 /** Shared states for anything pressable on the sidebar: hover and press tints, the cocoa focus outline. */
-const railPressable = cn(
-  'rounded-lg active:bg-rail-raised',
-  Platform.select({ web: 'hover:bg-rail-raised transition-colors duration-100' }),
-  focusRing
-);
+const railPressable = cn('rounded-lg active:bg-rail-raised', Platform.select({ web: 'hover:bg-rail-raised' }), navEase, focusRing);
 
 /**
  * A place in the sidebar, 32px: a 16px icon (or the cat's 18px portrait) and the label. The
@@ -205,7 +222,7 @@ function NavItem({ label, icon, avatar, tab, current, onPress, accessibilityLabe
       accessibilityState={{ selected: !!current }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      className={cn('h-8 flex-row items-center gap-2.5 px-2', current ? cn('bg-surface rounded-lg', focusRing) : railPressable)}
+      className={cn('h-8 flex-row items-center gap-2.5 px-2', current ? cn('bg-surface rounded-lg', navEase, focusRing) : railPressable)}
       style={current ? { boxShadow: shadow.navActive } : undefined}
     >
       {avatar ? (
@@ -213,7 +230,7 @@ function NavItem({ label, icon, avatar, tab, current, onPress, accessibilityLabe
       ) : icon ? (
         <Icon as={icon} size={16} strokeWidth={current ? 2 : 1.75} className={current ? 'text-primary' : 'text-on-rail-2'} />
       ) : null}
-      <Text className={cn('text-nav flex-1', current ? 'text-on-rail font-medium' : 'text-on-rail-2')} numberOfLines={1}>{label}</Text>
+      <Text className={cn('text-nav flex-1', navEase, current ? 'text-on-rail font-medium' : 'text-on-rail-2')} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }

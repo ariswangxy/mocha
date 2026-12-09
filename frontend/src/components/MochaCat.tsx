@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, View } from 'react-native';
+import { Animated, Easing, Platform, View } from 'react-native';
 import Svg, { Ellipse, Path } from 'react-native-svg';
+import { useScreenActive } from '@/components/Motion';
+import { useReduceMotion } from '@/lib/reduceMotion';
 import { colors, fonts } from '@/theme';
 
 const native = Platform.OS !== 'web';
@@ -33,20 +35,6 @@ const TAIL: Record<MochaMood, number> = { idle: 0, listen: 0, think: 0, happy: -
 /** A transform origin given in the drawing's own units, as percentages of the view. */
 const origin = (b: Box, x: number, y: number) => `${((x - b.x) / b.w) * 100}% ${((y - b.y) / b.h) * 100}%`;
 
-export function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((r) => live && setReduce(r));
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
-}
-
 /**
  * Mocha, drawn: a dark cocoa cat with a cream muzzle, bib, socks and tail tip. Layers move on
  * their own (tail, breath, head, eyes), so a mood is a pose, not a new drawing. `crop="head"` is
@@ -68,6 +56,8 @@ export function MochaCat({
 }) {
   const box = crop === 'head' ? HEAD : FULL;
   const calm = useReduceMotion() || still;
+  // Her idle life only runs where she can be seen: a hidden tab keeps her posed.
+  const active = useScreenActive();
   const greeted = useRef(!greet);
   const [v] = useState(() => ({
     sway: new Animated.Value(0),
@@ -108,7 +98,7 @@ export function MochaCat({
   // Life between moods. The tail swishes lazily and then rests, like a cat's (a quick flick while
   // she thinks); she breathes; she blinks; now and then an ear flicks.
   useEffect(() => {
-    if (calm) {
+    if (calm || !active) {
       v.sway.setValue(0);
       v.blink.setValue(1);
       v.breathe.setValue(0);
@@ -147,7 +137,7 @@ export function MochaCat({
       lids.stop();
       flick.stop();
     };
-  }, [mood, calm, v]);
+  }, [mood, calm, active, v]);
 
   const vb = `${box.x} ${box.y} ${box.w} ${box.h}`;
   const layer = { position: 'absolute' as const, left: 0, top: 0, width: size, height: size };
@@ -251,10 +241,11 @@ export function MochaCat({
 export function MochaNap({ width = 96 }: { width?: number }) {
   const height = (width * 72) / 120;
   const calm = useReduceMotion();
+  const active = useScreenActive();
   const [breathe] = useState(() => new Animated.Value(0));
   const [z] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (calm) return;
+    if (calm || !active) return;
     const loop = Animated.parallel([
       Animated.loop(
         Animated.sequence([
@@ -271,7 +262,7 @@ export function MochaNap({ width = 96 }: { width?: number }) {
     ]);
     loop.start();
     return () => loop.stop();
-  }, [calm, breathe, z]);
+  }, [calm, active, breathe, z]);
   const layer = { position: 'absolute' as const, left: 0, top: 0, width, height };
   const art = { viewBox: '0 0 120 72', width, height };
   const unit = width / 120;

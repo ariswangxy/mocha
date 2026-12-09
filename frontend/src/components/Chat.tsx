@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { BookmarkCheck, Check, CircleExclamationPoint, Pencil, RotateCcw, Sparkles } from 'lucide-react-native';
-import { MochaCat, useReduceMotion } from './MochaCat';
+import { MochaCat } from './MochaCat';
+import { FadeIn, useScreenActive } from './Motion';
 import { transitionName } from '@/lib/motion';
+import { useReduceMotion } from '@/lib/reduceMotion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -14,50 +16,6 @@ import { categoryColor, colors, motion, shadow } from '@/theme';
 import type { ProposalData, ProposalItem } from '@/lib/types';
 
 const native = Platform.OS !== 'web';
-
-/**
- * Brings new content in once: it rises `y` px as it fades up, and on the web can come into focus
- * from a light blur. Under reduced motion it only fades, quickly.
- */
-export function FadeIn({
-  children,
-  delay = 0,
-  duration = 320,
-  y = 8,
-  blur = false,
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  duration?: number;
-  y?: number;
-  blur?: boolean;
-}) {
-  const [v] = useState(() => new Animated.Value(0));
-  const reduce = useReduceMotion();
-  useEffect(() => {
-    const a = Animated.timing(v, {
-      toValue: 1,
-      duration: reduce ? 160 : duration,
-      delay: reduce ? 0 : delay,
-      easing: Easing.bezier(...motion.outQuint),
-      useNativeDriver: native,
-    });
-    a.start();
-    return () => a.stop();
-  }, [v, delay, duration, reduce]);
-  const lift = reduce ? 0 : y;
-  return (
-    <Animated.View
-      style={{
-        opacity: v,
-        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [lift, 0] }) }],
-        ...(blur && !reduce && !native ? { filter: v.interpolate({ inputRange: [0, 1], outputRange: ['blur(4px)', 'blur(0px)'] }) } : null),
-      }}
-    >
-      {children}
-    </Animated.View>
-  );
-}
 
 // Every turn shares one rhythm: 12px above and below, so turns sit 24px apart (twice the gap
 // between paragraphs), at the page inset.
@@ -374,14 +332,15 @@ function ProposalReceipt({ data, fresh }: { data: ProposalData; fresh: boolean }
 
 /** The check lands like a stamp: a quick press from small to full size. Reduced motion: it's just there. */
 function Stamp({ children, pop }: { children: React.ReactNode; pop: boolean }) {
-  const [s] = useState(() => new Animated.Value(pop ? 0.4 : 1));
+  const reduce = useReduceMotion();
+  const [s] = useState(() => new Animated.Value(pop && !reduce ? 0.4 : 1));
   useEffect(() => {
     if (!pop) return;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (reduce) return s.setValue(1);
-      Animated.timing(s, { toValue: 1, duration: 360, delay: 120, easing: Easing.bezier(0.34, 1.56, 0.64, 1), useNativeDriver: native }).start();
-    });
-  }, [pop, s]);
+    if (reduce) return s.setValue(1);
+    const a = Animated.timing(s, { toValue: 1, duration: 360, delay: 120, easing: Easing.bezier(0.34, 1.56, 0.64, 1), useNativeDriver: native });
+    a.start();
+    return () => a.stop();
+  }, [pop, reduce, s]);
   return <Animated.View style={{ transform: [{ scale: s }] }}>{children}</Animated.View>;
 }
 
@@ -423,26 +382,22 @@ function ReceiptLine({ item, stamp, pop }: { item: ProposalItem; stamp?: string;
 
 /** The paper note and its magnet. It drops onto the door once, and the magnet snaps on. */
 export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; pin?: 'magnet' | 'rescue'; accessibilityLabel?: string }) {
-  const [drop] = useState(() => new Animated.Value(0));
-  const [snap] = useState(() => new Animated.Value(0));
+  const reduce = useReduceMotion();
+  const [drop] = useState(() => new Animated.Value(reduce ? 1 : 0));
+  const [snap] = useState(() => new Animated.Value(reduce ? 1 : 0));
   useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (cancelled) return;
-      if (reduce) {
-        drop.setValue(1);
-        snap.setValue(1);
-        return;
-      }
-      Animated.sequence([
-        Animated.timing(drop, { toValue: 1, duration: 420, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native }),
-        Animated.timing(snap, { toValue: 1, duration: 220, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native }),
-      ]).start();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [drop, snap]);
+    if (reduce) {
+      drop.setValue(1);
+      snap.setValue(1);
+      return;
+    }
+    const a = Animated.sequence([
+      Animated.timing(drop, { toValue: 1, duration: 420, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native }),
+      Animated.timing(snap, { toValue: 1, duration: 220, easing: Easing.bezier(...motion.outQuint), useNativeDriver: native }),
+    ]);
+    a.start();
+    return () => a.stop();
+  }, [drop, snap, reduce]);
   const translateY = drop.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] });
   const rotate = drop.interpolate({ inputRange: [0, 1], outputRange: ['-2.2deg', '-0.5deg'] });
   const scale = snap.interpolate({ inputRange: [0, 1], outputRange: [1.35, 1] });
@@ -461,8 +416,11 @@ export function PinnedNote({ children, style, pin = 'magnet', accessibilityLabel
 /** Mocha is thinking: her head tilted, eyes up, beside three dots breathing in turn. */
 export function TypingDots() {
   const wide = useWide();
-  const dots = [useRef(new Animated.Value(0.25)).current, useRef(new Animated.Value(0.25)).current, useRef(new Animated.Value(0.25)).current];
+  const active = useScreenActive();
+  const [dots] = useState(() => [new Animated.Value(0.25), new Animated.Value(0.25), new Animated.Value(0.25)]);
   useEffect(() => {
+    // A hidden tab's dots wait; they pick up again when the conversation is showing.
+    if (!active) return;
     const anims = dots.map((d, i) =>
       Animated.loop(
         Animated.sequence([
@@ -475,7 +433,7 @@ export function TypingDots() {
     );
     anims.forEach((a) => a.start());
     return () => anims.forEach((a) => a.stop());
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, dots]);
   return (
     <FadeIn duration={240} y={4}>
       <View className={cn(turn, wide ? 'flex-row items-center gap-2' : '-ml-1.5 flex-row items-center gap-1')} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">

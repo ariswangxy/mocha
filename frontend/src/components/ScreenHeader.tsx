@@ -9,7 +9,7 @@ import { usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
 import { layout, motion } from '@/theme';
-import { useReduceMotion } from './MochaCat';
+import { useReduceMotion } from '@/lib/reduceMotion';
 import { PetAvatar } from './PetAvatar';
 
 type ScreenHeaderProps = {

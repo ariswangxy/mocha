@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, LayoutAnimation, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react-native';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 import { PageColumn, pageBand, ScreenHeader } from '@/components/ScreenHeader';
 import { Notice } from '@/components/Chat';
 import { MochaCat, MochaNap } from '@/components/MochaCat';
+import { useScreenActive } from '@/components/Motion';
 import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, hmLabel, today } from '@/lib/dates';
@@ -19,8 +20,16 @@ import { useData } from '@/lib/store';
 import { usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { transitionName, withViewTransition } from '@/lib/motion';
+import { listChanged } from '@/lib/motionLogic';
+import { animateLayout } from '@/lib/reduceMotion';
 import type { Task } from '@/lib/types';
 import { colors, space } from '@/theme';
+
+/** How long a ticked row stays, checked, before the list closes up (ms): long enough to see the tick. */
+const SETTLE = 650;
+
+/** What a row shows and where it sits: a change in any of these is worth seeing. */
+const rowKey = (t: Task) => `${t.id}:${t.completed ? 1 : 0}:${t.due_date ?? ''}:${t.due_time ?? ''}:${t.title}`;
 
 export default function TasksScreen() {
   const { versions, bump } = useData();
@@ -34,12 +43,44 @@ export default function TasksScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // Just ticked: the row stays a moment, checked, so the tick is seen; then the list closes up.
   const [settling, setSettling] = useState<Set<number>>(() => new Set());
+  // One pending close-up per row: ticking again replaces it, and leaving the screen cancels them all.
+  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      pending.forEach(clearTimeout);
+      pending.clear();
+    };
+  }, []);
+  const settled = (id: number) =>
+    setSettling((s) => {
+      if (!s.has(id)) return s;
+      const next = new Set(s);
+      next.delete(id);
+      return next;
+    });
+
+  // A reload that changes what's on screen (a task deleted or moved in its editor, pulled to
+  // refresh) glides like a tick does, but only when this list is showing and already loaded.
+  const active = useScreenActive();
+  const view = useRef({ active, tasks, loaded });
+  useEffect(() => {
+    view.current = { active, tasks, loaded };
+  }, [active, tasks, loaded]);
 
   const load = useCallback(async () => {
     try {
-      setTasks(await api.listTasks());
-      setLoaded(true);
-      setLoadError(null);
+      const next = await api.listTasks();
+      const apply = () => {
+        setTasks(next);
+        setLoaded(true);
+        setLoadError(null);
+      };
+      const { active: showing, tasks: shown, loaded: ready } = view.current;
+      if (showing && ready && listChanged(shown, next, rowKey)) {
+        animateLayout();
+        withViewTransition(apply);
+      } else apply();
     } catch (e) {
       setLoadError((e as Error).message);
     }
@@ -68,22 +109,30 @@ export default function TasksScreen() {
     Haptics.impactAsync(task.completed ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
     setActionError(null);
     const flip = () => setTasks((ts) => ts.map((x) => (x.id === task.id ? { ...x, completed: !x.completed } : x)));
-    if (task.completed) {
+    const pending = timers.current.get(task.id);
+    if (pending) {
+      clearTimeout(pending);
+      timers.current.delete(task.id);
+    }
+    if (task.completed && settling.has(task.id)) {
+      // Unticked while it was still settling: it never left, so it simply stays open.
+      flip();
+      settled(task.id);
+    } else if (task.completed) {
       // Back into the open list: the rows make room for it.
+      animateLayout();
       withViewTransition(flip);
     } else {
       flip();
       setSettling((s) => new Set(s).add(task.id));
-      setTimeout(() => {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        withViewTransition(() =>
-          setSettling((s) => {
-            const next = new Set(s);
-            next.delete(task.id);
-            return next;
-          })
-        );
-      }, 650);
+      timers.current.set(
+        task.id,
+        setTimeout(() => {
+          timers.current.delete(task.id);
+          animateLayout();
+          withViewTransition(() => settled(task.id));
+        }, SETTLE)
+      );
     }
     try {
       await (task.completed ? api.uncompleteTask(task.id) : api.completeTask(task.id));
@@ -101,7 +150,7 @@ export default function TasksScreen() {
     try {
       const created = await api.createTask({ title });
       Haptics.selectionAsync();
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      animateLayout();
       // The new row slides in and the rest make room.
       withViewTransition(() => setTasks((ts) => [...ts, created]));
       bump(['tasks']);
@@ -211,7 +260,7 @@ export default function TasksScreen() {
                 aria-expanded={showDone}
                 accessibilityState={{ expanded: showDone }}
                 onPress={() => {
-                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  animateLayout();
                   withViewTransition(() => setShowDone((v) => !v));
                 }}
               >
