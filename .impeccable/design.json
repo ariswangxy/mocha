@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T12:00:00+00:00",
+  "generatedAt": "2026-12-09T12:00:00+00:00",
   "title": "Design System: Mocha",
   "extensions": {
     "colorMeta": {
@@ -368,6 +368,236 @@
         "displayName": "Border",
         "canonical": "rgba(46, 33, 26, 0.16)",
         "note": "1px borders: the composer, tasks quick-add and profile fields."
+      },
+      "landing-paper": {
+        "role": "neutral",
+        "displayName": "Picture-Book Paper",
+        "scope": "landing",
+        "purpose": "Ground of the page and dialogs; the \"you\" bubble and action pill in the preview; text on the cocoa button.",
+        "canonical": "#FFF9F0",
+        "oklch": "oklch(98.4% 0.014 78.3)",
+        "tonalRamp": [
+          "#13110E",
+          "#2E2B27",
+          "#4B4741",
+          "#6A655E",
+          "#8A857E",
+          "#ABA7A1",
+          "#CDCAC4",
+          "#F1EEEA"
+        ]
+      },
+      "landing-ink": {
+        "role": "primary",
+        "displayName": "Cocoa Ink",
+        "scope": "landing",
+        "purpose": "Headline, wordmark, body, labels, focus outline. 14.2:1 on paper.",
+        "canonical": "#382219",
+        "oklch": "oklch(27.7% 0.038 43.0)",
+        "tonalRamp": [
+          "#190F0B",
+          "#362822",
+          "#56433B",
+          "#786056",
+          "#998076",
+          "#B8A299",
+          "#D9C6BF",
+          "#FAEBE5"
+        ]
+      },
+      "landing-ink-2": {
+        "role": "neutral",
+        "displayName": "Cocoa Ink 2",
+        "scope": "landing",
+        "purpose": "Lead, dialog description, hints, follow-up line, Undo. 8.3:1 on paper.",
+        "canonical": "#5E463A",
+        "oklch": "oklch(41.7% 0.038 47.8)",
+        "tonalRamp": [
+          "#190F0A",
+          "#362821",
+          "#56433A",
+          "#786054",
+          "#998074",
+          "#B8A398",
+          "#D9C6BD",
+          "#FAEBE4"
+        ]
+      },
+      "landing-ink-3": {
+        "role": "neutral",
+        "displayName": "Cocoa Ink 3",
+        "scope": "landing",
+        "purpose": "Microcopy under the primary pill. 6.5:1 on paper.",
+        "canonical": "#6E5649",
+        "oklch": "oklch(47.4% 0.038 49.9)",
+        "tonalRamp": [
+          "#180F0A",
+          "#352821",
+          "#554339",
+          "#776154",
+          "#988174",
+          "#B8A398",
+          "#D8C6BD",
+          "#F9EBE4"
+        ]
+      },
+      "landing-button": {
+        "role": "primary",
+        "displayName": "Cocoa-Brown Button",
+        "scope": "landing",
+        "purpose": "Filled primary pill, outlines of Create account and the action pill, dialog submit. Paper on it 10.3:1.",
+        "canonical": "#553628",
+        "oklch": "oklch(36.6% 0.050 45.0)",
+        "tonalRamp": [
+          "#1B0E08",
+          "#39261E",
+          "#5A4136",
+          "#7D5E50",
+          "#9F7E6F",
+          "#BEA194",
+          "#DDC5BA",
+          "#FDEAE1"
+        ]
+      },
+      "landing-button-hover": {
+        "role": "primary",
+        "displayName": "Cocoa-Brown Button, Hover",
+        "scope": "landing",
+        "purpose": "Primary pill on hover.",
+        "canonical": "#45291D",
+        "oklch": "oklch(31.3% 0.047 43.8)",
+        "tonalRamp": [
+          "#1A0E09",
+          "#38271F",
+          "#594138",
+          "#7C5E52",
+          "#9D7E71",
+          "#BCA196",
+          "#DCC5BB",
+          "#FCEAE3"
+        ]
+      },
+      "landing-terracotta": {
+        "role": "secondary",
+        "displayName": "Terracotta",
+        "scope": "landing",
+        "purpose": "Stroke and paint only: the bell icon (on paper, 3.0:1), Log in hover underline, the cushion.",
+        "canonical": "#D97745",
+        "oklch": "oklch(67.0% 0.138 46.3)",
+        "tonalRamp": [
+          "#280400",
+          "#4D1800",
+          "#753004",
+          "#A04918",
+          "#C36B3E",
+          "#DF926D",
+          "#FBBA9B",
+          "#FFE2CA"
+        ]
+      },
+      "landing-butter": {
+        "role": "secondary",
+        "displayName": "Soft Butter",
+        "scope": "landing",
+        "purpose": "The preview panel, the only filled surface at rest; outlined-pill hover; selection; illustration wash and stripes.",
+        "canonical": "#FFF0D5",
+        "oklch": "oklch(96.0% 0.039 82.3)",
+        "tonalRamp": [
+          "#161108",
+          "#312A1D",
+          "#504635",
+          "#70644F",
+          "#91856E",
+          "#B1A693",
+          "#D2C9B9",
+          "#F5EEE1"
+        ]
+      },
+      "landing-olive": {
+        "role": "tertiary",
+        "displayName": "Muted Olive",
+        "scope": "landing",
+        "purpose": "Done: the confirmation check disc; the toy mouse.",
+        "canonical": "#838754",
+        "oklch": "oklch(60.7% 0.071 112.2)",
+        "tonalRamp": [
+          "#121302",
+          "#2C2E11",
+          "#484B26",
+          "#676A3C",
+          "#878A5C",
+          "#A8AC84",
+          "#CBCEAD",
+          "#EEF1D7"
+        ]
+      },
+      "landing-ochre": {
+        "role": "tertiary",
+        "displayName": "Ochre Pencil",
+        "scope": "landing",
+        "purpose": "The headline's hand-drawn underline only. 2.4:1, decoration.",
+        "canonical": "#D29B34",
+        "oklch": "oklch(72.5% 0.132 79.0)",
+        "tonalRamp": [
+          "#200C00",
+          "#412400",
+          "#653F00",
+          "#8B5B00",
+          "#AD7C19",
+          "#CAA059",
+          "#E8C58D",
+          "#FFEABF"
+        ]
+      },
+      "landing-placeholder": {
+        "role": "neutral",
+        "displayName": "Placeholder",
+        "scope": "landing",
+        "purpose": "Field placeholder text. 5.7:1 on white.",
+        "canonical": "#7A6255",
+        "oklch": "oklch(51.6% 0.037 50.0)",
+        "tonalRamp": [
+          "#180F0A",
+          "#352821",
+          "#55433A",
+          "#776155",
+          "#988174",
+          "#B7A398",
+          "#D8C7BD",
+          "#F9EBE4"
+        ]
+      },
+      "landing-field": {
+        "role": "neutral",
+        "displayName": "Field White",
+        "scope": "landing",
+        "purpose": "Inside of dialog fields.",
+        "canonical": "#FFFFFF",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#121212",
+          "#2B2B2B",
+          "#484848",
+          "#666666",
+          "#868686",
+          "#A8A8A8",
+          "#CACACA",
+          "#EEEEEE"
+        ]
+      },
+      "landing-field-ring": {
+        "role": "neutral",
+        "displayName": "Field Ring",
+        "scope": "landing",
+        "purpose": "Resting inset ring of a field (cocoa ink at 22%).",
+        "canonical": "rgba(56, 34, 25, 0.22)"
+      },
+      "landing-edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "scope": "landing",
+        "purpose": "Dialog hairline edge (cocoa ink at 12%).",
+        "canonical": "rgba(56, 34, 25, 0.12)"
       }
     },
     "typographyMeta": {
@@ -422,6 +652,56 @@
       "caption": {
         "displayName": "Caption",
         "purpose": "Tiny labels, tab bar labels, stamps."
+      },
+      "landing-display": {
+        "displayName": "Landing Display",
+        "purpose": "The headline. Below 520px: clamp(40px, 11.5vw, 48px), line-height 1.05, allowed to wrap.",
+        "scope": "landing"
+      },
+      "landing-title": {
+        "displayName": "Landing Title",
+        "purpose": "Dialog titles.",
+        "scope": "landing"
+      },
+      "landing-wordmark": {
+        "displayName": "Landing Wordmark",
+        "purpose": "\"Mocha\" beside the cat mark; 22px below 520px.",
+        "scope": "landing"
+      },
+      "landing-lead": {
+        "displayName": "Landing Lead",
+        "purpose": "The supporting paragraph, max 30em, in landing-ink-2.",
+        "scope": "landing"
+      },
+      "landing-conversation": {
+        "displayName": "Landing Conversation",
+        "purpose": "Both sides of the preview exchange (bubble at 1.5); 17px below 520px.",
+        "scope": "landing"
+      },
+      "landing-button-lg": {
+        "displayName": "Landing Button Large",
+        "purpose": "The primary pill label.",
+        "scope": "landing"
+      },
+      "landing-button": {
+        "displayName": "Landing Button",
+        "purpose": "Nav, preview pills, dialog submit.",
+        "scope": "landing"
+      },
+      "landing-body": {
+        "displayName": "Landing Body",
+        "purpose": "Microcopy, error line, dialog description.",
+        "scope": "landing"
+      },
+      "landing-label": {
+        "displayName": "Landing Label",
+        "purpose": "Field labels; Undo.",
+        "scope": "landing"
+      },
+      "landing-caption": {
+        "displayName": "Landing Caption",
+        "purpose": "Field hint or problem.",
+        "scope": "landing"
       }
     },
     "shadows": [
@@ -464,6 +744,36 @@
         "name": "focus-ring",
         "value": "outline: 2px solid #2E211A; outline-offset: 2px",
         "purpose": "Keyboard focus on every web Pressable; on the rail the outline is #F6EDE2."
+      },
+      {
+        "name": "landing-field-rest",
+        "value": "inset 0 0 0 1px rgba(56, 34, 25, 0.22)",
+        "purpose": "Landing only. A dialog field at rest.",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-field-focus",
+        "value": "inset 0 0 0 1.5px #382219",
+        "purpose": "Landing only. Focused field.",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-field-error",
+        "value": "inset 0 0 0 1.5px #B3412E",
+        "purpose": "Landing only. Field with a problem.",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-field-error-focus",
+        "value": "inset 0 0 0 1.5px #B3412E, 0 0 0 3px #FFF9F0, 0 0 0 5px #382219",
+        "purpose": "Landing only. Errored field in focus: keeps the brick edge, adds a paper gap and a cocoa ring.",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-focus-outline",
+        "value": "outline: 2px solid #382219; outline-offset: 3px",
+        "purpose": "Landing only. Keyboard focus on every control.",
+        "scope": "landing"
       }
     ],
     "motion": [
@@ -496,6 +806,42 @@
         "name": "slow",
         "value": "500ms",
         "purpose": "Theme duration token."
+      },
+      {
+        "name": "landing-ease-entrance",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Landing only. Page entrance: rise 12px over 720ms, staggered 60/160/280/360/460ms; scene settles from 8px and 0.985 over 900ms after 180ms.",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-ease-draw",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Landing only. Ochre underline draws over 760ms from 620ms (second stroke from 860ms); check draws over 360ms after 120ms.",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-ease-settle",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Landing only. Confirmation chip pops from 0.94 with a fade over 300ms; follow-up rises over 320ms; bell tips -12deg over 220ms.",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-state",
+        "value": "160ms ease; press scale(0.98) over 120ms",
+        "purpose": "Landing only. Hover colour changes and press.",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-scene-loops",
+        "value": "tail 5.2s; paw 4.6s (1.2s delay); mouse 4.6s (1.2s delay); blink 6.4s (2s delay)",
+        "purpose": "Landing only. Run only while the scene is on screen and the tab is visible (.is-live).",
+        "scope": "landing"
+      },
+      {
+        "name": "landing-reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Landing only. No entrance; underline and check appear drawn; chip and follow-up fade over 200ms; hover movement stops; scene still.",
+        "scope": "landing"
       }
     ],
     "breakpoints": [
@@ -522,8 +868,66 @@
       {
         "name": "phone-column-web",
         "value": "480px"
+      },
+      {
+        "name": "landing-max",
+        "value": "1280px",
+        "purpose": "Landing only. Content max width; illustration may bleed up to 90px past it above 1180px."
+      },
+      {
+        "name": "landing-tablet",
+        "value": "max-width: 899px",
+        "purpose": "Landing only. One column, illustration under the copy at most 560px."
+      },
+      {
+        "name": "landing-phone",
+        "value": "max-width: 520px",
+        "purpose": "Landing only. 68px nav, headline wraps, full-width primary pill, panel corners 22px."
       }
-    ]
+    ],
+    "landingIllustration": {
+      "scope": "landing",
+      "source": "frontend/src/components/LandingArt.web.tsx",
+      "description": "KittenScene: a hand-painted SVG, no frame and no ground plane; a butter wash and floor shadows sit straight on the paper. Moves only while on screen.",
+      "palette": {
+        "fur": "#2A1C17",
+        "furFar": "#1C130F",
+        "furLight": "#56423A",
+        "furHighlight": "#7A665C",
+        "eye": "#C8B65A",
+        "pupil": "#170F0C",
+        "rose": "#C98676",
+        "terracotta": "#D97745",
+        "terracottaDeep": "#B45E35",
+        "butter": "#FFF0D5",
+        "olive": "#838754",
+        "oliveDeep": "#666A3F",
+        "cocoa": "#553628",
+        "ink": "#382219"
+      },
+      "filters": [
+        {
+          "id": "gouache",
+          "purpose": "Displacement-wobbled edges (turbulence 0.035, scale 5) plus a mottled dark grain at 22%."
+        },
+        {
+          "id": "gouacheFur",
+          "purpose": "The same on black fur (scale 4), grain as light flecks at 8%."
+        },
+        {
+          "id": "pencil",
+          "purpose": "Coloured pencil: fine broken grainy line (turbulence 0.6, scale 1.6, masked by paper tooth)."
+        },
+        {
+          "id": "drybrush",
+          "purpose": "A stroke that breaks up as the bristles run dry (anisotropic turbulence 0.9 x 0.12)."
+        },
+        {
+          "id": "wash",
+          "purpose": "A loose fill with a soft uneven edge (turbulence 0.018, scale 26, blur 1.2)."
+        }
+      ]
+    }
   },
   "components": [
     {
@@ -613,6 +1017,78 @@
       "description": "Mocha's \"M\" outside the app: cream Literata 600 on full-bleed cocoa for the app icon, on a cocoa disc for the favicon. Never caramel.",
       "html": "<div class=\"ds-mark-row\"><div class=\"ds-mark-icon\" aria-label=\"App icon\">M</div><div class=\"ds-mark-fav\" aria-label=\"Favicon\">M</div></div>",
       "css": ".ds-mark-row { display: flex; align-items: center; gap: 24px; padding: 24px; background: #FAF6F0; } .ds-mark-icon { width: 96px; height: 96px; border-radius: 22px; background: #2E211A; color: #F6EDE2; font-family: 'Literata', Georgia, serif; font-weight: 600; font-size: 60px; line-height: 1; display: flex; align-items: center; justify-content: center; } .ds-mark-fav { width: 32px; height: 32px; border-radius: 50%; background: #2E211A; color: #F6EDE2; font-family: 'Literata', Georgia, serif; font-weight: 600; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; }"
+    },
+    {
+      "name": "Landing · Primary Pill",
+      "kind": "button",
+      "refersTo": "landing-button-primary",
+      "description": "Landing only. The one primary action (\"Try the demo\").",
+      "scope": "landing",
+      "html": "<button class=\"ds-lp-cta\">Try the demo</button>",
+      "css": ".ds-lp-cta { height: 58px; padding: 0 30px; border: 0; border-radius: 999px; background: #553628; color: #FFF9F0; font-family: \"DM Sans\", system-ui, sans-serif; font-weight: 500; font-size: 18px; cursor: pointer; transition: background-color 160ms ease, transform 120ms ease; } .ds-lp-cta:hover { background: #45291D; } .ds-lp-cta:active { transform: scale(0.98); } .ds-lp-cta:focus-visible { outline: 2px solid #382219; outline-offset: 3px; }"
+    },
+    {
+      "name": "Landing · Outlined Pill",
+      "kind": "button",
+      "refersTo": "landing-button-outline",
+      "description": "Landing only. Create account in the nav.",
+      "scope": "landing",
+      "html": "<button class=\"ds-lp-outline\">Create account</button>",
+      "css": ".ds-lp-outline { height: 44px; padding: 0 20px; background: transparent; border: 1.5px solid #553628; border-radius: 999px; color: #382219; font-family: \"DM Sans\", system-ui, sans-serif; font-weight: 500; font-size: 16px; cursor: pointer; transition: background-color 160ms ease; } .ds-lp-outline:hover { background: #FFF0D5; } .ds-lp-outline:active { transform: scale(0.98); } .ds-lp-outline:focus-visible { outline: 2px solid #382219; outline-offset: 3px; }"
+    },
+    {
+      "name": "Landing · Text Link",
+      "kind": "button",
+      "refersTo": "landing-button-link",
+      "description": "Landing only. Log in; a terracotta underline on hover.",
+      "scope": "landing",
+      "html": "<button class=\"ds-lp-link\">Log in</button>",
+      "css": ".ds-lp-link { height: 44px; padding: 0 14px; background: none; border: 0; border-radius: 999px; color: #382219; font-family: \"DM Sans\", system-ui, sans-serif; font-weight: 500; font-size: 16px; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 5px; text-decoration-thickness: 1.5px; transition: text-decoration-color 160ms ease; } .ds-lp-link:hover { text-decoration-color: #D97745; } .ds-lp-link:focus-visible { outline: 2px solid #382219; outline-offset: 3px; }"
+    },
+    {
+      "name": "Landing · Preview Panel",
+      "kind": "card",
+      "refersTo": "landing-preview-panel",
+      "description": "Landing only. The butter panel holding one working exchange; the only filled surface at rest.",
+      "scope": "landing",
+      "html": "<div class=\"ds-lp-panel\"><p class=\"ds-lp-you\">Biscuit finally came out from under the bed!</p><p class=\"ds-lp-reply\">That’s a big step. Want a reminder to sit with her again tonight?</p><button class=\"ds-lp-action\"><svg viewBox=\"0 0 24 24\"><path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/></svg>Remind me at 7 PM</button></div>",
+      "css": ".ds-lp-panel { background: #FFF0D5; border-radius: 28px; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; color: #382219; font-family: \"DM Sans\", system-ui, sans-serif; } .ds-lp-you { align-self: flex-end; max-width: 80%; margin: 0; background: #FFF9F0; border-radius: 20px 20px 6px 20px; padding: 10px 18px; font-size: 18px; line-height: 1.5; } .ds-lp-reply { margin: 0; font-size: 18px; line-height: 1.55; max-width: 34em; } .ds-lp-action { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px 0 18px; border-radius: 999px; border: 1.5px solid #553628; background: #FFF9F0; color: #382219; font-family: \"DM Sans\", system-ui, sans-serif; font-weight: 500; font-size: 16px; cursor: pointer; transition: background-color 160ms ease, transform 120ms ease; } .ds-lp-action:hover { background: #FFFDF8; } .ds-lp-action:hover svg { transform: rotate(-12deg); } .ds-lp-action:active { transform: scale(0.98); } .ds-lp-action:focus-visible { outline: 2px solid #382219; outline-offset: 3px; } .ds-lp-action svg { width: 18px; height: 18px; fill: none; stroke: #D97745; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 10%; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }"
+    },
+    {
+      "name": "Landing · Confirmation Chip",
+      "kind": "chip",
+      "refersTo": "landing-confirm-chip",
+      "description": "Landing only. Replaces the action pill once pressed: olive check, the result, Undo.",
+      "scope": "landing",
+      "html": "<div class=\"ds-lp-confirm\"><span class=\"ds-lp-check\"><svg viewBox=\"0 0 24 24\"><path d=\"M20 6 9 17l-5-5\"/></svg></span>Reminder set for 7:00 PM<button class=\"ds-lp-undo\">Undo</button></div>",
+      "css": ".ds-lp-confirm { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 6px 0 8px; border-radius: 999px; background: #FFF9F0; color: #382219; font-family: \"DM Sans\", system-ui, sans-serif; font-weight: 500; font-size: 16px; } .ds-lp-check { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; background: #838754; } .ds-lp-check svg { width: 18px; height: 18px; fill: none; stroke: #FFF9F0; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .ds-lp-undo { height: 40px; padding: 0 14px; background: none; border: 0; border-radius: 999px; color: #5E463A; font-family: \"DM Sans\", system-ui, sans-serif; font-weight: 500; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .ds-lp-undo:hover { color: #382219; } .ds-lp-undo:focus-visible { outline: 2px solid #382219; outline-offset: 3px; }"
+    },
+    {
+      "name": "Landing · Field",
+      "kind": "input",
+      "refersTo": "landing-input",
+      "description": "Landing only. Dialog field with label, inset ring, and a problem state that keeps its edge in focus.",
+      "scope": "landing",
+      "html": "<label class=\"ds-lp-field\"><span>Username</span><input placeholder=\"e.g. alex.fosters\"/><small>At least 3 characters, no spaces</small></label>",
+      "css": ".ds-lp-field { display: flex; flex-direction: column; gap: 6px; max-width: 360px; font-family: \"DM Sans\", system-ui, sans-serif; } .ds-lp-field span { font-weight: 500; font-size: 15px; line-height: 22px; color: #382219; } .ds-lp-field input { height: 46px; padding: 0 14px; border: 0; border-radius: 8px; background: #FFFFFF; color: #382219; font: inherit; font-size: 16px; outline: none; box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.22); } .ds-lp-field input::placeholder { color: #7A6255; } .ds-lp-field input:focus { box-shadow: inset 0 0 0 1.5px #382219; } .ds-lp-field small { margin-left: 2px; font-size: 12px; line-height: 16px; color: #5E463A; }"
+    },
+    {
+      "name": "Landing · Form Submit",
+      "kind": "button",
+      "refersTo": "landing-button-form",
+      "description": "Landing only. Full-width submit in the account dialogs.",
+      "scope": "landing",
+      "html": "<button class=\"ds-lp-submit\">Continue</button>",
+      "css": ".ds-lp-submit { width: 100%; max-width: 360px; height: 48px; border: 0; border-radius: 999px; background: #553628; color: #FFF9F0; font-family: \"DM Sans\", system-ui, sans-serif; font-weight: 500; font-size: 16px; line-height: 22px; cursor: pointer; } .ds-lp-submit:hover { opacity: 0.9; } .ds-lp-submit:active { transform: scale(0.98); } .ds-lp-submit:focus-visible { outline: 2px solid #382219; outline-offset: 3px; }"
+    },
+    {
+      "name": "Landing · Pencil Underline",
+      "kind": "custom",
+      "refersTo": "landing-display",
+      "description": "Landing only. The ochre hand-drawn underline under one phrase of the Fraunces headline.",
+      "scope": "landing",
+      "html": "<h1 class=\"ds-lp-h1\">Your first foster,<br><span class=\"ds-lp-u\">one day<svg viewBox=\"0 0 220 24\" preserveAspectRatio=\"none\"><path d=\"M4 15C40 9 88 8 132 10C162 11 190 13 216 9\"/><path class=\"s2\" d=\"M14 19C60 14 118 14 176 16\"/></svg></span> at a time.</h1>",
+      "css": ".ds-lp-h1 { margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 400; font-size: 56px; line-height: 1.02; letter-spacing: -0.025em; color: #382219; } .ds-lp-u { position: relative; display: inline-block; white-space: nowrap; } .ds-lp-u svg { position: absolute; left: -2%; bottom: -0.12em; width: 104%; height: 0.26em; overflow: visible; } .ds-lp-u path { fill: none; stroke: #D29B34; stroke-width: 5; stroke-linecap: round; } .ds-lp-u .s2 { stroke-width: 3; opacity: 0.55; }"
     }
   ],
   "narrative": {
@@ -693,6 +1169,60 @@
       "**Don't** label a suggestion's action \"Confirm\", \"OK\" or \"Approve\".",
       "**Don't** add badges, streaks, progress rings or other gamification.",
       "**Don't** use `faint` for any other text."
-    ]
+    ],
+    "landing": {
+      "scope": "This world governs only the public web landing page that a signed-out visitor sees: `frontend/src/components/Landing.web.tsx` (palette `P`, faces `FONTS`, page CSS), `frontend/src/components/LandingArt.web.tsx` (the kitten scene, palette `C`) and the landing `tone` of `frontend/src/components/AuthForm.tsx` (the Log in and Create account dialogs). The signed-in app's North Star, cream door, Literata and Hanken Grotesk, the One Magnet Rule and every other app rule above do not govern this page; this page's paper, terracotta, butter, olive, ochre, Fraunces and DM Sans never enter the app. Tokens for this world are the `landing-` entries in the frontmatter. Shared across the line, as built: Mocha the character (`MochaFigure`, drawn exactly as in the app), the app's brick (`brick`) for errors, and the registry `Dialog` shell.",
+      "northStar": "The Picture Book",
+      "overview": "Fostering, told like a picture book: one illustrated scene and one honest line, then the product doing its job in a working preview. The page is warm paper with cocoa ink. A large serif headline in two lines carries a single hand-drawn ochre pencil underline; beside it a black kitten painted in gouache and coloured pencil stretches across a terracotta striped cushion toward an olive toy mouse, with no frame and no ground, its butter wash bleeding straight into the paper. Below, one wide butter panel holds a real exchange; pressing its reminder button sets the reminder in place and Mocha confirms.\n\nThe page is flat paper. Colour is spent on paint (the illustration), one panel (butter), one mark (ochre), one icon (terracotta) and one sign of done (olive). Everything a visitor operates is cocoa: the filled pill, the outlined pill, the text link.",
+      "keyCharacteristics": [
+        "Warm paper ground, cocoa ink in three steps, a cocoa-brown filled pill.",
+        "Fraunces for the headline, wordmark and dialog titles; DM Sans for everything else, at 18 to 20px for reading.",
+        "One butter panel, the only filled surface at rest.",
+        "An unframed painted illustration that moves only while it is on screen.",
+        "Pills for every action; no cards, no feature grid."
+      ],
+      "rules": [
+        {
+          "name": "The One Butter Panel Rule",
+          "body": "At rest, the preview panel is the only filled surface on the page. Butter appears elsewhere only as a state (hover on the outlined pill, text selection) or as paint inside the illustration.",
+          "section": "colors"
+        },
+        {
+          "name": "The Pencil Underline Rule",
+          "body": "Ochre is one hand-drawn underline under one phrase of the headline. Never text, fill, border or icon.",
+          "section": "colors"
+        },
+        {
+          "name": "The Paint Is Not Ink Rule",
+          "body": "Terracotta, olive and ochre never set text. Text on this page is cocoa ink in three steps, paper on the cocoa button, or brick for a problem.",
+          "section": "colors"
+        },
+        {
+          "name": "The Two Faces Rule",
+          "body": "Fraunces sets only the headline (400), the wordmark and the dialog titles (500). DM Sans sets everything else, 500 for anything pressed and for field labels, 400 for reading. Neither Literata nor Hanken Grotesk appears on this page.",
+          "section": "typography"
+        },
+        {
+          "name": "The Unframed Scene Rule",
+          "body": "The illustration has no frame, card, border or ground plane. Its butter wash and floor shadows sit straight on the paper.",
+          "section": "elevation"
+        }
+      ],
+      "dos": [
+        "**Do** keep this world to the signed-out web landing page and its account dialogs; use `landing-` tokens there and nowhere else.",
+        "**Do** keep the preview panel the only filled surface at rest.",
+        "**Do** keep every text pair at 4.5:1 or better: `landing-ink`, `landing-ink-2` and `landing-ink-3` on paper or butter, paper on the cocoa button, `landing-placeholder` on white.",
+        "**Do** put the terracotta bell only on paper, where it clears 3:1.",
+        "**Do** run the illustration's loops only while it is on screen and the tab is visible, and stop them under reduced motion.",
+        "**Do** keep an errored field's brick edge when it takes focus, with the paper gap and cocoa ring outside."
+      ],
+      "donts": [
+        "**Don't** apply the app's cream door, Literata, Hanken Grotesk, caramel magnet or app rules to this page, or this page's palette and faces to the app.",
+        "**Don't** frame the illustration, give it a ground plane, or place it in a card.",
+        "**Don't** set text in terracotta, olive or ochre.",
+        "**Don't** add a second filled panel, feature cards, or a split-screen login.",
+        "**Don't** use ochre for anything but the headline's pencil underline."
+      ]
+    }
   }
 }

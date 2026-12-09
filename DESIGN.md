@@ -35,6 +35,22 @@ colors:
   category-care: "#5E7D58"
   category-foster: "#6B5BA0"
   category-other: "#8A7A6E"
+  # Public landing page only (Landing.web.tsx, LandingArt.web.tsx, AuthForm's landing tone).
+  # The app's rules do not govern these, and these never enter the signed-in app.
+  landing-paper: "#FFF9F0"
+  landing-ink: "#382219"
+  landing-ink-2: "#5E463A"
+  landing-ink-3: "#6E5649"
+  landing-button: "#553628"
+  landing-button-hover: "#45291D"
+  landing-terracotta: "#D97745"
+  landing-butter: "#FFF0D5"
+  landing-olive: "#838754"
+  landing-ochre: "#D29B34"
+  landing-placeholder: "#7A6255"
+  landing-field: "#FFFFFF"
+  landing-field-ring: "rgba(56, 34, 25, 0.22)"
+  landing-edge: "rgba(56, 34, 25, 0.12)"
 typography:
   hero:
     fontFamily: "Literata, Georgia, serif"
@@ -105,6 +121,58 @@ typography:
     fontSize: "12px"
     fontWeight: 400
     lineHeight: "16px"
+  # Public landing page only: Fraunces and DM Sans.
+  landing-display:
+    fontFamily: "Fraunces, Georgia, serif"
+    fontSize: "clamp(48px, 5.5vw, 84px)"
+    fontWeight: 400
+    lineHeight: 1.02
+    letterSpacing: "-0.025em"
+  landing-title:
+    fontFamily: "Fraunces, Georgia, serif"
+    fontSize: "30px"
+    fontWeight: 500
+    lineHeight: "36px"
+  landing-wordmark:
+    fontFamily: "Fraunces, Georgia, serif"
+    fontSize: "26px"
+    fontWeight: 500
+    lineHeight: 1
+    letterSpacing: "-0.01em"
+  landing-lead:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "clamp(18px, 1.35vw, 20px)"
+    fontWeight: 400
+    lineHeight: 1.6
+  landing-conversation:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 400
+    lineHeight: 1.55
+  landing-button-lg:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 500
+  landing-button:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 500
+    lineHeight: "22px"
+  landing-body:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  landing-label:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 500
+    lineHeight: "22px"
+  landing-caption:
+    fontFamily: "DM Sans, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "16px"
 rounded:
   field: "8px"
   note: "8px"
@@ -112,6 +180,12 @@ rounded:
   md: "16px"
   composer: "16px"
   pill: "999px"
+  # Public landing page only.
+  landing-field: "8px"
+  landing-bubble: "20px"
+  landing-dialog: "24px"
+  landing-panel: "28px"
+  landing-pill: "999px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -119,6 +193,10 @@ spacing:
   lg: "24px"
   xl: "32px"
   xxl: "48px"
+  # Public landing page only.
+  landing-icon-gap: "10px"
+  landing-stack: "14px"
+  landing-gutter: "clamp(20px, 4vw, 56px)"
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
@@ -258,9 +336,85 @@ components:
   task-checkbox-checked:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.on-accent}"
+  # Public landing page only.
+  landing-button-primary:
+    backgroundColor: "{colors.landing-button}"
+    textColor: "{colors.landing-paper}"
+    typography: "{typography.landing-button-lg}"
+    rounded: "{rounded.landing-pill}"
+    padding: "0 30px"
+    height: "58px"
+  landing-button-primary-hover:
+    backgroundColor: "{colors.landing-button-hover}"
+  landing-button-outline:
+    textColor: "{colors.landing-ink}"
+    typography: "{typography.landing-button}"
+    rounded: "{rounded.landing-pill}"
+    padding: "0 20px"
+    height: "44px"
+  landing-button-outline-hover:
+    backgroundColor: "{colors.landing-butter}"
+  landing-button-link:
+    textColor: "{colors.landing-ink}"
+    typography: "{typography.landing-button}"
+    rounded: "{rounded.landing-pill}"
+    padding: "0 14px"
+    height: "44px"
+  landing-button-form:
+    backgroundColor: "{colors.landing-button}"
+    textColor: "{colors.landing-paper}"
+    typography: "{typography.landing-button}"
+    rounded: "{rounded.landing-pill}"
+    height: "48px"
+  landing-action-pill:
+    backgroundColor: "{colors.landing-paper}"
+    textColor: "{colors.landing-ink}"
+    typography: "{typography.landing-button}"
+    rounded: "{rounded.landing-pill}"
+    padding: "0 22px 0 18px"
+    height: "48px"
+  landing-confirm-chip:
+    backgroundColor: "{colors.landing-paper}"
+    textColor: "{colors.landing-ink}"
+    typography: "{typography.landing-button}"
+    rounded: "{rounded.landing-pill}"
+    padding: "0 6px 0 8px"
+    height: "48px"
+  landing-check:
+    backgroundColor: "{colors.landing-olive}"
+    textColor: "{colors.landing-paper}"
+    rounded: "{rounded.landing-pill}"
+    size: "32px"
+  landing-preview-panel:
+    backgroundColor: "{colors.landing-butter}"
+    textColor: "{colors.landing-ink}"
+    typography: "{typography.landing-conversation}"
+    rounded: "{rounded.landing-panel}"
+    padding: "clamp(20px, 2.4vw, 28px) clamp(20px, 3vw, 40px)"
+  landing-bubble-you:
+    backgroundColor: "{colors.landing-paper}"
+    textColor: "{colors.landing-ink}"
+    typography: "{typography.landing-conversation}"
+    rounded: "{rounded.landing-bubble}"
+    padding: "10px 18px"
+  landing-input:
+    backgroundColor: "{colors.landing-field}"
+    textColor: "{colors.landing-ink}"
+    typography: "{typography.landing-body}"
+    rounded: "{rounded.landing-field}"
+    padding: "0 14px"
+    height: "46px"
+  landing-dialog:
+    backgroundColor: "{colors.landing-paper}"
+    textColor: "{colors.landing-ink}"
+    rounded: "{rounded.landing-dialog}"
+    padding: "28px"
+    width: "420px"
 ---
 
 # Design System: Mocha
+
+> **Two worlds live in this file.** Everything from "Direction: B2" through "Implementation" is the **signed-in app** and governs every authenticated screen. The final section, [Public Landing Page](#public-landing-page-web-unauthenticated), is a separate world that governs only the unauthenticated web landing page (`Landing.web.tsx`, `LandingArt.web.tsx`, and `AuthForm`'s landing `tone`). Its tokens carry the `landing-` prefix. Neither world's palette, faces or rules apply to the other.
 
 ## Direction: B2, Minimal Living Companion (desktop web, December 2026)
 
@@ -654,3 +808,151 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 - **`components/MonthGrid.tsx`**, **`app/(tabs)/calendar.tsx`**, **`app/(tabs)/tasks.tsx`**, **`app/event.tsx`**, **`app/task.tsx`** and **`app/profile.tsx`** use the registry `Button`, `Text`, `Icon`, `Checkbox`, `Input`, `Textarea`, `Select` and `Skeleton`. Confirmations go through `confirmAction` and `notify` (`lib/confirm.ts`). On the web, `components/ConfirmHost.tsx`, mounted once in the root layout, shows them in the registry `Dialog`; until it mounts, the browser's own dialog stands in. Native keeps the system alert. `Choice` (in `Form.tsx`) is chips at 600px and wider, the registry `Select` below.
 - **Rows that open something** keep their divider on a plain wrapper and put the rounded hover tint on the pressable inside, so hairlines stay straight. A control inside such a row (the task checkbox) is a sibling laid over it, never a child, because on the web both are buttons.
 
+
+## Public Landing Page (web, unauthenticated)
+
+**Scope.** This world governs only the public web landing page that a signed-out visitor sees: `frontend/src/components/Landing.web.tsx` (palette `P`, faces `FONTS`, page CSS), `frontend/src/components/LandingArt.web.tsx` (the kitten scene, palette `C`) and the landing `tone` of `frontend/src/components/AuthForm.tsx` (the Log in and Create account dialogs). The signed-in app's North Star, cream door, Literata and Hanken Grotesk, the One Magnet Rule and every other app rule above do not govern this page; this page's paper, terracotta, butter, olive, ochre, Fraunces and DM Sans never enter the app. Tokens for this world are the `landing-` entries in the frontmatter. Shared across the line, as built: Mocha the character (`MochaFigure`, drawn exactly as in the app), the app's brick (`brick`) for errors, and the registry `Dialog` shell.
+
+### Overview
+
+**Creative North Star: "The Picture Book"**
+
+Fostering, told like a picture book: one illustrated scene and one honest line, then the product doing its job in a working preview. The page is warm paper with cocoa ink. A large serif headline in two lines carries a single hand-drawn ochre pencil underline; beside it a black kitten painted in gouache and coloured pencil stretches across a terracotta striped cushion toward an olive toy mouse, with no frame and no ground, its butter wash bleeding straight into the paper. Below, one wide butter panel holds a real exchange; pressing its reminder button sets the reminder in place and Mocha confirms.
+
+The page is flat paper. Colour is spent on paint (the illustration), one panel (butter), one mark (ochre), one icon (terracotta) and one sign of done (olive). Everything a visitor operates is cocoa: the filled pill, the outlined pill, the text link.
+
+**Key Characteristics:**
+- Warm paper ground, cocoa ink in three steps, a cocoa-brown filled pill.
+- Fraunces for the headline, wordmark and dialog titles; DM Sans for everything else, at 18 to 20px for reading.
+- One butter panel, the only filled surface at rest.
+- An unframed painted illustration that moves only while it is on screen.
+- Pills for every action; no cards, no feature grid.
+
+### Colors
+
+A picture-book palette: warm paper and cocoa ink do the work; terracotta, butter, olive and ochre are paint, each with one job on the page.
+
+#### Primary
+- **Picture-Book Paper** (`landing-paper`): the ground of the page and the dialogs, the "you" bubble and the action pill inside the preview, and the text on the cocoa button.
+- **Cocoa Ink** (`landing-ink`): the headline, wordmark, body text, field text and labels, the focus outline, and the outer ring on an errored field in focus (14.2:1 on paper, 13.2:1 on butter).
+- **Cocoa-Brown Button** (`landing-button`, hover `landing-button-hover`): the filled primary pill, the outline of Create account and of the preview's action pill, and the dialog's submit button. Paper on it is 10.3:1 (12.6:1 on hover).
+
+#### Secondary
+- **Soft Butter** (`landing-butter`): the preview panel; also, as state only, Create account's hover fill and the text selection. In the illustration, the wash behind the scene and the cushion's stripes.
+- **Terracotta** (`landing-terracotta`): a stroke and a paint, never text. The bell on the preview's action pill (3.0:1 on paper, so it sits only on paper), Log in's hover underline, and the cushion.
+
+#### Tertiary
+- **Muted Olive** (`landing-olive`): done. The 32px check disc in the confirmation chip (3.6:1 on paper) and the toy mouse in the illustration.
+- **Ochre Pencil** (`landing-ochre`): the hand-drawn underline under "one day" in the headline. 2.4:1 on paper: a decoration, never text or a boundary.
+- **Brick** (the app's `brick`, imported as `colors.danger`): the server and demo error line, field problems and the errored-field ring (5.4:1 on paper, 5.7:1 on white).
+
+#### Neutral
+- **Cocoa Ink 2** (`landing-ink-2`): the lead paragraph, the dialog description, field hints, the follow-up line in the preview, the show-password eye, and Undo (8.3:1 on paper, 7.7:1 on butter).
+- **Cocoa Ink 3** (`landing-ink-3`): the microcopy under the primary pill (6.5:1 on paper).
+- **Placeholder** (`landing-placeholder`): placeholder text in a field (5.7:1 on white).
+- **Field White** (`landing-field`): the inside of a field in the dialogs.
+- **Field Ring** (`landing-field-ring`, cocoa ink at 22%): a field's resting edge.
+- **Edge** (`landing-edge`, cocoa ink at 12%): the dialog's hairline edge.
+
+#### Named Rules
+**The One Butter Panel Rule.** At rest, the preview panel is the only filled surface on the page. Butter appears elsewhere only as a state (hover on the outlined pill, text selection) or as paint inside the illustration.
+
+**The Pencil Underline Rule.** Ochre is one hand-drawn underline under one phrase of the headline. Never text, fill, border or icon.
+
+**The Paint Is Not Ink Rule.** Terracotta, olive and ochre never set text. Text on this page is cocoa ink in three steps, paper on the cocoa button, or brick for a problem.
+
+### Typography
+
+**Display Font:** Fraunces 400 and 500 (with Georgia)
+**Body Font:** DM Sans 400 and 500 (with the system sans)
+
+**Character:** A soft, old-style serif with a picture-book warmth for the few big words, and a round, plain sans for everything read and operated. Both load from `@expo-google-fonts`; until they arrive the page shows in Georgia and the system sans, never blank.
+
+#### Hierarchy
+- **Display** (`landing-display`): the headline, two lines that never wrap above 520px. Below 520px it is allowed to wrap and drops to clamp(40px, 11.5vw, 48px) at a 1.05 line height.
+- **Title** (`landing-title`): the dialog titles, "Log in" and "Create your account".
+- **Wordmark** (`landing-wordmark`): "Mocha" beside the cat mark; 22px below 520px.
+- **Lead** (`landing-lead`): the supporting paragraph, max 30em, in `landing-ink-2`.
+- **Conversation** (`landing-conversation`): both sides of the preview exchange (the "you" bubble at a 1.5 line height); 17px below 520px; Mocha's reply max 34em.
+- **Button** (`landing-button-lg` for the primary pill; `landing-button` for the nav, the preview's pills and the dialog's submit).
+- **Body** (`landing-body`): microcopy, the error line and the dialog description.
+- **Label** (`landing-label`): field labels; Undo at the same size.
+- **Caption** (`landing-caption`): a field's hint or problem under it.
+
+#### Named Rules
+**The Two Faces Rule.** Fraunces sets only the headline (400), the wordmark and the dialog titles (500). DM Sans sets everything else, 500 for anything pressed and for field labels, 400 for reading. Neither Literata nor Hanken Grotesk appears on this page.
+
+### Layout
+
+One column at most 1280px wide, with a side gutter of `landing-gutter` and a bottom pad of clamp(32px, 4vw, 48px); the main area fills the window's height and centres its content, so the first viewport holds the nav, the hero and the preview at 1440 x 900.
+
+- **Nav:** 84px tall and transparent: the 30px cat head and wordmark at the left, Log in and Create account at the right, 8px apart.
+- **Hero:** a 48 / 52 grid, copy left and the illustration right, vertically centred, with a column gap of clamp(16px, 2vw, 32px). The lead sits clamp(20px, 2.4vw, 28px) under the headline; the action row clamp(24px, 2.8vw, 36px) under the lead, the pill and its microcopy 20px apart and wrapping. On windows wider than 1180px the illustration runs past the column into the margin by up to 90px, never far enough to clip; its height is capped at min(50vh, 460px).
+- **Preview:** a full-width butter panel clamp(16px, 3.5vh, 40px) under the hero. Inside, `landing-stack` between turns: the "you" bubble at the right (max 80%), then Mocha's 40px head beside the reply, the action slot under the reply (48px tall, so the chip and the pill swap without a shift).
+- **899px and below (tablet):** one column; the illustration under the copy, centred, at most 560px wide and uncapped in height; rows 8px apart.
+- **520px and below (phone):** the nav 68px; Log in 15px, Create account 40px tall; the headline wraps; the primary pill and its microcopy go full width, centred; the "you" bubble max 92%; the panel's corners 22px.
+
+### Elevation & Depth
+
+Flat paper. The page's own surfaces cast nothing; depth comes from value (cocoa on paper, paper on butter) and from the painting. The only drop is the shared registry `Dialog`'s soft cocoa one, over the app's cocoa scrim. Fields carry inset rings, not borders.
+
+#### Shadow Vocabulary
+- **Field at rest** (`inset 0 0 0 1px rgba(56, 34, 25, 0.22)`).
+- **Field focused** (`inset 0 0 0 1.5px #382219`).
+- **Field with a problem** (`inset 0 0 0 1.5px #B3412E`); when it is also focused, a paper gap and a cocoa ring outside it (`…, 0 0 0 3px #FFF9F0, 0 0 0 5px #382219`), so focus never hides the problem.
+- **Painted floor shadows:** inside the illustration only, cocoa ink at 9 to 10% through the wash filter, under the cushion and the mouse.
+
+#### Named Rules
+**The Unframed Scene Rule.** The illustration has no frame, card, border or ground plane. Its butter wash and floor shadows sit straight on the paper.
+
+### Shapes
+
+Pills for every action (`landing-pill`): the primary, the outlined Create account, the text links' hit areas, the preview's action pill and confirmation chip, the check disc. Soft, generous containers: the preview panel at 28px (22px on phones), the dialog at 24px, the "you" bubble at 20px with its bottom-right corner tucked to 6px. Fields are the gentle 8px (`landing-field`). The headline underline is two pencil strokes, the second thinner and fainter. The illustration's edges are wobbled by its filters; nothing in it is a clean vector edge.
+
+### Components
+
+#### Buttons
+- **Primary** (`landing-button-primary`): 58px cocoa-brown pill, paper label. Hover darkens to `landing-button-hover`; press scales to 0.98; busy reads "Setting up Biscuit…" at 0.85 opacity with a progress cursor. One per page.
+- **Outlined** (`landing-button-outline`): Create account, a 1.5px `landing-button` outline on transparent; hover fills butter.
+- **Text link** (`landing-button-link`): Log in, no fill; hover draws a 1.5px terracotta underline 5px below. Undo is the same kind in `landing-ink-2` at 15px, always underlined, turning `landing-ink` on hover.
+- **Form submit** (`landing-button-form`): the dialog's full-width 48px cocoa pill ("Continue", "Create account", "One moment…"); hover 0.9 opacity, busy or disabled 0.6.
+- **Focus:** a 2px `landing-ink` outline 3px outside, on everything.
+
+#### Preview Panel (signature)
+One exchange, working (`landing-preview-panel`). The "you" bubble (`landing-bubble-you`); Mocha's 40px head, listening, then happy once the reminder is set; her reply unboxed. The action pill (`landing-action-pill`): paper with a 1.5px cocoa-brown outline, an 18px terracotta bell (stroke 2) and "Remind me at 7 PM"; on hover the bell tips -12deg. Pressed, it becomes the confirmation chip (`landing-confirm-chip`): the olive check disc (`landing-check`) with its paper check drawn in, "Reminder set for 7:00 PM", and Undo; a follow-up line in `landing-ink-2` appears under the reply. Focus moves to whichever control replaced the one pressed. Nothing is saved.
+
+#### Inputs / Fields (dialogs)
+`landing-input`: white, 46px, 8px corners, DM Sans 16px, placeholder `landing-placeholder`, with the label above in `landing-label` and the hint or problem below in `landing-caption`. Rings as in Elevation & Depth. The password field carries a show/hide eye in `landing-ink-2`. On a failed submit, focus goes to the first field with a problem.
+
+#### Dialog
+`landing-dialog`: the registry `Dialog` set on paper, at most 420px, 28px padding, 24px corners, a `landing-edge` hairline. Title in `landing-title`, description in `landing-body` `landing-ink-2`, then the account form in the landing tone. Closing returns focus to the button that opened it.
+
+#### Navigation
+Transparent bar; the cat mark (Mocha's head at 30px, still) and the wordmark link home, with an 8px-radius focus shape. Log in as a text link, Create account as the outlined pill (left out when sign-up is closed).
+
+#### Illustration (signature)
+`KittenScene`: a hand-painted SVG, drawn for this page, in its own pigments (`C` in `LandingArt.web.tsx`: near-black fur in four values, eye yellow, rose, terracotta and a deeper terracotta, butter, olive and a deeper olive, cocoa, ink). Technique: **gouache** (displacement-wobbled edges with a mottled grain), **gouacheFur** (the same, lighter flecks on black fur), **pencil** (a fine, broken, grainy line for fur, hatching, stitches and whiskers), **drybrush** (a stroke that breaks up, for the light along the back and the cushion's top) and **wash** (a loose fill with a soft uneven edge, for the butter ground and floor shadows). No frame, no ground plane. It carries a `<title>` for screen readers.
+
+#### Motion
+- **Entrance, once:** the headline lines, lead, action row and preview rise 12px over 720ms (`cubic-bezier(0.16, 1, 0.3, 1)`), at 60, 160, 280, 360 and 460ms; the illustration settles from 8px and 0.985 scale over 900ms after 180ms; the ochre underline draws itself over 760ms (`cubic-bezier(0.65, 0, 0.35, 1)`) from 620ms, its second stroke from 860ms.
+- **Preview:** the chip pops in from 0.94 with a fade over 300ms; its check draws over 360ms after 120ms; the follow-up line rises over 320ms (`cubic-bezier(0.22, 1, 0.36, 1)`).
+- **States:** colour changes 160ms ease; press 0.98 over 120ms; the bell tips over 220ms.
+- **The scene:** the tail swishes (5.2s), the reaching paw bats (4.6s, after 1.2s), the mouse skids with it, and the eyes blink (6.4s, after 2s), only while the scene is on screen and the tab is visible.
+- **Reduced motion:** no entrance; the underline and check appear drawn; the chip and follow-up only fade in over 200ms; hover movements stop; the scene stands still.
+
+### Do's and Don'ts
+
+#### Do:
+- **Do** keep this world to the signed-out web landing page and its account dialogs; use `landing-` tokens there and nowhere else.
+- **Do** keep the preview panel the only filled surface at rest.
+- **Do** keep every text pair at 4.5:1 or better: `landing-ink`, `landing-ink-2` and `landing-ink-3` on paper or butter, paper on the cocoa button, `landing-placeholder` on white.
+- **Do** put the terracotta bell only on paper, where it clears 3:1.
+- **Do** run the illustration's loops only while it is on screen and the tab is visible, and stop them under reduced motion.
+- **Do** keep an errored field's brick edge when it takes focus, with the paper gap and cocoa ring outside.
+
+#### Don't:
+- **Don't** apply the app's cream door, Literata, Hanken Grotesk, caramel magnet or app rules to this page, or this page's palette and faces to the app.
+- **Don't** frame the illustration, give it a ground plane, or place it in a card.
+- **Don't** set text in terracotta, olive or ochre.
+- **Don't** add a second filled panel, feature cards, or a split-screen login.
+- **Don't** use ochre for anything but the headline's pencil underline.
