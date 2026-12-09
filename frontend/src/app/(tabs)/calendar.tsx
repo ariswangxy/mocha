@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn, focusRing } from '@/lib/utils';
 import { addMonths, format, startOfMonth } from 'date-fns';
-import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
+import { PageColumn, pageBand, ScreenHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { MonthGrid, monthRange } from '@/components/MonthGrid';
 import { MochaNap } from '@/components/MochaCat';
@@ -16,7 +16,7 @@ import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
 import { useData } from '@/lib/store';
 import type { Occurrence } from '@/lib/types';
-import { categoryColor, categoryLabel, colors, layout, space } from '@/theme';
+import { categoryColor, categoryLabel, colors, space } from '@/theme';
 
 const REPEAT: Record<string, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
 
@@ -129,7 +129,7 @@ export default function CalendarScreen() {
   // The chosen day: its title and the one way to add something, then its plan.
   const agenda = (
     <>
-      <View className={cn('flex-row items-center gap-3', wide ? 'mb-2 min-h-8' : 'mb-3 min-h-11')}>
+      <View className={cn('flex-row items-center gap-3', wide ? 'mb-4' : 'mb-3 min-h-11')}>
         <Text role="heading" aria-level={2} className="text-section flex-1 font-semibold">
           {agendaTitle(selected)}
         </Text>
@@ -188,19 +188,20 @@ export default function CalendarScreen() {
     <View className="bg-background flex-1">
       {wide ? (
         // Desktop: the month is the page's title; one calendar, the chosen day's plan beside it.
-        <ScreenHeader title={format(month, 'MMMM yyyy')} frame={layout.frame} trailing={headerControls} />
+        <ScreenHeader title={format(month, 'MMMM yyyy')} trailing={headerControls} />
       ) : (
-        <ScreenHeader title={format(month, 'MMMM')} subtitle={format(month, 'yyyy')} toolbar />
+        <ScreenHeader title={format(month, 'MMMM')} subtitle={format(month, 'yyyy')} />
       )}
       <ScrollView
-        contentContainerStyle={{ paddingTop: space.sm, paddingBottom: space.xxl }}
+        style={wide ? pageBand.scroll : undefined}
+        contentContainerStyle={{ paddingTop: wide ? 0 : space.sm, paddingBottom: space.xxl }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.ink2} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
-        <PageColumn width={wide ? layout.frame + 48 : layout.calendar}>
+        <PageColumn fit="full">
           {wide ? (
             // Desktop: the month, bare on the canvas, and the chosen day's plan beside it, taking
             // the room. No panel, no legend: the selected day is the focus.
-            <View className="mx-6 mt-2 flex-row items-start gap-14">
+            <View className="mx-6 flex-row items-start gap-8">
               <View style={{ width: MONTH_WIDTH }}>{grid}</View>
               <View className="min-w-0 flex-1">{agenda}</View>
             </View>

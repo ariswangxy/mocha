@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { HeaderAction, PageFrame, ScreenHeader, SheetHeader } from '@/components/ScreenHeader';
+import { HeaderAction, PageColumn, pageBand, pageBody, PageFrame, ScreenHeader, SheetHeader } from '@/components/ScreenHeader';
 import { PetAvatar } from '@/components/PetAvatar';
 import { MochaCat } from '@/components/MochaCat';
 import { petSubtitle } from '@/lib/pet';
@@ -26,7 +26,7 @@ import { confirmAction, notify } from '@/lib/confirm';
 import { ensurePermission, remindersSupported, syncNotifications } from '@/lib/notifications';
 import { useData } from '@/lib/store';
 import { STAGES, type FosterStage, type Memory, type MemoryCategory, type Pet } from '@/lib/types';
-import { layout, space } from '@/theme';
+import { space } from '@/theme';
 import { useWide } from '@/lib/useWide';
 
 // Empty fields ask for what belongs there ("Add age"), never show example values that could
@@ -130,32 +130,38 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
   return (
     <KeyboardAvoidingView className="bg-background flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {mode === 'settings' ? (
-        <ScreenHeader title="Settings" frame={layout.thread} />
+        <ScreenHeader title="Settings" />
       ) : mode === 'pet' ? (
         editing ? (
           <ScreenHeader
             title="Edit profile"
-            frame={layout.thread}
             trailing={
-              <View className="flex-row items-center gap-5">
+              <>
                 <HeaderAction quiet label="Cancel" onPress={cancelEdit} />
                 <HeaderAction label="Save" onPress={save} disabled={saving || !dirty} />
-              </View>
+              </>
             }
           />
-        ) : null
+        ) : (
+          // Her page has a title like every page: her name, with Edit on its row. Her portrait and
+          // details open the page below it.
+          <ScreenHeader
+            title={pet ? text('name') || 'Your foster cat' : 'Profile'}
+            trailing={pet ? <HeaderAction quiet label="Edit" onPress={() => setEditing(true)} /> : null}
+          />
+        )
       ) : editing ? (
         <SheetHeader title="Edit profile" cancelLabel="Cancel" onCancel={cancelEdit} onSave={save} canSave={!saving && dirty} />
       ) : (
         <SheetHeader title="Profile" cancelLabel="Close" onSave={pet ? () => setEditing(true) : undefined} saveLabel="Edit" />
       )}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: page ? 56 : space.xxl }}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={wide ? pageBand.scroll : undefined} contentContainerStyle={{ paddingBottom: page ? 56 : space.xxl }}>
         {error ? <Notice text={error} tone="error" /> : null}
 
         {/* Until her record has loaded there is nothing to edit: a form of placeholders here
             could be saved over the real profile. */}
         {!pet ? (
-          <View className={page ? 'mx-auto mt-10 w-full px-10' : 'mx-6 mt-6'} style={page ? { maxWidth: layout.thread + 80 } : undefined}>
+          <View className={wide ? undefined : 'mx-6 mt-6'} style={wide ? pageBody('reading') : undefined}>
             {loadError ? (
               <LoadError title="Couldn't load the profile" message={loadError} onRetry={load} inset={0} />
             ) : (
@@ -176,10 +182,10 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
         {loadError ? <Notice text={`Couldn't refresh the profile. ${loadError}`} tone="error" /> : null}
 
         {editing ? (
-        // Editing keeps the plain form, at a form's width.
-        <View style={wide ? { width: '100%', maxWidth: page ? layout.thread + 80 : 640, alignSelf: 'center', paddingHorizontal: page ? 16 : 0 } : undefined}>
+        // Editing keeps the plain form, on the page column.
+        <PageColumn fit="reading">
         {/* Who she is, compact: her avatar, her name, one line of details, where you are together. */}
-        <View className="mx-6 mt-2 flex-row items-center gap-4">
+        <View className={cn('mx-6 flex-row items-center gap-4', !wide && 'mt-2')}>
           <PetAvatar size={64} />
           <View className="min-w-0 flex-1">
             <Text className={cn('font-voice-semibold text-pet-name', !text('name') && 'text-ink-2')} numberOfLines={1}>
@@ -268,25 +274,19 @@ export function ProfileView({ mode }: { mode: 'sheet' | 'pet' | 'settings' }) {
 
         {/* 4. Account settings (desktop: their own page) */}
         {mode === 'sheet' ? <SettingsSection name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} /> : null}
-        </View>
+        </PageColumn>
         ) : mode === 'settings' ? (
-          <PageFrame width={layout.thread}>
+          <PageFrame fit="reading">
             <SettingsSection page name={name} setName={setName} onError={setError} onReset={() => bump(['chat'])} />
           </PageFrame>
         ) : mode === 'pet' ? (
-          <PageFrame width={layout.thread}>
-            {/* Who she is: the page's title and its one focal point. */}
-            <View className="flex-row items-center gap-4 pt-10">
+          <PageFrame fit="reading">
+            {/* Who she is, under the page's title (her name): her portrait and her details. */}
+            <View className="flex-row items-center gap-4">
               <PetAvatar size={64} />
-              <View className="min-w-0 flex-1">
-                <Text role="heading" aria-level={1} className={cn('text-title font-semibold', !text('name') && 'text-ink-2')} numberOfLines={1}>
-                  {text('name') || 'Your foster cat'}
-                </Text>
-                <Text className="text-body-sm text-ink-2 mt-0.5">
-                  {[details, text('weight'), journey].filter(Boolean).join(' · ') || 'Add her details'}
-                </Text>
-              </View>
-              <TextButton label="Edit" tone="quiet" onPress={() => setEditing(true)} />
+              <Text className="text-body-sm text-ink-2 min-w-0 flex-1">
+                {[details, text('weight'), journey].filter(Boolean).join(' · ') || 'Add her details'}
+              </Text>
             </View>
             {text('notes') ? <Text className="text-body-sm text-ink-2 mt-4">{text('notes')}</Text> : null}
             <JourneyBar current={stageIndex} arrived={value('arrival_date') ? formatDay(value('arrival_date') as string) : ''} />
@@ -550,11 +550,11 @@ function MemorySection({ memories, onChanged, onError, className, page }: { memo
     return (
       <>
         {instructions.length ? (
-          <Section title="From the rescue and vet" plain className="mx-0 mt-12">
+          <Section title="From the rescue and vet" plain className="mx-0">
             {instructions.map((m) => row(m, true))}
           </Section>
         ) : null}
-        <Section title="What Mocha remembers" plain className="mx-0 mt-12">
+        <Section title="What Mocha remembers" plain className="mx-0">
           {rest.length === 0 ? (
             <View className="my-2 flex-row items-center gap-3">
               <MochaCat size={36} crop="head" mood="listen" still />
@@ -722,12 +722,12 @@ function SettingsSection({ name, setName, onError, onReset, className, page }: {
   if (page) {
     return (
       <>
-        <Section title="Account" className="mx-0 mt-2">
+        <Section title="Account" className="mx-0 mt-0">
           {nameRow}
           {accountRow}
           {remindersRow}
         </Section>
-        <Section title="Advanced" className="mx-0 mt-12">
+        <Section title="Advanced" className="mx-0">
           {serverRow}
           <Row label="Conversation" last>
             <TextButton label="Start fresh" tone="danger" onPress={reset} />
@@ -781,7 +781,7 @@ function JourneyBar({ current, arrived }: { current: number; arrived: string }) 
 /** Desktop, her page: who to call, a row each, with a quiet Call where there is a number. */
 function CallList({ fields }: { fields: (Field & { value: string })[] }) {
   return (
-    <Section title="Who to call" plain className="mx-0 mt-12">
+    <Section title="Who to call" plain className="mx-0">
       {fields.map((f) => {
         const call = f.contact ? phoneLink(f.value) : null;
         return (

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SheetHeader } from '@/components/ScreenHeader';
+import { PageColumn, pageBand, SheetHeader } from '@/components/ScreenHeader';
+import { useWide } from '@/lib/useWide';
 import { Choice, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
@@ -86,46 +87,51 @@ export default function TaskSheet() {
     });
   };
 
+  // Desktop: an editor is a page like any other, its body at a readable width (see PageFit).
+  const wide = useWide();
+
   return (
     <KeyboardAvoidingView className="bg-background flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <SheetHeader title={editing ? (completed ? 'Completed task' : 'Task') : 'New task'} onSave={save} canSave={!!title.trim() && !saving && !loading} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxl }}>
-        {error ? <Notice text={error} tone="error" /> : null}
-        <TitleField value={title} onChangeText={setTitle} placeholder="Buy litter, prep the safe room…" autoFocus={!editing && !params.title} label="Task" />
-        <Section>
-          <Row label="Due date" last={!hasDate}>
-            <View className="flex-row items-center gap-2.5">
-              {hasDate ? <DateTimeField mode="date" value={dueDate} onChange={setDueDate} /> : null}
-              <Toggle value={hasDate} onChange={setHasDate} label="Due date" />
-            </View>
-          </Row>
-          {hasDate ? (
-            <>
-              <Row label="Time">
-                <View className="flex-row items-center gap-2.5">
-                  {hasTime ? <DateTimeField mode="time" value={dueTime} onChange={setDueTime} /> : null}
-                  <Toggle value={hasTime} onChange={setHasTime} label="Time" />
-                </View>
-              </Row>
-              <Row label="Repeat" last>
-                <Choice label="Repeat" options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
-              </Row>
-            </>
+      <ScrollView keyboardShouldPersistTaps="handled" style={wide ? pageBand.scroll : undefined} contentContainerStyle={{ paddingBottom: space.xxl }}>
+        <PageColumn fit="reading">
+          {error ? <Notice text={error} tone="error" /> : null}
+          <TitleField value={title} onChangeText={setTitle} placeholder="Buy litter, prep the safe room…" autoFocus={!editing && !params.title} label="Task" />
+          <Section>
+            <Row label="Due date" last={!hasDate}>
+              <View className="flex-row items-center gap-2.5">
+                {hasDate ? <DateTimeField mode="date" value={dueDate} onChange={setDueDate} /> : null}
+                <Toggle value={hasDate} onChange={setHasDate} label="Due date" />
+              </View>
+            </Row>
+            {hasDate ? (
+              <>
+                <Row label="Time">
+                  <View className="flex-row items-center gap-2.5">
+                    {hasTime ? <DateTimeField mode="time" value={dueTime} onChange={setDueTime} /> : null}
+                    <Toggle value={hasTime} onChange={setHasTime} label="Time" />
+                  </View>
+                </Row>
+                <Row label="Repeat" last>
+                  <Choice label="Repeat" options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
+                </Row>
+              </>
+            ) : null}
+          </Section>
+          {hasDate && hasTime ? (
+            <Text className="text-meta text-ink-2 mx-6 mt-2">
+              {remindersSupported ? "You'll get a reminder at this time." : 'Reminders arrive on your phone, in the Mocha app.'}
+            </Text>
           ) : null}
-        </Section>
-        {hasDate && hasTime ? (
-          <Text className="text-meta text-ink-2 mx-6 mt-2">
-            {remindersSupported ? "You'll get a reminder at this time." : 'Reminders arrive on your phone, in the Mocha app.'}
-          </Text>
-        ) : null}
-        <Section title="Notes" plain>
-          <Textarea value={notes} onChangeText={setNotes} placeholder="Details" accessibilityLabel="Notes" />
-        </Section>
-        {editing ? (
-          <View className="mx-6 mt-6 items-start">
-            <TextButton label="Delete task" tone="danger" onPress={remove} />
-          </View>
-        ) : null}
+          <Section title="Notes" plain>
+            <Textarea value={notes} onChangeText={setNotes} placeholder="Details" accessibilityLabel="Notes" />
+          </Section>
+          {editing ? (
+            <View className="mx-6 mt-6 items-start">
+              <TextButton label="Delete task" tone="danger" onPress={remove} />
+            </View>
+          ) : null}
+        </PageColumn>
       </ScrollView>
     </KeyboardAvoidingView>
   );

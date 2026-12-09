@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import { Keyboard, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { router, type Tabs } from 'expo-router';
+import { router, usePathname, type Tabs } from 'expo-router';
 import { Calendar, CalendarDays, Check, CircleCheck, MessageCircle, Settings, type LucideIcon } from 'lucide-react-native';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,9 +23,9 @@ const ICONS: Record<string, LucideIcon> = {
   tasks: CircleCheck,
 };
 
-/** Desktop: an inset sidebar. Phones: a bottom bar. Same routes, same icons, same tab events. */
+/** Phones: the bottom bar. Desktop: none here; the sidebar is part of the app shell (app/_layout.tsx). */
 export function TabBar(props: TabBarProps) {
-  return useWide() ? <Sidebar {...props} /> : <BottomBar {...props} />;
+  return useWide() ? null : <BottomBar {...props} />;
 }
 
 /** The tab routes with what every bar needs: the label, whether it's current, and a press that respects `tabPress`. */
@@ -113,26 +113,44 @@ function BottomBar(props: TabBarProps) {
 // ---------------------------------------------------------------------------------------------
 // Desktop
 
+/** The sidebar's places and where each lives. */
+const PLACES = [
+  { name: 'index', label: 'Chat', href: '/' },
+  { name: 'calendar', label: 'Calendar', href: '/calendar' },
+  { name: 'tasks', label: 'Tasks', href: '/tasks' },
+] as const;
+type Href = (typeof PLACES)[number]['href'] | '/pet' | '/settings';
+
 /**
  * The sidebar, on the warm-neutral ground, and nothing more than it needs: the wordmark, the
  * three places, the cat's own page (her portrait as its icon, her name as its label), and
  * Settings at the foot. No group labels, counts or notes; those live on the pages themselves.
+ * It sits in the app shell, outside every screen, so it never moves when the page changes.
  */
-function Sidebar(props: TabBarProps) {
-  const all = useTabs(props);
-  const tabs = all.filter((t) => t.name in ICONS);
-  const petTab = all.find((t) => t.name === 'pet');
-  const settingsTab = all.find((t) => t.name === 'settings');
+export function Sidebar() {
+  const pathname = usePathname();
+  // An editor opened from a page keeps that page lit.
+  const onPage = PLACES.some((p) => p.href === pathname) || pathname === '/pet' || pathname === '/settings';
+  const [last, setLast] = useState<string>(onPage ? pathname : '/');
+  if (onPage && last !== pathname) setLast(pathname);
+  const current = onPage ? pathname : last;
+  // Going somewhere from an open editor closes it first, rather than stacking a second set of
+  // tabs on top of it. Instant: a page-wide cross-fade showed both pages at once.
+  const go = (href: Href) => {
+    if (pathname === href) return;
+    if (router.canDismiss()) router.dismissAll();
+    router.navigate(href);
+  };
   const { data: pet, loading } = usePetState();
   return (
-    <View className="bg-rail px-3 pb-3 pt-4" style={{ width: layout.sidebar }}>
+    <View className="bg-rail px-3 pb-3 pt-4" style={{ width: layout.sidebar, flexShrink: 0 }} testID="rail">
       <View className="h-7 flex-row items-center gap-2 px-2" accessibilityRole="header">
         <BrandMark size={20} />
         <Text className="text-body-sm font-semibold">Mocha</Text>
       </View>
       <View className="mt-5 gap-px" role="tablist" aria-orientation="vertical">
-        {tabs.map(({ key, name, ...t }) => (
-          <NavItem key={key} {...t} tab icon={SIDEBAR_ICONS[name] ?? t.icon} />
+        {PLACES.map((p) => (
+          <NavItem key={p.name} label={p.label} tab icon={SIDEBAR_ICONS[p.name]} current={current === p.href} onPress={() => go(p.href)} />
         ))}
       </View>
       <View className="gap-px">
@@ -146,13 +164,13 @@ function Sidebar(props: TabBarProps) {
             label={pet?.name?.trim() || 'Your foster cat'}
             accessibilityLabel={pet?.name ? `${pet.name}'s profile` : 'Profile'}
             avatar
-            current={petTab?.current}
-            onPress={petTab?.onPress ?? (() => router.push('/profile'))}
+            current={current === '/pet'}
+            onPress={() => go('/pet')}
           />
         )}
       </View>
       <View className="flex-1" />
-      <NavItem label="Settings" accessibilityLabel="Settings and account" icon={Settings} current={settingsTab?.current} onPress={settingsTab?.onPress ?? (() => router.push('/profile'))} />
+      <NavItem label="Settings" accessibilityLabel="Settings and account" icon={Settings} current={current === '/settings'} onPress={() => go('/settings')} />
     </View>
   );
 }

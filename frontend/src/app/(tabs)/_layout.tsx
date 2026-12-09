@@ -2,8 +2,7 @@ import { Platform, View } from 'react-native';
 import { Tabs, useIsFocused } from 'expo-router';
 import { RouteError } from '@/components/States';
 import { TabBar } from '@/components/TabBar';
-import { useWide } from '@/lib/useWide';
-import { colors, layout, radius, shadow } from '@/theme';
+import { colors } from '@/theme';
 
 /** A tab that fails to load (a dropped connection mid-switch) shows a retry screen. */
 export const ErrorBoundary = RouteError;
@@ -12,42 +11,20 @@ export const ErrorBoundary = RouteError;
  * Web keeps every visited tab mounted, stacked behind the current one. Take the others out of
  * the page entirely (display: none), so nothing of theirs (Mocha, the composer, a ticked row)
  * can show through, catch a click or join a view transition. State is kept; only this tab shows.
- * On desktop the scene is also the canvas: white paper inset from the window, resting on the rail.
  */
 function TabScene({ children }: { children: React.ReactNode }) {
   const focused = useIsFocused();
-  const wide = useWide();
-  return (
-    <View style={[{ flex: 1, display: focused ? 'flex' : 'none' }, wide && styles.canvas]}>{children}</View>
-  );
+  return <View style={{ flex: 1, display: focused ? 'flex' : 'none' }}>{children}</View>;
 }
 
-const styles = {
-  canvas: {
-    marginTop: layout.canvasInset,
-    marginRight: layout.canvasInset,
-    marginBottom: layout.canvasInset,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-    backgroundColor: colors.bg,
-    boxShadow: shadow.canvas,
-  },
-} as const;
-
 export default function TabsLayout() {
-  const wide = useWide();
-  // Desktop: the tab bar becomes the rail, and each screen lays out its own column in the white
-  // workspace (see PageColumn), so its top bar can run the full width.
+  // Phones: the bottom bar. Desktop: no bar here; the sidebar and the canvas belong to the app
+  // shell (app/_layout.tsx), around every route, and each screen lays out its own column.
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
       screenLayout={Platform.OS === 'web' ? ({ children }) => <TabScene>{children}</TabScene> : undefined}
-      screenOptions={{
-        headerShown: false,
-        tabBarPosition: wide ? 'left' : 'bottom',
-        // Desktop: the window is the rail's grey, and each page is a canvas on it (see TabScene).
-        sceneStyle: { backgroundColor: wide ? colors.rail : colors.bg },
-      }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Chat' }} />
       <Tabs.Screen name="calendar" options={{ title: 'Calendar' }} />

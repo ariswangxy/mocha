@@ -5,7 +5,7 @@ import { ArrowUp, BellPlus, Cat, EyeOff, House, Stethoscope } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { RescuePin, RescuePinError } from '@/components/RescuePin';
-import { PageColumn, ScreenHeader } from '@/components/ScreenHeader';
+import { PageColumn, pageBand, pageBody, ScreenHeader } from '@/components/ScreenHeader';
 import { AssistantMessage, FadeIn, FailedMessage, Intro, Notice, ProposalCard, Suggestions, TypingDots, UserMessage, WELCOME_BEATS, type Prompt } from '@/components/Chat';
 import { transitionName, withViewTransition } from '@/lib/motion';
 import { api, ApiError } from '@/lib/api';
@@ -17,7 +17,7 @@ import { useData } from '@/lib/store';
 import { useWide } from '@/lib/useWide';
 import type { DataKind, FeedItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { colors, layout, shadow, space } from '@/theme';
+import { colors, shadow, space } from '@/theme';
 
 /** Fresh accounts: onboarding starts as a conversation. */
 const ONBOARDING_REPLIES: Prompt[] = [
@@ -241,8 +241,8 @@ export default function AgentScreen() {
 
   return (
     <View className="bg-background flex-1">
-      {/* Desktop: the title in the thread's column, nothing beside it; phones keep the memory count. */}
-      <ScreenHeader title="Chat" subtitle={wide ? undefined : subtitle} toolbar frame={layout.thread} />
+      {/* Desktop: the title on the page column's row, like every page; phones keep the memory count. */}
+      <ScreenHeader title="Chat" subtitle={subtitle} />
       {/* Phones: the rescue's note under the header, out of the way while typing. */}
       {wide || showWelcome || composing ? null : pinned ? (
         <View className="mt-3"><RescuePin text={pinned.content} /></View>
@@ -260,10 +260,14 @@ export default function AgentScreen() {
           // The empty conversation: the question, the composer right under it, then what to try,
           // centred in the workspace. The composer moves to the foot once the conversation starts.
           // Two units with one break between them: Mocha and the question (the focal point), then the
-          // composer with its prompts tucked under it. The cluster sits at the optical centre, a little
-          // above the middle, on the same 640px edges the conversation keeps.
-          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingTop: space.xl, paddingBottom: space.xxl + space.xl * 2 }} keyboardShouldPersistTaps="handled">
-            <PageColumn width={layout.chat}>
+          // composer with its prompts tucked under it, on the same edges the conversation keeps.
+          // The group sits at the optical centre, a little above the middle of the room under the title.
+          <ScrollView
+            style={wide ? pageBand.scroll : undefined}
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingTop: space.xl, paddingBottom: space.xxl + space.xl * 2 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <PageColumn fit="centred">
               {actionError ? <Notice text={actionError} tone="error" /> : null}
               <Intro petName={pet?.name} listening={composing || draft.trim().length > 0} />
               <FadeIn delay={WELCOME_BEATS.composer} duration={480}>
@@ -277,6 +281,7 @@ export default function AgentScreen() {
           <View style={{ flex: 1 }}>
           <FlatList
             inverted
+            style={wide ? pageBand.scroll : undefined}
             data={rows}
             keyExtractor={(r) => String(r.id)}
             renderItem={renderItem}
@@ -287,7 +292,8 @@ export default function AgentScreen() {
             // One reading column, centred in the workspace. Desktop: a short conversation reads from
             // the top, under the header. Inverted, so paddingBottom is the visual top: 40px clears the fade.
             contentContainerStyle={[
-              { paddingTop: space.sm, paddingBottom: space.lg + space.md, width: '100%', maxWidth: layout.chat, alignSelf: 'center' },
+              { paddingTop: space.sm, paddingBottom: space.lg + space.md },
+              wide ? pageBody('centred', true) : { width: '100%' },
               wide && { flexGrow: 1, justifyContent: 'flex-end' },
             ]}
             keyboardDismissMode="interactive"
@@ -298,7 +304,9 @@ export default function AgentScreen() {
           {/* And at the foot: replies pass softly behind the composer's edge rather than ending at a line. */}
           <View pointerEvents="none" className="absolute inset-x-0 bottom-0 h-6" style={bottomFade} />
           </View>
-          <PageColumn width={layout.chat}>{composer}</PageColumn>
+          <View style={wide ? pageBand.fixed : undefined}>
+            <PageColumn fit="centred">{composer}</PageColumn>
+          </View>
           </>
         )}
       </KeyboardAvoidingView>

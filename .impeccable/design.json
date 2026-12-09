@@ -505,15 +505,19 @@
       },
       {
         "name": "sidebar",
-        "value": "224px"
+        "value": "240px"
       },
       {
-        "name": "content",
-        "value": "760px"
+        "name": "page",
+        "value": "800px"
       },
       {
-        "name": "calendar",
-        "value": "1040px"
+        "name": "page-gutter",
+        "value": "32px"
+      },
+      {
+        "name": "page-top",
+        "value": "40px"
       },
       {
         "name": "phone-column-web",
@@ -576,7 +580,7 @@
       "refersTo": "nav-rail",
       "description": "Oatmeal rail with cocoa text: name plate, three places (active is a flat tint), the rescue's pinned note under a hairline.",
       "html": "<nav class=\"ds-rail\"><div class=\"ds-rail-plate\"><span class=\"ds-rail-av\"></span><div><b>Biscuit</b><small>Settling in · Day 4 together</small></div></div><a class=\"ds-rail-item ds-rail-item--on\" href=\"#\">Mocha</a><a class=\"ds-rail-item\" href=\"#\">Calendar</a><a class=\"ds-rail-item\" href=\"#\">Tasks</a><div class=\"ds-rail-pin\"><small><i></i>Pinned by the rescue</small><p>Vet: dewormer dose on day 7, then a recheck.</p></div></nav>",
-      "css": ".ds-rail { width: 224px; background: #F1ECE5; padding: 24px 12px 14px; display: grid; gap: 2px; font-family: 'Hanken Grotesk', system-ui, sans-serif; } .ds-rail-plate { display: flex; gap: 12px; align-items: center; padding: 8px; margin-bottom: 22px; } .ds-rail-plate b { display: block; font: 600 24px/30px Literata, Georgia, serif; letter-spacing: -0.3px; color: #2E211A; } .ds-rail-plate small { font: 400 13px/18px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-rail-av { width: 44px; height: 44px; border-radius: 50%; flex: none; background: #EFE3D4; box-shadow: 0 0 0 2px #F1ECE5, 0 0 0 3px rgba(46,33,26,0.12); } .ds-rail-item { display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 12px; color: #6B5749; font: 500 15px/20px 'Hanken Grotesk', system-ui, sans-serif; text-decoration: none; } .ds-rail-item:hover { background: rgba(46,33,26,0.05); } .ds-rail-item--on, .ds-rail-item--on:hover { background: rgba(46,33,26,0.07); color: #2E211A; } .ds-rail-item:focus-visible { outline: 2px solid #2E211A; outline-offset: 2px; } .ds-rail-pin { margin-top: 24px; padding: 16px 12px 0; border-top: 1px solid rgba(46,33,26,0.12); } .ds-rail-pin small { display: flex; align-items: center; gap: 8px; font: 500 12px/16px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-rail-pin i { width: 7px; height: 7px; border-radius: 50%; background: #6B5749; } .ds-rail-pin p { margin: 6px 0 0; font: 400 15px/22px 'Hanken Grotesk', system-ui, sans-serif; color: #2E211A; }"
+      "css": ".ds-rail { width: 240px; background: #F1ECE5; padding: 24px 12px 14px; display: grid; gap: 2px; font-family: 'Hanken Grotesk', system-ui, sans-serif; } .ds-rail-plate { display: flex; gap: 12px; align-items: center; padding: 8px; margin-bottom: 22px; } .ds-rail-plate b { display: block; font: 600 24px/30px Literata, Georgia, serif; letter-spacing: -0.3px; color: #2E211A; } .ds-rail-plate small { font: 400 13px/18px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-rail-av { width: 44px; height: 44px; border-radius: 50%; flex: none; background: #EFE3D4; box-shadow: 0 0 0 2px #F1ECE5, 0 0 0 3px rgba(46,33,26,0.12); } .ds-rail-item { display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 12px; color: #6B5749; font: 500 15px/20px 'Hanken Grotesk', system-ui, sans-serif; text-decoration: none; } .ds-rail-item:hover { background: rgba(46,33,26,0.05); } .ds-rail-item--on, .ds-rail-item--on:hover { background: rgba(46,33,26,0.07); color: #2E211A; } .ds-rail-item:focus-visible { outline: 2px solid #2E211A; outline-offset: 2px; } .ds-rail-pin { margin-top: 24px; padding: 16px 12px 0; border-top: 1px solid rgba(46,33,26,0.12); } .ds-rail-pin small { display: flex; align-items: center; gap: 8px; font: 500 12px/16px 'Hanken Grotesk', system-ui, sans-serif; color: #6B5749; } .ds-rail-pin i { width: 7px; height: 7px; border-radius: 50%; background: #6B5749; } .ds-rail-pin p { margin: 6px 0 0; font: 400 15px/22px 'Hanken Grotesk', system-ui, sans-serif; color: #2E211A; }"
     },
     {
       "name": "Pinned Suggestion Note",
