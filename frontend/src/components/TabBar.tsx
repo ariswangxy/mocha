@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Replay } from '@/components/Motion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { usePetState } from '@/lib/pet';
+import { petTitle, usePetState } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
 import { colors, layout, shadow } from '@/theme';
@@ -156,7 +156,10 @@ export function Sidebar() {
     if (router.canDismiss()) router.dismissAll();
     router.navigate(href);
   };
-  const { data: pet, loading } = usePetState();
+  // Her name comes from the same record as her page's title (petTitle), so the two always agree.
+  const petState = usePetState();
+  const pet = petState.data;
+  const petLabel = petTitle(petState);
   return (
     <View className="bg-rail px-3 pb-3 pt-4" style={{ width: layout.sidebar, flexShrink: 0 }} testID="rail">
       <View className="h-7 flex-row items-center gap-2 px-2" accessibilityRole="header">
@@ -169,15 +172,15 @@ export function Sidebar() {
         ))}
       </View>
       <View className="gap-px">
-        {loading && !pet ? (
+        {petLabel === null ? (
           <View className="h-8 flex-row items-center gap-2.5 px-2" aria-label="Loading">
             <Skeleton className="bg-well size-[18px] rounded-full" />
             <Skeleton className="bg-well h-3 w-2/5 rounded-full" />
           </View>
         ) : (
           <NavItem
-            label={pet?.name?.trim() || 'Your foster cat'}
-            accessibilityLabel={pet?.name ? `${pet.name}'s profile` : 'Profile'}
+            label={petLabel}
+            accessibilityLabel={pet?.name?.trim() ? `${petLabel}'s profile` : 'Profile'}
             avatar
             current={current === '/pet'}
             onPress={() => go('/pet')}

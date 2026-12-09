@@ -19,6 +19,7 @@ import { Sidebar } from '@/components/TabBar';
 import { ConfirmHost } from '@/components/ConfirmHost';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
+import { PetProvider } from '@/lib/pet';
 import { loadServerUrl } from '@/lib/api';
 import { syncNotifications } from '@/lib/notifications';
 
@@ -107,6 +108,7 @@ function Gate() {
   if (state.status === 'signedOut') return <SignIn />;
   return (
     <DataProvider key={state.username}>
+      <PetProvider>
       <NotificationSync />
       <Shell>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} screenLayout={sheetLayout}>
@@ -116,6 +118,7 @@ function Gate() {
           <Stack.Screen name="task" options={{ presentation: 'modal', contentStyle: sheet }} />
         </Stack>
       </Shell>
+      </PetProvider>
     </DataProvider>
   );
 }

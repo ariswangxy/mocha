@@ -11,7 +11,7 @@ import { FadeIn } from '@/components/Motion';
 import { transitionName, withViewTransition } from '@/lib/motion';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { useMemoriesState, usePet } from '@/lib/pet';
+import { useMemoriesState, usePetState } from '@/lib/pet';
 import { phoneLink } from '@/lib/phone';
 import { LoadError } from '@/components/States';
 import { useData } from '@/lib/store';
@@ -60,7 +60,8 @@ export default function AgentScreen() {
   // The first send moves the composer from the welcome to the foot of the conversation, a new
   // field; if you were typing in it, the new one takes the focus so you can carry on.
   const [refocus, setRefocus] = useState(false);
-  const pet = usePet();
+  const petState = usePetState();
+  const pet = petState.data;
   const memoriesState = useMemoriesState();
   const memories = memoriesState.data;
   const tempId = useRef(-1);
@@ -224,7 +225,9 @@ export default function AgentScreen() {
     }
   };
 
-  const showWelcome = loaded && shown.length === 0 && !thinking && !failed && !loadError;
+  // The welcome asks after her by name: it waits for her record too, so its question is never
+  // the nameless one for a frame before her name arrives.
+  const showWelcome = loaded && !petState.loading && shown.length === 0 && !thinking && !failed && !loadError;
   useEffect(() => {
     welcoming.current = showWelcome;
   }, [showWelcome]);
@@ -255,7 +258,7 @@ export default function AgentScreen() {
         <View className="mt-3"><RescuePinError onRetry={memoriesState.retry} /></View>
       ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {!loaded ? (
+        {!loaded || (petState.loading && shown.length === 0) ? (
           <View className="flex-1 items-center justify-center" accessibilityLabel="Loading the conversation"><ActivityIndicator color={colors.ink2} /></View>
         ) : showLoadError ? (
           <View className="flex-1 items-center justify-center">
