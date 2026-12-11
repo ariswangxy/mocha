@@ -86,6 +86,8 @@ export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'pa
  * one frame, with nothing else moving. Screen readers hear "Loading".
  */
 function Title({ title, className, box }: { title: string | null; className: string; box?: string }) {
+  // No title (a sheet whose content names itself): the space, without an empty heading.
+  if (title === '') return <View className={box} />;
   if (title !== null)
     return (
       <Text role="heading" aria-level={1} className={cn(box, className)} numberOfLines={1}>

@@ -160,7 +160,7 @@ export const motion = {
  * Rhythm inside the body: `section` between sections, `heading` under a section's heading,
  * `related` between related items.
  */
-export const layout = { wideMin: 860, sidebar: 240, canvasInset: 8, page: 800, readable: 680, gutter: 32, top: 24, inset: 24, section: 32, heading: 16, related: 8 } as const;
+export const layout = { wideMin: 860, sidebar: 240, canvasInset: 8, page: 800, readable: 680, profile: 1120, gutter: 32, top: 24, inset: 24, section: 32, heading: 16, related: 8 } as const;
 
 /** Each category's tone: its ink is the dot and label, its tint the fill of an event. */
 export const categoryTone: Record<string, Tone> = { vet: 'sky', medication: 'rose', care: 'sage', foster: 'caramel', other: 'neutral' };
