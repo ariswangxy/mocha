@@ -1,20 +1,34 @@
 import { Platform, View } from 'react-native';
 import { Tabs, useIsFocused } from 'expo-router';
+import { ScreenActive } from '@/components/Motion';
 import { RouteError } from '@/components/States';
 import { TabBar } from '@/components/TabBar';
+import '@/lib/motion';
 import { colors } from '@/theme';
 
 /** A tab that fails to load (a dropped connection mid-switch) shows a retry screen. */
 export const ErrorBoundary = RouteError;
 
 /**
- * Web keeps every visited tab mounted, stacked behind the current one. Take the others out of
- * the page entirely (display: none), so nothing of theirs (Mocha, the composer, a ticked row)
- * can show through, catch a click or join a view transition. State is kept; only this tab shows.
+ * Every visited tab stays mounted behind the current one. Each tab tells its contents whether it
+ * is the one showing (ScreenActive), so loops pause while it's hidden. The web also takes the
+ * others out of the page entirely (display: none), so nothing of theirs (Mocha, the composer, a
+ * ticked row) can show through, catch a click or join a view transition; and the page shown
+ * settles in by opacity (`.mocha-page`, lib/motion.web.ts). State is kept; only this tab shows.
  */
 function TabScene({ children }: { children: React.ReactNode }) {
   const focused = useIsFocused();
-  return <View style={{ flex: 1, display: focused ? 'flex' : 'none' }}>{children}</View>;
+  return (
+    <ScreenActive value={focused}>
+      {Platform.OS === 'web' ? (
+        <View className="mocha-page" style={{ flex: 1, display: focused ? 'flex' : 'none' }}>
+          {children}
+        </View>
+      ) : (
+        children
+      )}
+    </ScreenActive>
+  );
 }
 
 export default function TabsLayout() {
@@ -23,7 +37,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
-      screenLayout={Platform.OS === 'web' ? ({ children }) => <TabScene>{children}</TabScene> : undefined}
+      screenLayout={({ children }) => <TabScene>{children}</TabScene>}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Chat' }} />

@@ -16,13 +16,13 @@ import { colors, fonts, shadow, type } from '@/theme';
  */
 
 /** A titled group of rows, set straight on the page between hairlines: no box. */
-export function Section({ title, children, plain, className }: { title?: string; children: ReactNode; plain?: boolean; className?: string }) {
+export function Section({ title, children, plain, className, large }: { title?: string; children: ReactNode; plain?: boolean; className?: string; large?: boolean }) {
   // Sections sit a section gap (32px) apart; desktop puts 16px between a heading and its content.
   const wide = useWide();
   return (
     <View className={cn('mx-6 mt-8', className)}>
       {title ? (
-        <Text role="heading" aria-level={2} className={cn('text-section font-semibold', wide ? 'mb-4' : 'mb-2')}>
+        <Text role="heading" aria-level={2} className={cn(large ? 'text-heading' : 'text-section', 'font-semibold', wide || large ? 'mb-4' : 'mb-2')}>
           {title}
         </Text>
       ) : null}

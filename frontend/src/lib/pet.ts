@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { differenceInCalendarDays } from 'date-fns';
 import { api } from './api';
 import { fromYmd } from './dates';
@@ -41,10 +41,58 @@ function useFetched<T>(key: string, fetcher: () => Promise<T>, version: number):
   return { data, loading: !settled, error, retry: () => setAttempt((n) => n + 1), set };
 }
 
-/** The foster cat, with loading and error state. */
-export function usePetState(): Fetched<Pet> {
+/** The foster cat as every screen sees her: one record, so the rail, titles and avatars agree. */
+export interface PetState extends Fetched<Pet> {
+  /** Put a record the server just returned (a save) in place now, before the refetch lands. */
+  set: (pet: Pet) => void;
+}
+
+const PetCtx = createContext<PetState | null>(null);
+
+/**
+ * Holds her record for the signed-in account (it sits inside DataProvider, which is keyed by the
+ * account, so it starts empty for each one). Fetched once at sign-in and again whenever `pet` is
+ * bumped; a refetch keeps the record it has, so nothing that shows her name ever falls back to a
+ * placeholder once it has loaded. A screen that mounts later reads it in its first render.
+ */
+export function PetProvider({ children }: { children: ReactNode }) {
   const { versions } = useData();
-  return useFetched('pet', api.getPet, versions.pet);
+  const [state, setState] = useState<{ data: Pet | null; error: string | null; settled: boolean }>({ data: null, error: null, settled: false });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    api
+      .getPet()
+      .then((data) => { if (live) setState({ data, error: null, settled: true }); })
+      .catch((e) => { if (live) setState((s) => ({ ...s, error: (e as Error).message, settled: true })); });
+    return () => { live = false; };
+  }, [versions.pet, attempt]);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const set = useCallback((data: Pet) => setState({ data, error: null, settled: true }), []);
+  const value = useMemo(
+    () => ({ data: state.data, loading: !state.settled, error: state.error, retry, set }),
+    [state, retry, set],
+  );
+  return createElement(PetCtx.Provider, { value }, children);
+}
+
+/** The foster cat, with loading and error state. The same record everywhere (see PetProvider). */
+export function usePetState(): PetState {
+  const ctx = useContext(PetCtx);
+  if (!ctx) throw new Error('usePetState outside PetProvider');
+  return ctx;
+}
+
+/**
+ * What to call her where a title or label needs a name: her name once it is known; "Your foster
+ * cat" only once her record has loaded without one; null while it is still loading (show a
+ * placeholder of the same size, never a different word); "Profile" when it couldn't load.
+ */
+export function petTitle({ data, loading }: Pick<Fetched<Pet>, 'data' | 'loading'>): string | null {
+  const name = data?.name?.trim();
+  if (name) return name;
+  if (data) return 'Your foster cat';
+  return loading ? null : 'Profile';
 }
 
 /** What Mocha remembers, with loading and error state. */

@@ -1,14 +1,21 @@
+import { motion } from '@/theme';
+
 // react-dom ships no types here; this is the one function needed, to commit the change synchronously.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { flushSync } = require('react-dom') as { flushSync: (update: () => void) => void };
 
+const curve = (c: readonly number[]) => `cubic-bezier(${c.join(', ')})`;
+
 /*
- * Mocha's web motion: view transitions for changes of place (welcome to conversation, tab to
- * tab, rows reflowing, a dialog leaving), and the few keyframes that classes can't express.
- * Every piece falls back to an instant change: no API, reduced motion, or a hidden tab.
+ * Mocha's web motion: view transitions for changes of place (welcome to conversation, rows
+ * reflowing, a dialog leaving), and the few keyframes that classes can't express. Every piece
+ * falls back to an instant change: no API, reduced motion, or a hidden tab.
  */
 
 const CSS = `
+/* A transition draws snapshots over the page; clicks go through them to the live page, so
+   nothing waits for an animation to finish. */
+::view-transition { pointer-events: none; }
 ::view-transition-group(root) { animation-duration: 200ms; }
 ::view-transition-old(root), ::view-transition-new(root) {
   animation-duration: 200ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -27,9 +34,16 @@ const CSS = `
 .mocha-ripple { animation: mocha-ripple 560ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes mocha-ripple { from { opacity: 0.45; transform: scale(1); } to { opacity: 0; transform: scale(2.4); } }
 
+/* A page or sheet settling in: the arriving page only (the one leaving is already gone, so two
+   pages never show at once), by opacity alone, so nothing on it moves. It restarts each time the
+   page is shown again, because a hidden tab is display: none. */
+.mocha-page { animation: mocha-page-in ${motion.page}ms ${curve(motion.outQuint)}; }
+@keyframes mocha-page-in { from { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   .mocha-ripple { animation: none; opacity: 0; }
+  .mocha-page { animation-duration: ${motion.reduced}ms; }
 }
 `;
 

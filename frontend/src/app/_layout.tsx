@@ -19,6 +19,7 @@ import { Sidebar } from '@/components/TabBar';
 import { ConfirmHost } from '@/components/ConfirmHost';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DataProvider, useData } from '@/lib/store';
+import { PetProvider } from '@/lib/pet';
 import { loadServerUrl } from '@/lib/api';
 import { syncNotifications } from '@/lib/notifications';
 
@@ -109,18 +110,30 @@ function Gate() {
   if (state.status === 'signedOut') return <SignIn />;
   return (
     <DataProvider key={state.username}>
+      <PetProvider>
       <NotificationSync />
       <Shell>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} screenLayout={sheetLayout}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" options={{ presentation: 'modal', contentStyle: sheet }} />
           <Stack.Screen name="event" options={{ presentation: 'modal', contentStyle: sheet }} />
           <Stack.Screen name="task" options={{ presentation: 'modal', contentStyle: sheet }} />
         </Stack>
       </Shell>
+      </PetProvider>
     </DataProvider>
   );
 }
+
+/**
+ * Web: a sheet (an editor, the profile) settles in by opacity like a page does (`.mocha-page`,
+ * lib/motion.web.ts); the tabs do their own (app/(tabs)/_layout.tsx). Phones present sheets natively.
+ */
+const sheetLayout =
+  Platform.OS === 'web'
+    ? ({ route, children }: { route: { name: string }; children: React.ReactElement }) =>
+        route.name === '(tabs)' ? children : <View className="mocha-page" style={{ flex: 1 }}>{children}</View>
+    : undefined;
 
 /**
  * Desktop: the application shell, laid out once around every route (the tabs, the editors), so

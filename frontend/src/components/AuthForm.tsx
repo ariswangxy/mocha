@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { FadeIn, Notice } from '@/components/Chat';
+import { Notice } from '@/components/Chat';
+import { FadeIn } from '@/components/Motion';
 import { PillButton } from '@/components/Form';
 import { Caption } from '@/components/Type';
 import { api } from '@/lib/api';

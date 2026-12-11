@@ -4,16 +4,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { usePet } from '@/lib/pet';
 import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
-import { layout, motion, type } from '@/theme';
-import { useReduceMotion } from './MochaCat';
+import { layout, motion } from '@/theme';
+import { useReduceMotion } from '@/lib/reduceMotion';
 import { PetAvatar } from './PetAvatar';
 
 type ScreenHeaderProps = {
-  title: string;
+  /** null: the title isn't known yet (her name, loading). A placeholder holds its place and size. */
+  title: string | null;
   /** One quiet line under a page title (a count, the year). Pages only. */
   subtitle?: string;
   /** Sheets: the action on the left, usually Cancel or Close. */
@@ -56,9 +58,7 @@ export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'pa
     return (
       <View className="border-border min-h-14 flex-row items-center border-b px-6">
         <View className="min-w-20 items-start">{leading}</View>
-        <Text role="heading" aria-level={1} className="text-body flex-1 text-center font-semibold" numberOfLines={1}>
-          {title}
-        </Text>
+        <Title box="flex-1" className="text-body text-center font-semibold" title={title} />
         <View className="min-w-20 items-end">{trailing}</View>
       </View>
     );
@@ -71,13 +71,35 @@ export function ScreenHeader({ title, subtitle, leading, trailing, variant = 'pa
     <View className="bg-background border-border border-b" style={{ paddingTop: insets.top }}>
       <View className="min-h-14 flex-row items-center gap-4 px-6 py-2">
         <View className="min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-3">
-          <Text role="heading" aria-level={1} className="text-heading font-semibold" numberOfLines={1}>
-            {title}
-          </Text>
+          <Title className="text-heading font-semibold" title={title} />
           {subtitle ? <Caption text={subtitle} /> : null}
         </View>
         {end}
       </View>
+    </View>
+  );
+}
+
+/**
+ * A screen's title, a level-1 heading. While it isn't known (`null`) it keeps its line, in the same
+ * type so the height can't change, and a quiet bar sits on it; the real words replace the bar in
+ * one frame, with nothing else moving. Screen readers hear "Loading".
+ */
+function Title({ title, className, box }: { title: string | null; className: string; box?: string }) {
+  // No title (a sheet whose content names itself): the space, without an empty heading.
+  if (title === '') return <View className={box} />;
+  if (title !== null)
+    return (
+      <Text role="heading" aria-level={1} className={cn(box, className)} numberOfLines={1}>
+        {title}
+      </Text>
+    );
+  return (
+    <View className={box}>
+      <Text role="heading" aria-level={1} aria-label="Loading" className={className} numberOfLines={1}>
+        {'\u00a0'}
+      </Text>
+      <Skeleton pointerEvents="none" className="absolute left-0 w-32 rounded-full" style={{ top: '30%', height: '40%' }} />
     </View>
   );
 }
@@ -145,15 +167,14 @@ export function SheetHeader({ title, onSave, saveLabel = 'Save', canSave = true,
  * right of the same row, centred on the title's line without making it taller. The body starts
  * one section gap below. No caption and no rule.
  */
-function DesktopHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+function DesktopHeader({ title, actions }: { title: string | null; actions?: ReactNode }) {
   return (
     <View
       style={[pageBand.fixed, { paddingHorizontal: layout.gutter, paddingTop: layout.top, paddingBottom: layout.section }]}
       className="flex-row items-start gap-4"
       testID="page-header"
     >
-      {/* An empty title (her name, not loaded yet) keeps the line's height: nothing shifts when it arrives. */}
-      <Text role="heading" aria-level={1} className="text-title min-w-0 flex-1 font-semibold" style={{ minHeight: type.title.lineHeight }} numberOfLines={1}>{title}</Text>
+      <Title box="min-w-0 flex-1" className="text-title font-semibold" title={title} />
       {actions ? <View className="h-8 flex-row items-center gap-5">{actions}</View> : null}
     </View>
   );
