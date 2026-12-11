@@ -260,7 +260,8 @@ export default function AgentScreen() {
         <View className="mt-3"><RescuePinError onRetry={memoriesState.retry} /></View>
       ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {!loaded || (petState.loading && shown.length === 0) ? (
+        {/* Wait for her record too: the cat here is drawn in her coat, so nothing else may flash in first. */}
+        {!loaded || petState.loading ? (
           <View className="flex-1 items-center justify-center" accessibilityLabel="Loading the conversation"><ActivityIndicator color={colors.ink2} /></View>
         ) : showLoadError ? (
           <View className="flex-1 items-center justify-center">

@@ -175,23 +175,6 @@ export const categoryLabel: Record<string, string> = {
 };
 
 /**
- * The cat's coat as three colours, from the free-text coat field ("Brown tabby", "Black and
- * white"), for the avatar. Falls back to cocoa, caramel and cream.
- */
-export function coatColors(coat: string | null | undefined): [string, string, string] {
-  const c = (coat ?? '').toLowerCase();
-  if (/tortie|tortoise/.test(c)) return ['#2A1E19', '#B5642E', '#4A3226'];
-  if (/calico/.test(c)) return ['#FBF6EE', '#C9783A', '#2A1E19'];
-  if (/orange|ginger|red|marmalade/.test(c)) return ['#C9783A', '#E3A469', '#A85A26'];
-  if (/grey|gray|blue|silver/.test(c)) return ['#6F7378', '#A5A8AC', '#53575C'];
-  if (/black and white|tuxedo/.test(c)) return ['#1F1B19', '#F7F3EC', '#1F1B19'];
-  if (/white|cream/.test(c)) return ['#F7F1E6', '#E6D8C2', '#F7F1E6'];
-  if (/black/.test(c)) return ['#1F1B19', '#3A322E', '#1F1B19'];
-  if (/tabby|brown/.test(c)) return ['#A47450', '#EAD3B4', '#5A3B26'];
-  return ['#5B3A24', '#C9935E', '#8A5A35'];
-}
-
-/**
  * The same tokens under the names React Native Reusables components use (`bg-primary`,
  * `text-muted-foreground`, `border-input`...). tailwind.config.js and src/lib/theme.ts both read
  * this, so a colour is only ever written once, above.

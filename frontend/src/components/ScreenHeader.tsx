@@ -11,7 +11,7 @@ import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
 import { layout, motion } from '@/theme';
 import { useReduceMotion } from '@/lib/reduceMotion';
-import { PetAvatar } from './PetAvatar';
+import { PetAvatar } from './PetCat';
 
 type ScreenHeaderProps = {
   /** null: the title isn't known yet (her name, loading). A placeholder holds its place and size. */

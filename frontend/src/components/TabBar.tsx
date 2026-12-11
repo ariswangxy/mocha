@@ -13,7 +13,7 @@ import { useWide } from '@/lib/useWide';
 import { cn, focusRing } from '@/lib/utils';
 import { colors, layout, shadow } from '@/theme';
 import { BrandMark } from './BrandMark';
-import { PetAvatar } from './PetAvatar';
+import { PetAvatar } from './PetCat';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 

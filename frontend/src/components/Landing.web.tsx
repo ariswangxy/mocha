@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { useFonts } from 'expo-font';
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
 import { Fraunces_500Medium } from '@expo-google-fonts/fraunces/500Medium';
 import { AuthForm, useServerHealth, type AuthMode, type AuthTone } from '@/components/AuthForm';
+import { CatFigure, type CatMood } from '@/components/CatCharacter';
 import { KittenScene, LANDING_ART_CSS } from '@/components/LandingArt.web';
 import { MochaFigure } from '@/components/MochaCat';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useAuth } from '@/lib/auth';
+import { rememberCoat, useAuth } from '@/lib/auth';
+import { appearanceFromTraits } from '@/lib/catAppearance';
+import { NAMED_COATS } from '@/lib/catTraits';
+import { useReduceMotion } from '@/lib/reduceMotion';
 import { colors } from '@/theme';
 
 /** The public page's own palette: a picture book's paper, cocoa ink, terracotta, butter and olive. */
@@ -50,7 +55,8 @@ const TONE: AuthTone = {
 /**
  * Mocha's public landing page (web): a transparent bar with Log in and Create account, a hero
  * that pairs the headline and the demo with an illustrated kitten, and one working preview of a
- * conversation. Logging in and creating an account happen in dialogs over the page.
+ * conversation, all in the first screen; below it, the cat in any coat ("Does this look like your
+ * cat?"). Logging in and creating an account happen in dialogs over the page.
  */
 export function Landing() {
   // Until the faces arrive the page shows in fallbacks (Georgia, the system sans), never blank.
@@ -108,6 +114,7 @@ export function Landing() {
         </header>
 
         <main>
+          <div className="lp-fold">
           <section className="lp-hero" aria-labelledby="lp-title">
             <div className="lp-copy">
               <h1 id="lp-title" className="lp-h1">
@@ -150,6 +157,9 @@ export function Landing() {
           </section>
 
           <Preview />
+          </div>
+
+          <CoatShowcase onCreate={canSignUp ? () => setDialog('signup') : null} />
         </main>
       </div>
 
@@ -269,6 +279,153 @@ function Preview() {
   );
 }
 
+/** The swatch for a named coat: its fur and the pattern's mark, in a 22px disc. */
+function Swatch({ id }: { id: (typeof NAMED_COATS)[number]['id'] }) {
+  const coat = NAMED_COATS.find((c) => c.id === id)!;
+  const a = appearanceFromTraits(coat.traits);
+  const m = a.coat.markings;
+  return (
+    <svg className="lp-swatch" viewBox="0 0 22 22" aria-hidden="true">
+      <defs>
+        <clipPath id={`lp-sw-${id}`}><circle cx="11" cy="11" r="11" /></clipPath>
+      </defs>
+      <g clipPath={`url(#lp-sw-${id})`}>
+        <rect width="22" height="22" fill={a.coat.fur} />
+        {m.kind === 'stripes' ? <path d="M3 4 L9 16 M9 1 L15 13 M15 -2 L21 10 M-2 10 L3 20" stroke={m.color} strokeWidth="2.2" strokeLinecap="round" /> : null}
+        {m.kind === 'patches' ? <><path d="M-1 -1 H11 C11 6 7 10 -1 10 Z" fill={m.colors[0]} /><path d="M23 9 C15 9 12 15 14 23 H23 Z" fill={m.colors[1]} /></> : null}
+        {m.kind === 'mask' ? <ellipse cx="11" cy="18" rx="9" ry="7" fill={m.color} /> : null}
+        {coat.traits.pattern === 'tuxedo' ? <path d="M5 23 C6 15 8.5 12 11 12 C13.5 12 16 15 17 23 Z" fill={a.coat.chest ?? a.coat.muzzle} /> : null}
+      </g>
+      {/* A hairline rim, drawn over the fur so a pale coat still reads against the paper. */}
+      <circle cx="11" cy="11" r="10.5" fill="none" stroke="rgba(56, 34, 25, 0.28)" strokeWidth="1" />
+    </svg>
+  );
+}
+
+type CoatId = (typeof NAMED_COATS)[number]['id'];
+
+/**
+ * "Does this look like your cat?": the app's own cat character, big, in whichever coat you pick.
+ * She repaints in place (her breathing, blinking and tail carry on), smiles and hops when you
+ * choose, glances at a swatch you point at, and dozes off if left alone. The swatches are the
+ * coats the app draws. A pick is remembered, so an account made from here starts its cat with it.
+ */
+function CoatShowcase({ onCreate }: { onCreate: (() => void) | null }) {
+  const [picked, setPicked] = useState<CoatId>('brown-tabby');
+  const appearance = useMemo(() => appearanceFromTraits(NAMED_COATS.find((c) => c.id === picked)!.traits), [picked]);
+  const [pleased, setPleased] = useState(0); // counts picks: restarts the little burst, and she's happy for a moment
+  const [happy, setHappy] = useState(false);
+  const [look, setLook] = useState<number | null>(null);
+  const { width } = useWindowDimensions();
+  const height = width <= 520 ? 168 : width <= 899 ? 196 : 232;
+
+  // She lives only while she's on screen, and the doze timer starts once she's been seen.
+  const stage = useRef<HTMLDivElement>(null);
+  const [onScreen, setOnScreen] = useState(false);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => {
+      setOnScreen(entry.isIntersecting);
+      if (entry.isIntersecting) setSeen(true);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!happy) return;
+    const t = setTimeout(() => setHappy(false), 900);
+    return () => clearTimeout(t);
+  }, [happy, pleased]);
+
+  const choose = (id: CoatId) => {
+    setPicked(id);
+    setPleased((n) => n + 1);
+    setHappy(true);
+    rememberCoat(NAMED_COATS.find((c) => c.id === id)!.text);
+  };
+  // She glances toward the swatch you point at (it sits below her, so she looks down at it);
+  // with reduced motion, hovering moves nothing.
+  const calm = useReduceMotion();
+  const glance = (el: HTMLElement) => {
+    const s = stage.current?.getBoundingClientRect();
+    if (!s || calm) return;
+    const r = el.getBoundingClientRect();
+    setLook(Math.max(-1, Math.min(1, (r.left + r.width / 2 - (s.left + s.width / 2)) / 220)));
+  };
+  // Arrow keys move the choice, as in any radio group; Home and End jump to the ends.
+  const group = useRef<HTMLDivElement>(null);
+  const onKey = (e: React.KeyboardEvent) => {
+    const i = NAMED_COATS.findIndex((c) => c.id === picked);
+    const n = NAMED_COATS.length;
+    const next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const j = (next + n) % n;
+    choose(NAMED_COATS[j].id);
+    group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[j]?.focus();
+  };
+
+  const mood: CatMood = happy ? 'happy' : look != null ? 'listen' : 'idle';
+  const name = NAMED_COATS.find((c) => c.id === picked)!.text;
+  return (
+    <section className="lp-coats" aria-labelledby="lp-coats-title">
+      <div className="lp-coats-head">
+        <h2 id="lp-coats-title" className="lp-h2">Does this look like your cat?</h2>
+        <p className="lp-coats-lead">Explore different coat colors and patterns to see how your cat would look in Mocha.</p>
+      </div>
+      <div className="lp-coats-stage">
+        <div ref={stage} className="lp-coats-cat" role="img" aria-label={`Mocha's cat character as a ${name.toLowerCase()} cat`}>
+          <svg className="lp-coats-wash" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true">
+            <filter id="lp-coats-wash" x="-20%" y="-20%" width="140%" height="140%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="4" result="warp" />
+              <feDisplacementMap in="SourceGraphic" in2="warp" scale="22" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            <path filter="url(#lp-coats-wash)" fill={P.butter} d="M58 150C60 82 130 34 214 38C302 42 352 92 346 156C340 214 282 236 200 234C114 232 56 212 58 150Z" />
+          </svg>
+          <svg key={pleased} className={pleased ? 'lp-coats-spark is-on' : 'lp-coats-spark'} viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M30 8 L24 15" /><path d="M36 22 L27 22" /><path d="M31 35 L25 29" />
+          </svg>
+          <div className="lp-coats-figure">
+            <CatFigure appearance={appearance} height={height} mood={mood} look={look ?? 0} still={!onScreen} doze={seen ? 16000 : undefined} />
+          </div>
+        </div>
+        <div ref={group} className="lp-swatches" role="radiogroup" aria-label="Coat" onKeyDown={onKey} onMouseLeave={() => setLook(null)}>
+          {NAMED_COATS.map((c) => {
+            const on = c.id === picked;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                tabIndex={on ? 0 : -1}
+                className="lp-coat"
+                onClick={() => choose(c.id)}
+                onMouseEnter={(e) => glance(e.currentTarget)}
+                onFocus={(e) => glance(e.currentTarget)}
+                onBlur={() => setLook(null)}
+              >
+                <Swatch id={c.id} />
+                <span>{c.text}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {onCreate ? (
+        <div className="lp-coats-cta-row">
+          <button type="button" className="lp-coats-cta" onClick={onCreate}>
+            Create your cat’s profile <span className="lp-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 const CSS = `
 .lp { min-height: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; background: ${P.paper}; color: ${P.ink}; font-family: ${FONTS.sans}; -webkit-font-smoothing: antialiased; }
 .lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
@@ -279,7 +436,9 @@ const CSS = `
 .lp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .lp-wrap { max-width: 1280px; min-height: 100%; margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px) clamp(32px, 4vw, 48px); display: flex; flex-direction: column; }
-.lp-wrap > main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: clamp(0px, 3vh, 32px); }
+.lp-wrap > main { flex: 1; display: flex; flex-direction: column; }
+/* The first screen: nav, hero and preview, centred in the window as before; the coats follow below. */
+.lp-fold { min-height: calc(100vh - 84px - clamp(32px, 4vw, 48px)); display: flex; flex-direction: column; justify-content: center; padding-bottom: clamp(0px, 3vh, 32px); }
 
 /* Navigation: transparent, on the hero's edges. */
 .lp-nav { display: flex; align-items: center; justify-content: space-between; height: 84px; }
@@ -335,6 +494,34 @@ const CSS = `
 .lp-undo { background: none; border: 0; height: 40px; padding: 0 14px; border-radius: 999px; font-family: ${FONTS.sansMedium}; font-size: 15px; color: ${P.ink2}; text-decoration: underline; text-underline-offset: 4px; }
 .lp-undo:hover { color: ${P.ink}; }
 
+/* "Does this look like your cat?": copy and its action on the left, the cat and her coats on the right. */
+.lp-coats { display: grid; grid-template-columns: 44fr 56fr; grid-template-areas: ". stage" "head stage" "cta stage" ". stage"; grid-template-rows: 1fr auto auto 1.15fr; align-items: start; column-gap: clamp(24px, 4vw, 64px); margin-top: clamp(72px, 12vh, 136px); padding-bottom: clamp(16px, 4vh, 48px); }
+.lp-coats-head { grid-area: head; }
+.lp-h2 { font-family: ${FONTS.display}; font-weight: normal; font-size: clamp(38px, 3.9vw, 58px); line-height: 1.06; letter-spacing: -0.02em; color: ${P.ink}; max-width: 9.5em; text-wrap: balance; }
+.lp-coats-lead { margin-top: clamp(16px, 1.8vw, 22px); max-width: 24em; font-size: clamp(18px, 1.35vw, 20px); line-height: 1.6; color: ${P.ink2}; }
+.lp-coats-cta-row { grid-area: cta; margin-top: clamp(24px, 2.8vw, 36px); }
+.lp-coats-cta { display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 0 28px; border: 1.5px solid ${P.button}; border-radius: 999px; background: transparent; color: ${P.ink}; font-family: ${FONTS.sansMedium}; font-size: 18px; transition: background-color 160ms ease, transform 120ms ease; }
+.lp-coats-cta:hover { background: ${P.butter}; }
+.lp-coats-cta:hover .lp-arrow { transform: translateX(4px); }
+.lp-coats-cta:active { transform: scale(0.98); }
+.lp-coats-stage { grid-area: stage; display: flex; flex-direction: column; align-items: center; }
+.lp-coats-cat { position: relative; display: flex; justify-content: center; width: min(100%, 420px); padding: 18px 0 6px; }
+.lp-coats-wash { position: absolute; inset: 0 -4% -2%; width: 108%; height: 102%; overflow: visible; }
+.lp-coats-figure { position: relative; }
+/* A little burst beside her head when she gets a new coat: three pencil strokes, drawn out and gone. */
+.lp-coats-spark { position: absolute; width: 40px; height: 40px; left: calc(50% - 118px); top: 22px; overflow: visible; pointer-events: none; }
+.lp-coats-spark path { fill: none; stroke: ${P.terracotta}; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 12; stroke-dashoffset: 12; opacity: 0; }
+.lp-coats-spark.is-on path { animation: lp-spark 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lp-coats-spark.is-on path:nth-child(2) { animation-delay: 50ms; }
+.lp-coats-spark.is-on path:nth-child(3) { animation-delay: 100ms; }
+@keyframes lp-spark { 0% { stroke-dashoffset: 12; opacity: 1; transform: translate(4px, 2px); } 55% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; transform: none; } }
+.lp-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; margin-top: 20px; }
+.lp-coat { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 10px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.22); font-family: ${FONTS.sansMedium}; font-size: 15px; color: ${P.ink}; white-space: nowrap; transition: box-shadow 160ms ease, background-color 160ms ease, transform 120ms ease; }
+.lp-coat:hover { box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.5); }
+.lp-coat[aria-checked="true"] { background: ${P.butter}; box-shadow: inset 0 0 0 1.5px ${P.button}; }
+.lp-coat:active { transform: scale(0.98); }
+.lp-swatch { width: 22px; height: 22px; flex: none; border-radius: 999px; }
+
 /* One entrance: the headline lines rise in turn, the underline draws itself, the scene settles. */
 .lp-in { animation: lp-rise 720ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .lp-in-art { animation: lp-settle 900ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both; }
@@ -350,6 +537,10 @@ const CSS = `
   .lp-art { margin: 0 auto; width: min(100%, 560px); }
   .lp-scene { max-height: none; }
   .lp-preview-wrap { margin-top: 8px; }
+  .lp-coats { grid-template-columns: 1fr; grid-template-areas: "head" "stage" "cta"; grid-template-rows: auto; justify-items: center; text-align: center; margin-top: clamp(56px, 10vh, 96px); }
+  .lp-h2, .lp-coats-lead { margin-left: auto; margin-right: auto; }
+  .lp-coats-stage { margin-top: 20px; width: 100%; }
+  .lp-coats-cta-row { margin-top: 28px; }
 }
 /* Phone: a compact bar, the headline allowed to wrap. */
 @media (max-width: 520px) {
@@ -365,12 +556,23 @@ const CSS = `
   .lp-you { max-width: 92%; font-size: 17px; }
   .lp-reply { font-size: 17px; }
   .lp-preview { border-radius: 22px; }
+  .lp-fold { min-height: calc(100vh - 68px - 32px); }
+  .lp-h2 { font-size: clamp(34px, 9.5vw, 40px); }
+  .lp-coats-lead { font-size: 17px; }
+  .lp-swatches { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 8px; }
+  .lp-coat { flex-direction: column; justify-content: center; gap: 6px; height: 68px; padding: 6px 4px; border-radius: 16px; font-size: 14px; white-space: normal; text-align: center; line-height: 1.2; }
+  .lp-coats-spark { left: calc(50% - 96px); top: 14px; }
+  .lp-coats-cta-row { width: 100%; }
+  .lp-coats-cta { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-in, .lp-in-art { animation: none; }
   .lp-followup, .lp-confirm { animation: lp-fade 200ms ease both; }
   .lp-u-mark path, .lp-check svg { animation: none; }
   .lp-arrow, .lp-action svg { transition: none; }
+  .lp-coats-spark.is-on path { animation: none; }
+  .lp-coat, .lp-coats-cta { transition: none; }
+  .lp-coat:active, .lp-coats-cta:active { transform: none; }
   @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
 }
 ${LANDING_ART_CSS}

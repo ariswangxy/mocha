@@ -14,6 +14,15 @@ type Auth = {
 
 const Ctx = createContext<Auth | null>(null);
 
+/**
+ * A coat picked on the landing page before signing up ("Does this look like your cat?"). A new
+ * account starts its cat with it; logging in or the demo leaves it alone. Null until picked.
+ */
+let pickedCoat: string | null = null;
+export function rememberCoat(text: string | null) {
+  pickedCoat = text;
+}
+
 /** Who is signed in. The token is kept on the device and sent with every request. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -46,8 +55,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signIn = useCallback<Auth['signIn']>(
-    async (mode, username, password, inviteCode) =>
-      begin(mode === 'signup' ? await api.signup(username, password, inviteCode) : await api.login(username, password)),
+    async (mode, username, password, inviteCode) => {
+      if (mode === 'login') return begin(await api.login(username, password));
+      const res = await api.signup(username, password, inviteCode);
+      if (pickedCoat) {
+        // Her coat as picked on the way in; if this fails she simply starts without one.
+        setAuth(res.token);
+        await api.updatePet({ coat: pickedCoat }).catch(() => {});
+        pickedCoat = null;
+      }
+      return begin(res);
+    },
     [begin],
   );
 

@@ -380,6 +380,14 @@ components:
     rounded: "{rounded.landing-pill}"
     padding: "0 6px 0 8px"
     height: "48px"
+  landing-coat-chip:
+    textColor: "{colors.landing-ink}"
+    rounded: "{rounded.landing-pill}"
+    padding: "0 16px 0 10px"
+    height: "44px"
+  landing-coat-chip-selected:
+    backgroundColor: "{colors.landing-butter}"
+    textColor: "{colors.landing-ink}"
   landing-check:
     backgroundColor: "{colors.landing-olive}"
     textColor: "{colors.landing-paper}"
@@ -483,7 +491,7 @@ Mocha is a small cocoa cat drawn in lightweight SVG (`components/MochaCat.tsx`):
 
 **Where Mocha appears:** the welcome (124px, `greet`: one slow blink on arrival); the thinking row (40px head, think); a success receipt (36px head, happy, only when the receipt is fresh); Tasks' "All done for today" (64px, happy) and "Nothing for today" (nap); Calendar's "A quiet day" (nap); Profile's empty memories (44px head, listen, still); the rail's mark (26px head, still). Nowhere else.
 
-**Related details:** the foster cat's own avatar (`PetAvatar`) is an SVG face in its coat colours (`coatColors`: brown tabby, ginger, black, grey and so on), with a cream muzzle, tabby stripes where the coat has them, amber eyes and slit pupils, so Biscuit never looks like Mocha. In the month grid, today wears two small cat ears above its disc (`accent` when selected, `accentSoft` otherwise).
+**Related details:** the cat is one character in many coats. `CatCharacter` is the rig (tail, breath, head, ear flick, blink, gaze, the happy and sleeping poses) and `CatLayers` paints each moving layer from an appearance. An appearance is built from independent traits (`lib/catTraits.ts`): a base coat (black, brown, orange, gray, cream, white), a pattern (solid, tabby, tuxedo, calico, tortoiseshell, colorpoint), an eye colour per eye (green, amber, blue, brown), fur length (short, medium, long), ears (standard, folded, rounded), tail (standard, fluffy, short) and body (slim, standard, round). `lib/catAppearance.ts` turns traits into paint: fur, a fine edge for pale coats, muzzle, bib, paws, ears, tail and tail tip, markings clipped to the shape they sit on (tabby stripes, calico and tortoiseshell patches, a colourpoint mask); shape traits pick from geometry tables (ears, tail, body and paws, ruff and tufts for longer fur). Every appearance shares the same rig, so every cat breathes, blinks, sways her tail, twitches an ear and dozes the same way. Mocha the brand (`MochaCat`, the mark, the landing page's hero and preview) is that rig in her own cocoa-and-cream appearance, drawn exactly as before. The foster cat (`PetCat`, `PetFigure`, `PetAvatar`) is the same rig in her coat, read from the profile's coat field (`traitsFromText`: colour and pattern words, white-patch bicolours as tuxedo, seal/blue/flame/lilac points, dilute calico and tortie, odd or named eye colours, long or medium fur, folds, bobtails, slim or round builds), and a plain soft brown when it names no coat. Nine named coats (`NAMED_COATS`: brown tabby, orange tabby, black, gray, white, tuxedo, calico, tortoiseshell, colorpoint) are the ones offered on the landing page. So the cat in the chat (welcome, thinking, replies), on the rail and on her page is visibly her, and never looks like the brand. Screens that draw her wait for her record rather than drawing a stand-in first; a coat change repaints her in place without restarting her motion. In the month grid, today wears two small cat ears above its disc (`accent` when selected, `accentSoft` otherwise).
 
 **Rules:** don't redraw, recolour or add moods to Mocha; don't give it speech bubbles, props or costumes; don't use it as decoration where it has nothing to say; Mocha's pronoun in copy is "Mocha" (and the foster cat's gender is never assumed).
 
@@ -498,7 +506,7 @@ Motion says that something arrived, moved or was done. It is soft, short and set
 - Hover and press 150 to 200ms; entrances 240 to 480ms; places changing 360 to 520ms. Nothing over 650ms except the character's idle loops.
 - Tokens: `motion` in `theme.ts` (`feedback` 150, `state` 220, `page` 180, `layout` 360, `exit` 150, `reduced` 160; `rise` 4px, `travel` 12px). The primitives that use them live in `components/Motion.tsx` (`FadeIn`, `Replay`, `Reveal`, `useFlash`, `ScreenActive`); the reduced-motion setting is read once for the whole app in `lib/reduceMotion.ts`.
 
-**Mocha moving** (`MochaCat`): layered transforms only (tail, body, head, one ear, eyes, pupils); nothing reflows. Moods ease over the settle curve. Breathing is a 1.02 scale on the body. The idle tail swishes, then rests for about 4s; the ear flicks every 6s or so; blinks are irregular. The happy hop is 3px up and settles in 420ms, with no overshoot. Loops are slow and small enough to ignore.
+**Mocha moving** (`MochaCat`): layered transforms only (tail, body, head, one ear, eyes, pupils); nothing reflows. Moods ease over the settle curve. Breathing is a 1.02 scale on the body. The idle tail swishes, then rests for about 4s; the ear flicks every 6s or so; blinks are irregular. The happy hop is 3px up and settles in 420ms, with no overshoot. Loops are slow and small enough to ignore. Closing the eyes (into smiles or sleep) is one hand-off: the open eyes squint to a slit, the closed drawing arrives over the slit, then the slit goes, so pupils never show over a closed eye and the face is never eyeless; opening runs it backwards. **Dozing:** a cat given `doze` falls asleep after that long untouched (the chat's welcome after 45s, the landing coat picker after 16s): lids over 900ms, the head sinks 2.6 units over 1400ms, breathing slows to a deep 3.2s breath, a small "z" drifts up now and then (full figure only) and an ear twitches every 9s or so. Any change (a new mood, a glance, a new coat) wakes her: lids 220ms, head 360ms.
 
 **Welcome entrance** (`WELCOME_BEATS` in `Chat.tsx`): Mocha fades up 14px over 620ms; the question at 140ms; the composer at 220ms; the prompts from 300ms, 60ms apart, each rising 6px. Fades only, never scale.
 
@@ -525,7 +533,7 @@ Motion says that something arrived, moved or was done. It is soft, short and set
 
 **Dialogs:** in, the paper fades, scales from 0.97 and rises 4px over 200ms ease-out while the scrim fades; out, a view transition sinks and fades it (150ms, the leave curve).
 
-**Reduced motion:** Mocha stands still (no breathing, tail, ear, blinks or hop; moods change instantly); `MochaNap`'s "z" is hidden; entrances become a 160ms opacity fade with no movement or delay; view transitions are skipped (instant change); the ripple is hidden; the dialog keeps only its fade; the stamp and memory mark simply appear. Pages, the month, the day's plan, revealed rows, the tab pill and "Saved" keep a 160ms fade with no slide, scale or fill. Read once for the whole app (`lib/reduceMotion.ts`: `prefers-reduced-motion` on the web, `AccessibilityInfo` on phones) and live when the setting changes.
+**Reduced motion:** Mocha stands still (no breathing, tail, ear, blinks or hop; moods, sleep and waking change instantly); `MochaNap`'s "z" and the dozing "z" are hidden; entrances become a 160ms opacity fade with no movement or delay; view transitions are skipped (instant change); the ripple is hidden; the dialog keeps only its fade; the stamp and memory mark simply appear. Pages, the month, the day's plan, revealed rows, the tab pill and "Saved" keep a 160ms fade with no slide, scale or fill. Read once for the whole app (`lib/reduceMotion.ts`: `prefers-reduced-motion` on the web, `AccessibilityInfo` on phones) and live when the setting changes.
 
 **Don't:** bounce or spring anything but the stamp; animate layout properties; move a chip or row on hover; loop anything except Mocha's idle life, and never where it can't be seen; animate history, skeleton-to-content swaps, data loading into a form or first renders of a caption; make anyone wait for an animation (view transitions let clicks through to the live page). Every view transition falls back to an instant change when the API is missing or the tab is hidden.
 
@@ -730,7 +738,7 @@ Sheets with Cancel · Title · Save. The title field, then one hairline group of
 Her page and the phone sheet share one layout: see **Her page** in the B2 direction above (it supersedes the older sheet spec that stood here). The edit form is unchanged: name, age, sex, coat and weight as fields, Stage as the registry `Select`, Arrival as a date with a switch, Notes as a textarea, then Rescue, Contact and Vet.
 
 ### Pet Avatar
-A Lucide cat outline (stroke 1.75, half the disc's size, in `ink-2`) on an `accent-soft` disc, with a 2px ring of the colour it sits on and a 1px hairline beyond. One component everywhere (`PetAvatar`): 36px in the sidebar, 38px in the phone top bar, 64px on the profile. While her record loads it is a plain disc.
+The foster cat's head and shoulders (the character's `portrait` crop, in her coat) on an `accent-soft` disc, with a 2px ring of the colour it sits on and a 1px hairline beyond. One component everywhere (`PetAvatar`): 20px on the sidebar's nav row, 32px in the phone top bar, 64px beside the edit form, 104px (80px on phones) on her page, where she blinks and flicks an ear; elsewhere she holds still. While her record loads it is a plain disc.
 
 ### App Mark
 The same "M" is the app's mark everywhere outside the app: the app icon (cream `#F6EDE2` Literata 600 "M" on full-bleed cocoa `#2E211A`), the favicon (the same on a cocoa disc), the Android adaptive icon (cream "M" inside the safe zone over cocoa) and its monochrome variant. The web page's background and theme colour are the cream door `#FAF6F0`, set in `public/index.html` so loading never flashes white. The Android notification accent is `ink-2` `#6B5749`, never caramel.
@@ -820,13 +828,13 @@ The app is Expo / React Native Web, styled with NativeWind v4 (Tailwind CSS v3) 
 
 ## Public Landing Page (web, unauthenticated)
 
-**Scope.** This world governs only the public web landing page that a signed-out visitor sees: `frontend/src/components/Landing.web.tsx` (palette `P`, faces `FONTS`, page CSS), `frontend/src/components/LandingArt.web.tsx` (the kitten scene, palette `C`) and the landing `tone` of `frontend/src/components/AuthForm.tsx` (the Log in and Create account dialogs). The signed-in app's North Star, cream door, Literata and Hanken Grotesk, the One Magnet Rule and every other app rule above do not govern this page; this page's paper, terracotta, butter, olive, ochre, Fraunces and DM Sans never enter the app. Tokens for this world are the `landing-` entries in the frontmatter. Shared across the line, as built: Mocha the character (`MochaFigure`, drawn exactly as in the app), the app's brick (`brick`) for errors, and the registry `Dialog` shell.
+**Scope.** This world governs only the public web landing page that a signed-out visitor sees: `frontend/src/components/Landing.web.tsx` (palette `P`, faces `FONTS`, page CSS), `frontend/src/components/LandingArt.web.tsx` (the kitten scene, palette `C`) and the landing `tone` of `frontend/src/components/AuthForm.tsx` (the Log in and Create account dialogs). The signed-in app's North Star, cream door, Literata and Hanken Grotesk, the One Magnet Rule and every other app rule above do not govern this page; this page's paper, terracotta, butter, olive, ochre, Fraunces and DM Sans never enter the app. Tokens for this world are the `landing-` entries in the frontmatter. Shared across the line, as built: Mocha the character (`MochaFigure`, drawn exactly as in the app, and `CatFigure` in the coat picker), the app's brick (`brick`) for errors, and the registry `Dialog` shell.
 
 ### Overview
 
 **Creative North Star: "The Picture Book"**
 
-Fostering, told like a picture book: one illustrated scene and one honest line, then the product doing its job in a working preview. The page is warm paper with cocoa ink. A large serif headline in two lines carries a single hand-drawn ochre pencil underline; beside it a black kitten painted in gouache and coloured pencil stretches across a terracotta striped cushion toward an olive toy mouse, with no frame and no ground, its butter wash bleeding straight into the paper. Below, one wide butter panel holds a real exchange; pressing its reminder button sets the reminder in place and Mocha confirms.
+Fostering, told like a picture book: one illustrated scene and one honest line, then the product doing its job in a working preview. The page is warm paper with cocoa ink. A large serif headline in two lines carries a single hand-drawn ochre pencil underline; beside it a black kitten painted in gouache and coloured pencil stretches across a terracotta striped cushion toward an olive toy mouse, with no frame and no ground, its butter wash bleeding straight into the paper. Below, one wide butter panel holds a real exchange; pressing its reminder button sets the reminder in place and Mocha confirms. Further down, "Does this look like your cat?" lets a visitor try the cat in nine coats and carry the one they pick into a new account.
 
 The page is flat paper. Colour is spent on paint (the illustration), one panel (butter), one mark (ochre), one icon (terracotta) and one sign of done (olive). Everything a visitor operates is cocoa: the filled pill, the outlined pill, the text link.
 
@@ -836,6 +844,7 @@ The page is flat paper. Colour is spent on paint (the illustration), one panel (
 - One butter panel, the only filled surface at rest.
 - An unframed painted illustration that moves only while it is on screen.
 - Pills for every action; no cards, no feature grid.
+- One interactive cat below the fold: the app's own character, repainted in the coat you pick.
 
 ### Colors
 
@@ -864,7 +873,7 @@ A picture-book palette: warm paper and cocoa ink do the work; terracotta, butter
 - **Edge** (`landing-edge`, cocoa ink at 12%): the dialog's hairline edge.
 
 #### Named Rules
-**The One Butter Panel Rule.** At rest, the preview panel is the only filled surface on the page. Butter appears elsewhere only as a state (hover on the outlined pill, text selection) or as paint inside the illustration.
+**The One Butter Panel Rule.** At rest, the preview panel is the only filled surface on the page. Butter appears elsewhere only as a state (hover on the outlined pills, the selected coat chip, text selection) or as paint (the illustration, the wash behind the coat picker's cat).
 
 **The Pencil Underline Rule.** Ochre is one hand-drawn underline under one phrase of the headline. Never text, fill, border or icon.
 
@@ -879,6 +888,7 @@ A picture-book palette: warm paper and cocoa ink do the work; terracotta, butter
 
 #### Hierarchy
 - **Display** (`landing-display`): the headline, two lines that never wrap above 520px. Below 520px it is allowed to wrap and drops to clamp(40px, 11.5vw, 48px) at a 1.05 line height.
+- **Section headline:** "Does this look like your cat?", Fraunces 400 at clamp(38px, 3.9vw, 58px) (clamp(34px, 9.5vw, 40px) below 520px), 1.06 line height, -0.02em, balanced over at most 9.5em. Its lead is the Lead style at max 24em (17px below 520px).
 - **Title** (`landing-title`): the dialog titles, "Log in" and "Create your account".
 - **Wordmark** (`landing-wordmark`): "Mocha" beside the cat mark; 22px below 520px.
 - **Lead** (`landing-lead`): the supporting paragraph, max 30em, in `landing-ink-2`.
@@ -889,17 +899,18 @@ A picture-book palette: warm paper and cocoa ink do the work; terracotta, butter
 - **Caption** (`landing-caption`): a field's hint or problem under it.
 
 #### Named Rules
-**The Two Faces Rule.** Fraunces sets only the headline (400), the wordmark and the dialog titles (500). DM Sans sets everything else, 500 for anything pressed and for field labels, 400 for reading. Neither Literata nor Hanken Grotesk appears on this page.
+**The Two Faces Rule.** Fraunces sets only the headline and the section headline (400), the wordmark and the dialog titles (500). DM Sans sets everything else, 500 for anything pressed and for field labels, 400 for reading. Neither Literata nor Hanken Grotesk appears on this page.
 
 ### Layout
 
-One column at most 1280px wide, with a side gutter of `landing-gutter` and a bottom pad of clamp(32px, 4vw, 48px); the main area fills the window's height and centres its content, so the first viewport holds the nav, the hero and the preview at 1440 x 900.
+One column at most 1280px wide, with a side gutter of `landing-gutter` and a bottom pad of clamp(32px, 4vw, 48px); the hero and preview together (`.lp-fold`) fill the window's height under the nav and centre their content, so the first viewport holds the nav, the hero and the preview at 1440 x 900; the coat picker follows below the fold.
 
 - **Nav:** 84px tall and transparent: the 30px cat head and wordmark at the left, Log in and Create account at the right, 8px apart.
 - **Hero:** a 48 / 52 grid, copy left and the illustration right, vertically centred, with a column gap of clamp(16px, 2vw, 32px). The lead sits clamp(20px, 2.4vw, 28px) under the headline; the action row clamp(24px, 2.8vw, 36px) under the lead, the pill and its microcopy 20px apart and wrapping. On windows wider than 1180px the illustration runs past the column into the margin by up to 90px, never far enough to clip; its height is capped at min(50vh, 460px).
 - **Preview:** a full-width butter panel clamp(16px, 3.5vh, 40px) under the hero. Inside, `landing-stack` between turns: the "you" bubble at the right (max 80%), then Mocha's 40px head beside the reply, the action slot under the reply (48px tall, so the chip and the pill swap without a shift).
-- **899px and below (tablet):** one column; the illustration under the copy, centred, at most 560px wide and uncapped in height; rows 8px apart.
-- **520px and below (phone):** the nav 68px; Log in 15px, Create account 40px tall; the headline wraps; the primary pill and its microcopy go full width, centred; the "you" bubble max 92%; the panel's corners 22px.
+- **Coat picker:** clamp(72px, 12vh, 136px) under the preview; a 44 / 56 grid, the headline, lead and CTA left (centred on the cat's height), the cat right with the chips under her (max 640px wide, 8px apart, wrapping and centred), column gap clamp(24px, 4vw, 64px). The cat is 232px tall from 1100px wide, 196px from 700px, 168px below.
+- **899px and below (tablet):** one column; the coat picker reads headline, lead, cat, chips, CTA, all centred; the illustration under the copy, centred, at most 560px wide and uncapped in height; rows 8px apart.
+- **520px and below (phone):** the nav 68px; Log in 15px, Create account 40px tall; the headline wraps; the primary pill and its microcopy go full width, centred; the coat chips become a three-column grid of 68px tiles (swatch over name, 16px corners) and the coat picker's CTA goes full width; the "you" bubble max 92%; the panel's corners 22px.
 
 ### Elevation & Depth
 
@@ -930,6 +941,9 @@ Pills for every action (`landing-pill`): the primary, the outlined Create accoun
 #### Preview Panel (signature)
 One exchange, working (`landing-preview-panel`). The "you" bubble (`landing-bubble-you`); Mocha's 40px head, listening, then happy once the reminder is set; her reply unboxed. The action pill (`landing-action-pill`): paper with a 1.5px cocoa-brown outline, an 18px terracotta bell (stroke 2) and "Remind me at 7 PM"; on hover the bell tips -12deg. Pressed, it becomes the confirmation chip (`landing-confirm-chip`): the olive check disc (`landing-check`) with its paper check drawn in, "Reminder set for 7:00 PM", and Undo; a follow-up line in `landing-ink-2` appears under the reply. Focus moves to whichever control replaced the one pressed. Nothing is saved.
 
+#### Coat Picker (signature)
+"Does this look like your cat?" One cat and nine coats, nothing else. The cat is the app's own `CatFigure` (`role="img"`, labelled with the coat she wears) standing on a butter wash painted through the same wash filter as the illustration; she starts as a brown tabby. Under her, the coats as a radio group (`landing-coat-chip`): 44px pills with a 1px inset cocoa ring at 22% (50% on hover), a 22px swatch disc (fur plus the pattern's mark, with a hairline rim so pale coats read on paper) and the coat's name in DM Sans 500 at 15px. The chosen chip fills butter with a 1.5px cocoa ring. One tab stop; arrow keys move the choice and wrap, Home and End jump to the ends. Choosing repaints her in place (same rig, her motion keeps running) and she answers with a happy moment; pointing at or focusing a chip makes her glance toward it. The CTA, "Create your cat’s profile →", is the outlined pill at the primary's 58px and 18px, opening Create account (left out when sign-up is closed); the coat last picked is saved to the new account's cat.
+
 #### Inputs / Fields (dialogs)
 `landing-input`: white, 46px, 8px corners, DM Sans 16px, placeholder `landing-placeholder`, with the label above in `landing-label` and the hint or problem below in `landing-caption`. Rings as in Elevation & Depth. The password field carries a show/hide eye in `landing-ink-2`. On a failed submit, focus goes to the first field with a problem.
 
@@ -946,8 +960,9 @@ Transparent bar; the cat mark (Mocha's head at 30px, still) and the wordmark lin
 - **Entrance, once:** the headline lines, lead, action row and preview rise 12px over 720ms (`cubic-bezier(0.16, 1, 0.3, 1)`), at 60, 160, 280, 360 and 460ms; the illustration settles from 8px and 0.985 scale over 900ms after 180ms; the ochre underline draws itself over 760ms (`cubic-bezier(0.65, 0, 0.35, 1)`) from 620ms, its second stroke from 860ms.
 - **Preview:** the chip pops in from 0.94 with a fade over 300ms; its check draws over 360ms after 120ms; the follow-up line rises over 320ms (`cubic-bezier(0.22, 1, 0.36, 1)`).
 - **States:** colour changes 160ms ease; press 0.98 over 120ms; the bell tips over 220ms.
+- **Coat picker:** the coat changes at once, with no cross-fade, while her loops run on. Choosing adds the happy pose for 900ms (smile eyes 160ms, a 3-unit hop settling over 420ms, the tail lifting) and three short terracotta pencil strokes beside her head, drawn over 620ms (`cubic-bezier(0.16, 1, 0.3, 1)`), 50ms apart, fading as they finish. A glance eases her head and eyes toward the chip. Left alone for 16s she dozes; any pick or glance wakes her. She moves only while the section is on screen.
 - **The scene:** the tail swishes (5.2s), the reaching paw bats (4.6s, after 1.2s), the mouse skids with it, and the eyes blink (6.4s, after 2s), only while the scene is on screen and the tab is visible.
-- **Reduced motion:** no entrance; the underline and check appear drawn; the chip and follow-up only fade in over 200ms; hover movements stop; the scene stands still.
+- **Reduced motion:** no entrance; the underline and check appear drawn; the chip and follow-up only fade in over 200ms; hover movements stop (the coat picker's cat no longer glances); the scene stands still. In the coat picker the coat, chip and happy pose change in one step, with no hop or strokes.
 
 ### Do's and Don'ts
 
@@ -956,7 +971,8 @@ Transparent bar; the cat mark (Mocha's head at 30px, still) and the wordmark lin
 - **Do** keep the preview panel the only filled surface at rest.
 - **Do** keep every text pair at 4.5:1 or better: `landing-ink`, `landing-ink-2` and `landing-ink-3` on paper or butter, paper on the cocoa button, `landing-placeholder` on white.
 - **Do** put the terracotta bell only on paper, where it clears 3:1.
-- **Do** run the illustration's loops only while it is on screen and the tab is visible, and stop them under reduced motion.
+- **Do** run the illustration's loops, and the coat picker cat's, only while they are on screen and the tab is visible, and stop them under reduced motion.
+- **Do** offer only the coats the app draws (`NAMED_COATS`), and draw them with the app's own character, never a picture made for the page.
 - **Do** keep an errored field's brick edge when it takes focus, with the paper gap and cocoa ring outside.
 
 #### Don't:
