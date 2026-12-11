@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { PageColumn, pageBand, SheetHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { Choice, DateTimeField, Row, Section, TextButton, TitleField, Toggle } from '@/components/Form';
+import { Reveal } from '@/components/Motion';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { Notice } from '@/components/Chat';
@@ -104,8 +105,7 @@ export default function TaskSheet() {
                 <Toggle value={hasDate} onChange={setHasDate} label="Due date" />
               </View>
             </Row>
-            {hasDate ? (
-              <>
+            <Reveal show={hasDate} animate={!loading}>
                 <Row label="Time">
                   <View className="flex-row items-center gap-2.5">
                     {hasTime ? <DateTimeField mode="time" value={dueTime} onChange={setDueTime} /> : null}
@@ -115,14 +115,13 @@ export default function TaskSheet() {
                 <Row label="Repeat" last>
                   <Choice label="Repeat" options={RECURRENCES} value={recurrence} onChange={setRecurrence} />
                 </Row>
-              </>
-            ) : null}
+            </Reveal>
           </Section>
-          {hasDate && hasTime ? (
+          <Reveal show={hasDate && hasTime} animate={!loading}>
             <Text className="text-meta text-ink-2 mx-6 mt-2">
               {remindersSupported ? "You'll get a reminder at this time." : 'Reminders arrive on your phone, in the Mocha app.'}
             </Text>
-          ) : null}
+          </Reveal>
           <Section title="Notes" plain>
             <Textarea value={notes} onChangeText={setNotes} placeholder="Details" accessibilityLabel="Notes" />
           </Section>

@@ -11,12 +11,14 @@ import { PageColumn, pageBand, ScreenHeader } from '@/components/ScreenHeader';
 import { useWide } from '@/lib/useWide';
 import { MonthGrid, monthRange } from '@/components/MonthGrid';
 import { MochaNap } from '@/components/MochaCat';
+import { Replay } from '@/components/Motion';
 import { LoadError, SkeletonRows } from '@/components/States';
 import { api } from '@/lib/api';
 import { dayLabel, fromYmd, timeLabel, today, ymd } from '@/lib/dates';
+import { travel } from '@/lib/motionLogic';
 import { useData } from '@/lib/store';
 import type { Occurrence } from '@/lib/types';
-import { categoryColor, categoryLabel, colors, space } from '@/theme';
+import { categoryColor, categoryLabel, colors, motion, space } from '@/theme';
 
 const REPEAT: Record<string, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
 
@@ -29,6 +31,12 @@ export default function CalendarScreen() {
   const { versions } = useData();
   const wide = useWide(); // desktop: the month and the chosen day side by side
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
+  // Which way the last month change went (-1 back, 1 forward): the new month slides in from that side.
+  const [direction, setDirection] = useState(0);
+  const goTo = (m: Date) => {
+    setDirection(travel(month, m));
+    setMonth(m);
+  };
   const [selected, setSelected] = useState(today());
   const [occ, setOcc] = useState<Occurrence[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +74,7 @@ export default function CalendarScreen() {
 
   const shift = (n: number) => {
     const m = addMonths(month, n);
-    setMonth(m);
+    goTo(m);
     setSelected(ymd(m.getMonth() === new Date().getMonth() && m.getFullYear() === new Date().getFullYear() ? new Date() : m));
   };
 
@@ -74,7 +82,7 @@ export default function CalendarScreen() {
 
   const loading = !error && loadedMonth !== ymd(month);
   const goToday = () => {
-    setMonth(startOfMonth(new Date()));
+    goTo(startOfMonth(new Date()));
     setSelected(today());
   };
 
@@ -118,17 +126,21 @@ export default function CalendarScreen() {
       </Button>
     </View>
   );
+  // A new month slides a little way in from the side it came from as it fades up.
   const grid = (
-    <MonthGrid month={month} selected={selected} marked={marked} busy={busy} onSelect={(d) => {
-      setSelected(d);
-      const m = startOfMonth(fromYmd(d));
-      if (m.getTime() !== month.getTime()) setMonth(m);
-    }} />
+    <Replay on={ymd(month)} from={{ opacity: 0, x: motion.travel * direction }}>
+      <MonthGrid month={month} selected={selected} marked={marked} busy={busy} onSelect={(d) => {
+        setSelected(d);
+        const m = startOfMonth(fromYmd(d));
+        if (m.getTime() !== month.getTime()) goTo(m);
+      }} />
+    </Replay>
   );
 
-  // The chosen day: its title and the one way to add something, then its plan.
+  // The chosen day: its title and the one way to add something, then its plan. Choosing another
+  // day brings its plan up in place.
   const agenda = (
-    <>
+    <Replay on={selected} from={{ opacity: 0, y: motion.rise }}>
       <View className={cn('flex-row items-center gap-3', wide ? 'mb-4' : 'mb-3 min-h-11')}>
         <Text role="heading" aria-level={2} className="text-section flex-1 font-semibold">
           {agendaTitle(selected)}
@@ -181,7 +193,7 @@ export default function CalendarScreen() {
           </Pressable>
         ))
       )}
-    </>
+    </Replay>
   );
 
   return (

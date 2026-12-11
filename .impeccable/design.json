@@ -842,6 +842,46 @@
         "value": "prefers-reduced-motion: reduce",
         "purpose": "Landing only. No entrance; underline and check appear drawn; chip and follow-up fade over 200ms; hover movement stops; scene still.",
         "scope": "landing"
+      },
+      {
+        "name": "feedback",
+        "value": "150ms",
+        "purpose": "A press or a toggle acknowledged; the sidebar highlight easing between places."
+      },
+      {
+        "name": "state",
+        "value": "220ms",
+        "purpose": "A value or selection changing in place: the chosen day, the day's plan, a revealed editor row, the tab pill."
+      },
+      {
+        "name": "page",
+        "value": "180ms",
+        "purpose": "A page or sheet settling in by opacity alone (.mocha-page); the page it replaces is already gone."
+      },
+      {
+        "name": "layout",
+        "value": "360ms",
+        "purpose": "Content moving: a new memory rising in, the journey segment filling."
+      },
+      {
+        "name": "exit",
+        "value": "150ms",
+        "purpose": "Leaving, on the leave curve cubic-bezier(0.4, 0, 1, 1): quicker than arriving."
+      },
+      {
+        "name": "reduced",
+        "value": "160ms",
+        "purpose": "The plain fade that replaces movement under reduced motion."
+      },
+      {
+        "name": "travel",
+        "value": "12px",
+        "purpose": "How far a new month slides in from the side it came from."
+      },
+      {
+        "name": "rise",
+        "value": "4px",
+        "purpose": "How far a revealed row rises as it fades in."
       }
     ],
     "breakpoints": [
