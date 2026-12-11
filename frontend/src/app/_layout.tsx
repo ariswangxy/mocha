@@ -4,7 +4,6 @@ import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PortalHost } from '@rn-primitives/portal';
-import { useFonts } from 'expo-font';
 // Per-weight imports keep unused font files out of the bundle.
 import { HankenGrotesk_400Regular } from '@expo-google-fonts/hanken-grotesk/400Regular';
 import { HankenGrotesk_500Medium } from '@expo-google-fonts/hanken-grotesk/500Medium';
@@ -22,6 +21,7 @@ import { DataProvider, useData } from '@/lib/store';
 import { PetProvider } from '@/lib/pet';
 import { loadServerUrl } from '@/lib/api';
 import { syncNotifications } from '@/lib/notifications';
+import { FontGate } from '@/lib/fonts';
 
 // Web only: the browser's own surfaces (text selection, the caret, scrollbars) in the app's colours.
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -39,20 +39,22 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 /** Anything that fails to render below here gets a calm retry screen, not a blank page. */
 export const ErrorBoundary = RouteError;
 
+/** The app's own faces. The public web landing page has its own (Landing.web.tsx) and loads only those. */
+const APP_FONTS = {
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_600SemiBold,
+  Literata_400Regular,
+  Literata_600SemiBold,
+};
+
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
-    HankenGrotesk_400Regular,
-    HankenGrotesk_500Medium,
-    HankenGrotesk_600SemiBold,
-    Literata_400Regular,
-    Literata_600SemiBold,
-  });
   const [serverReady, setServerReady] = useState(false);
   useEffect(() => {
     loadServerUrl().finally(() => setServerReady(true));
   }, []);
 
-  if (!fontsLoaded || !serverReady) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  if (!serverReady) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
   return (
     <AuthProvider>
@@ -107,8 +109,12 @@ function Gate() {
   // Sheets lay out their own header and body (ScreenHeader, PageFit), the same as every other screen.
   const sheet = { backgroundColor: colors.bg };
   if (state.status === 'loading') return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
-  if (state.status === 'signedOut') return <SignIn />;
+  // Signed out on the web: the landing page waits only for its own faces (it holds itself until
+  // they're in), so it never waits behind the app's. The app and the native sign-in use the app's.
+  if (state.status === 'signedOut')
+    return Platform.OS === 'web' ? <SignIn /> : <FontGate fonts={APP_FONTS} ground={colors.bg}><SignIn /></FontGate>;
   return (
+    <FontGate fonts={APP_FONTS} ground={colors.bg}>
     <DataProvider key={state.username}>
       <PetProvider>
       <NotificationSync />
@@ -122,6 +128,7 @@ function Gate() {
       </Shell>
       </PetProvider>
     </DataProvider>
+    </FontGate>
   );
 }
 
