@@ -3,7 +3,7 @@ import { Linking, Platform, Pressable, View, type ViewStyle } from 'react-native
 import * as Haptics from 'expo-haptics';
 import { differenceInCalendarDays } from 'date-fns';
 import { Clock, Heart, HeartPulse, House, PawPrint, Pencil, Phone, Pin, Plus, Stethoscope, StickyNote, Utensils, type LucideIcon } from 'lucide-react-native';
-import { PetAvatar } from '@/components/PetAvatar';
+import { PetAvatar } from '@/components/PetCat';
 import { MochaCat } from '@/components/MochaCat';
 import { FadeIn, Replay } from '@/components/Motion';
 import { TextButton } from '@/components/Form';
@@ -53,7 +53,7 @@ export function ProfileHeader({ pet, wide, onEdit }: { pet: Pet; wide: boolean; 
   return (
     <View testID="profile-header">
       <View className={cn('flex-row', wide ? 'items-start gap-6' : 'items-center gap-4')}>
-        <PetAvatar size={wide ? 104 : 80} />
+        <PetAvatar size={wide ? 104 : 80} alive />
         <View className={cn('min-w-0 flex-1', wide && 'pt-2')}>
           <View className="flex-row items-center gap-2">
             <Text role="heading" aria-level={1} className={cn('font-voice-semibold text-hero min-w-0 shrink', !name && 'text-ink-2')} numberOfLines={2}>

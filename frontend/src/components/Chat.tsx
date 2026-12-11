@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { BookmarkCheck, Check, CircleExclamationPoint, Pencil, RotateCcw, Sparkles } from 'lucide-react-native';
-import { MochaCat, MochaFigure, headWidth } from './MochaCat';
+import { headWidth } from './CatCharacter';
+import { PetCat, PetFigure } from './PetCat';
 import { FadeIn, useScreenActive } from './Motion';
 import { transitionName } from '@/lib/motion';
 import { useReduceMotion } from '@/lib/reduceMotion';
@@ -78,7 +79,7 @@ export function MochaTurn({ children, mood = 'listen', className }: { children: 
   const size = useWide() ? AVATAR.wide : AVATAR.phone;
   return (
     <View className={cn(turn, 'flex-row gap-3', className)}>
-      <AvatarSlot size={size}><MochaFigure height={size} crop="head" mood={mood} still /></AvatarSlot>
+      <AvatarSlot size={size}><PetFigure height={size} crop="head" mood={mood} still /></AvatarSlot>
       {children}
     </View>
   );
@@ -341,7 +342,7 @@ function ProposalReceipt({ data, fresh }: { data: ProposalData; fresh: boolean }
     <FadeIn>
       {landed ? (
         <View className="my-3 flex-row items-center gap-2 pl-4 pr-6">
-          <MochaCat size={36} crop="head" mood="happy" />
+          <PetCat size={36} crop="head" mood="happy" />
           {lines}
         </View>
       ) : (
@@ -465,7 +466,7 @@ export function TypingDots() {
         {/* Her reply avatar's spot. Shares the welcome cat's name: on the first send she shrinks down into it. */}
         <AvatarSlot size={wide ? AVATAR.wide : AVATAR.phone}>
           <View ref={transitionName('mocha')}>
-            <MochaFigure height={wide ? AVATAR.wide : AVATAR.phone} crop="head" mood="think" />
+            <PetFigure height={wide ? AVATAR.wide : AVATAR.phone} crop="head" mood="think" />
           </View>
         </AvatarSlot>
         <View className="flex-row items-center gap-1.5 px-1" style={{ height: typeScale.message.lineHeight }}>
@@ -492,9 +493,9 @@ export function Intro({ petName, listening, look }: { petName?: string; listenin
   return (
     <View className="items-center px-6">
       <FadeIn duration={620} y={14}>
-        {/* While you type she looks down at what you're writing; on a suggestion, toward it. */}
+        {/* While you type she looks down at what you're writing; on a suggestion, toward it. Left alone, she dozes; typing wakes her. */}
         <View ref={transitionName('mocha')}>
-          <MochaFigure height={128} mood={listening || look != null ? 'listen' : 'idle'} look={look ?? 0} greet />
+          <PetFigure height={128} mood={listening || look != null ? 'listen' : 'idle'} look={look ?? 0} greet doze={45000} />
         </View>
       </FadeIn>
       <FadeIn delay={WELCOME_BEATS.question} duration={480}>

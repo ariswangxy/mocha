@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Animated, KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { HeaderAction, PageColumn, pageBand, pageBody, PageFrame, ScreenHeader, SheetHeader } from '@/components/ScreenHeader';
-import { PetAvatar } from '@/components/PetAvatar';
+import { PetAvatar } from '@/components/PetCat';
 import { Replay, useFlash } from '@/components/Motion';
 import { HeaderSkeleton, JourneyStages, ProfileHeader, ProfileSections } from '@/components/ProfileParts';
 import { petSubtitle, usePetState } from '@/lib/pet';

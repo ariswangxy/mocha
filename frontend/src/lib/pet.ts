@@ -1,6 +1,7 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { differenceInCalendarDays } from 'date-fns';
 import { api } from './api';
+import { appearanceForPet, type CatAppearance } from './catAppearance';
 import { fromYmd } from './dates';
 import { useData } from './store';
 import { STAGES, type Memory, type Pet } from './types';
@@ -93,6 +94,15 @@ export function petTitle({ data, loading }: Pick<Fetched<Pet>, 'data' | 'loading
   if (name) return name;
   if (data) return 'Your foster cat';
   return loading ? null : 'Profile';
+}
+
+/**
+ * What she looks like, from her coat field: the same look for the chat character, her avatar and
+ * her profile, repainted the moment her record changes. The plain fallback while there's none.
+ */
+export function usePetAppearance(): CatAppearance {
+  const coat = usePetState().data?.coat;
+  return useMemo(() => appearanceForPet({ coat: coat ?? '' }), [coat]);
 }
 
 /** What Mocha remembers, with loading and error state. */
