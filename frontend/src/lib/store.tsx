@@ -5,7 +5,7 @@ import type { DataKind } from './types';
  * A tiny "something changed" signal. When the agent (or a screen) modifies data,
  * it bumps that kind; screens that show it refetch. No cache library needed.
  */
-type Kind = DataKind | 'chat'; // 'chat' is client-only: the conversation was reset
+type Kind = DataKind | 'chat' | 'settings'; // client-only: the conversation was reset; your account changed
 type Versions = Record<Kind, number>;
 
 /**
@@ -18,7 +18,7 @@ type Cache = Map<string, unknown>;
 const Ctx = createContext<{ versions: Versions; bump: (kinds: Kind[]) => void; cache: Cache } | null>(null);
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [versions, setVersions] = useState<Versions>({ events: 0, tasks: 0, memories: 0, pet: 0, chat: 0 });
+  const [versions, setVersions] = useState<Versions>({ events: 0, tasks: 0, memories: 0, pet: 0, chat: 0, settings: 0 });
   const bump = useCallback((kinds: Kind[]) => {
     if (!kinds.length) return;
     setVersions((v) => {

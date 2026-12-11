@@ -1,6 +1,6 @@
-import { ProfileView } from '@/components/Profile';
+import { AccountPage } from '@/components/Profile';
 
-/** Desktop: account and advanced settings, apart from her page. */
+/** Your account and the app's settings, apart from her page: the Profile tab on phones, the account menu on desktop. */
 export default function SettingsScreen() {
-  return <ProfileView mode="settings" />;
+  return <AccountPage />;
 }
