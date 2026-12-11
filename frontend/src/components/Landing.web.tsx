@@ -331,7 +331,7 @@ type CoatId = (typeof NAMED_COATS)[number]['id'];
 function CoatShowcase({ onCreate }: { onCreate: (() => void) | null }) {
   const [picked, setPicked] = useState<CoatId>('brown-tabby');
   const appearance = LOOKS[picked];
-  const [pleased, setPleased] = useState(0); // counts picks: restarts the little burst, and she's happy for a moment
+  const [pleased, setPleased] = useState(0); // counts picks, so each one restarts her happy moment
   const [happy, setHappy] = useState(false);
   const [look, setLook] = useState<number | null>(null);
   const { width } = useWindowDimensions();
@@ -402,9 +402,6 @@ function CoatShowcase({ onCreate }: { onCreate: (() => void) | null }) {
               <feDisplacementMap in="SourceGraphic" in2="warp" scale="22" xChannelSelector="R" yChannelSelector="G" />
             </filter>
             <path filter="url(#lp-coats-wash)" fill={P.butter} d="M58 150C60 82 130 34 214 38C302 42 352 92 346 156C340 214 282 236 200 234C114 232 56 212 58 150Z" />
-          </svg>
-          <svg key={pleased} className={pleased ? 'lp-coats-spark is-on' : 'lp-coats-spark'} viewBox="0 0 40 40" aria-hidden="true">
-            <path d="M30 8 L24 15" /><path d="M36 22 L27 22" /><path d="M31 35 L25 29" />
           </svg>
           <div className="lp-coats-figure">
             <CatFigure appearance={appearance} height={height} mood={mood} look={look ?? 0} still={!onScreen} doze={seen ? 16000 : undefined} />
@@ -527,12 +524,6 @@ const CSS = `
 .lp-coats-wash { position: absolute; inset: 0 -4% -2%; width: 108%; height: 102%; overflow: visible; }
 .lp-coats-figure { position: relative; }
 /* A little burst beside her head when she gets a new coat: three pencil strokes, drawn out and gone. */
-.lp-coats-spark { position: absolute; width: 40px; height: 40px; left: calc(50% - 118px); top: 22px; overflow: visible; pointer-events: none; }
-.lp-coats-spark path { fill: none; stroke: ${P.terracotta}; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 12; stroke-dashoffset: 12; opacity: 0; }
-.lp-coats-spark.is-on path { animation: lp-spark 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.lp-coats-spark.is-on path:nth-child(2) { animation-delay: 50ms; }
-.lp-coats-spark.is-on path:nth-child(3) { animation-delay: 100ms; }
-@keyframes lp-spark { 0% { stroke-dashoffset: 12; opacity: 1; transform: translate(4px, 2px); } 55% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; transform: none; } }
 .lp-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; margin-top: 20px; }
 .lp-coat { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 10px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.22); font-family: ${FONTS.sansMedium}; font-size: 15px; color: ${P.ink}; white-space: nowrap; transition: transform 120ms ease; }
 .lp-coat:hover { box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.5); transition: box-shadow 160ms ease, transform 120ms ease; }
@@ -580,7 +571,6 @@ const CSS = `
   .lp-coats-lead { font-size: 17px; }
   .lp-swatches { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 8px; }
   .lp-coat { flex-direction: column; justify-content: center; gap: 6px; height: 68px; padding: 6px 4px; border-radius: 16px; font-size: 14px; white-space: normal; text-align: center; line-height: 1.2; }
-  .lp-coats-spark { left: calc(50% - 96px); top: 14px; }
   .lp-coats-cta-row { width: 100%; }
   .lp-coats-cta { width: 100%; justify-content: center; }
 }
@@ -589,7 +579,6 @@ const CSS = `
   .lp-followup, .lp-confirm { animation: lp-fade 200ms ease both; }
   .lp-u-mark path, .lp-check svg { animation: none; }
   .lp-arrow, .lp-action svg { transition: none; }
-  .lp-coats-spark.is-on path { animation: none; }
   .lp-coat, .lp-coat:hover, .lp-coat[aria-checked="true"], .lp-coats-cta { transition: none; }
   .lp-coat:active, .lp-coats-cta:active { transform: none; }
   @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
