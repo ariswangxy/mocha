@@ -37,6 +37,7 @@ export const colors = {
   railRaised: '#EFEBE6', // hover on the sidebar
   onRail: '#26201B', // text on the sidebar
   onRail2: '#5A5048', // inactive sidebar labels and icons: a deeper cocoa than ink2 (7.0:1)
+  avatar: '#E6DCD1', // your initial's disc: warm clay, apart from the rail and from the cat's pale disc (ink on it 12:1)
   backdrop: '#F5F2EE', // web surround of the phone-width column
   scrim: 'rgba(38, 32, 27, 0.28)', // behind a dialog
 } as const;

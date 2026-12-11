@@ -180,13 +180,13 @@ function DesktopHeader({ title, actions }: { title: string | null; actions?: Rea
   );
 }
 
-/** Phones: the cat's avatar in the header's corner opens her profile. 44px to touch. */
+/** Phones: the cat's avatar in the header's corner opens her profile, and only that (your account is the Profile tab). 44px to touch. */
 function ProfileButton() {
   const pet = usePet();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={pet?.name ? `${pet.name}'s profile, memory and settings` : 'Profile, memory and settings'}
+      accessibilityLabel={pet?.name ? `${pet.name}'s profile` : 'Your foster cat\'s profile'}
       onPress={() => {
         Haptics.selectionAsync();
         router.push('/profile');

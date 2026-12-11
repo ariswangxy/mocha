@@ -3,7 +3,8 @@ import { Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type 
 import { router } from 'expo-router';
 import { BookmarkCheck, Check, CircleExclamationPoint, Pencil, RotateCcw, Sparkles } from 'lucide-react-native';
 import { headWidth } from './CatCharacter';
-import { PetCat, PetFigure } from './PetCat';
+import { MochaCat, MochaFigure } from './MochaCat';
+import { PetFigure } from './PetCat';
 import { FadeIn, useScreenActive } from './Motion';
 import { transitionName } from '@/lib/motion';
 import { useReduceMotion } from '@/lib/reduceMotion';
@@ -79,7 +80,7 @@ export function MochaTurn({ children, mood = 'listen', className }: { children: 
   const size = useWide() ? AVATAR.wide : AVATAR.phone;
   return (
     <View className={cn(turn, 'flex-row gap-3', className)}>
-      <AvatarSlot size={size}><PetFigure height={size} crop="head" mood={mood} still /></AvatarSlot>
+      <AvatarSlot size={size}><MochaFigure height={size} crop="head" mood={mood} still /></AvatarSlot>
       {children}
     </View>
   );
@@ -342,7 +343,7 @@ function ProposalReceipt({ data, fresh }: { data: ProposalData; fresh: boolean }
     <FadeIn>
       {landed ? (
         <View className="my-3 flex-row items-center gap-2 pl-4 pr-6">
-          <PetCat size={36} crop="head" mood="happy" />
+          <MochaCat size={36} crop="head" mood="happy" />
           {lines}
         </View>
       ) : (
@@ -463,11 +464,9 @@ export function TypingDots() {
   return (
     <FadeIn duration={240} y={4}>
       <View className={cn(turn, 'flex-row gap-3')} accessibilityLabel="Mocha is thinking" accessibilityLiveRegion="polite">
-        {/* Her reply avatar's spot. Shares the welcome cat's name: on the first send she shrinks down into it. */}
+        {/* Mocha herself, in her reply avatar's spot. (The welcome is your cat, so nothing morphs into it.) */}
         <AvatarSlot size={wide ? AVATAR.wide : AVATAR.phone}>
-          <View ref={transitionName('mocha')}>
-            <PetFigure height={wide ? AVATAR.wide : AVATAR.phone} crop="head" mood="think" />
-          </View>
+          <MochaFigure height={wide ? AVATAR.wide : AVATAR.phone} crop="head" mood="think" />
         </AvatarSlot>
         <View className="flex-row items-center gap-1.5 px-1" style={{ height: typeScale.message.lineHeight }}>
           {dots.map((d, i) => (

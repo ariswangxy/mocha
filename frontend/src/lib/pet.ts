@@ -21,7 +21,7 @@ export interface Fetched<T> {
  * app's last known value (the provider's cache), so its first frame already shows it; the
  * refetch only refreshes it. Loading is true only when nothing is known yet.
  */
-function useFetched<T>(key: string, fetcher: () => Promise<T>, version: number): Fetched<T> {
+export function useFetched<T>(key: string, fetcher: () => Promise<T>, version: number): Fetched<T> {
   const { cache } = useData();
   const [data, setData] = useState<T | null>(() => (cache.get(key) as T | undefined) ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -121,17 +121,18 @@ export function useMemories(): Memory[] | null {
   return useMemoriesState().data;
 }
 
+/** "Day 4 together", "Arrives tomorrow" or "Arrives in 3 days"; empty without an arrival date. */
+export function petDays(pet: Pick<Pet, 'arrival_date'>): string {
+  if (!pet.arrival_date) return '';
+  const n = differenceInCalendarDays(new Date(), fromYmd(pet.arrival_date));
+  if (n >= 0) return `Day ${n + 1} together`;
+  return n === -1 ? 'Arrives tomorrow' : `Arrives in ${-n} days`;
+}
+
 /** "Settling in · Day 4 together", or the tagline before there is a cat. */
 export function petSubtitle(pet: Pet | null): string {
   if (!pet || (!pet.name && pet.foster_stage === 'unknown')) return 'Your first foster. You’re not alone.';
   const stage = STAGES.find((s) => s.value === pet.foster_stage)?.label;
-  let day = '';
-  if (pet.arrival_date) {
-    const n = differenceInCalendarDays(new Date(), fromYmd(pet.arrival_date));
-    if (n >= 0) day = `Day ${n + 1} together`;
-    else if (n === -1) day = 'Arrives tomorrow';
-    else day = `Arrives in ${-n} days`;
-  }
-  return [stage, day].filter(Boolean).join(' · ') || 'Your foster companion';
+  return [stage, petDays(pet)].filter(Boolean).join(' · ') || 'Your foster companion';
 }
 

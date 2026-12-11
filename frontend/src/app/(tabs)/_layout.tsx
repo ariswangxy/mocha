@@ -43,9 +43,10 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Chat' }} />
       <Tabs.Screen name="calendar" options={{ title: 'Calendar' }} />
       <Tabs.Screen name="tasks" options={{ title: 'Tasks' }} />
-      {/* Desktop only, from the sidebar: her page and Settings. The phone bar leaves them out (see TabBar); phones use the profile sheet. */}
-      <Tabs.Screen name="pet" options={{ title: 'Profile' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      {/* Her page: desktop only, from the sidebar (phones open her sheet from the header). */}
+      <Tabs.Screen name="pet" options={{ title: 'Your foster cat' }} />
+      {/* Your account and settings: "Profile" on the phone bar; on desktop, from the account menu. */}
+      <Tabs.Screen name="settings" options={{ title: 'Profile' }} />
     </Tabs>
   );
 }
