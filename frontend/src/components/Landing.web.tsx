@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useFonts } from 'expo-font';
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
@@ -14,6 +13,8 @@ import { rememberCoat, useAuth } from '@/lib/auth';
 import { appearanceFromTraits } from '@/lib/catAppearance';
 import { NAMED_COATS } from '@/lib/catTraits';
 import { useReduceMotion } from '@/lib/reduceMotion';
+import { FontGate } from '@/lib/fonts';
+import type { CatAppearance } from '@/lib/catAppearance';
 import { colors } from '@/theme';
 
 /** The public page's own palette: a picture book's paper, cocoa ink, terracotta, butter and olive. */
@@ -59,8 +60,19 @@ const TONE: AuthTone = {
  * cat?"). Logging in and creating an account happen in dialogs over the page.
  */
 export function Landing() {
-  // Until the faces arrive the page shows in fallbacks (Georgia, the system sans), never blank.
-  useFonts({ Fraunces_400Regular, Fraunces_500Medium, DMSans_400Regular, DMSans_500Medium });
+  // The page first appears in its own faces, so no line rewraps and nothing below it (the
+  // preview, the coat picker's cat) moves when they land. It waits for these four only, never
+  // the app's; if they fail or are slow (2.5s), it shows in Georgia and the system sans instead.
+  return (
+    <FontGate fonts={LANDING_FONTS} ground={P.paper}>
+      <LandingPage />
+    </FontGate>
+  );
+}
+
+const LANDING_FONTS = { Fraunces_400Regular, Fraunces_500Medium, DMSans_400Regular, DMSans_500Medium };
+
+function LandingPage() {
   const { startDemo } = useAuth();
   const { signup, demo, serverDown } = useServerHealth();
   const [dialog, setDialogState] = useState<AuthMode | null>(null);
@@ -279,10 +291,16 @@ function Preview() {
   );
 }
 
+/**
+ * Every coat the picker offers, painted once when the page loads: a pick only hands the cat an
+ * appearance that already exists (no work, no fetch), and the swatches draw from the same paint.
+ */
+const LOOKS = Object.fromEntries(NAMED_COATS.map((c) => [c.id, appearanceFromTraits(c.traits)])) as Record<CoatId, CatAppearance>;
+
 /** The swatch for a named coat: its fur and the pattern's mark, in a 22px disc. */
-function Swatch({ id }: { id: (typeof NAMED_COATS)[number]['id'] }) {
+function Swatch({ id }: { id: CoatId }) {
   const coat = NAMED_COATS.find((c) => c.id === id)!;
-  const a = appearanceFromTraits(coat.traits);
+  const a = LOOKS[id];
   const m = a.coat.markings;
   return (
     <svg className="lp-swatch" viewBox="0 0 22 22" aria-hidden="true">
@@ -312,7 +330,7 @@ type CoatId = (typeof NAMED_COATS)[number]['id'];
  */
 function CoatShowcase({ onCreate }: { onCreate: (() => void) | null }) {
   const [picked, setPicked] = useState<CoatId>('brown-tabby');
-  const appearance = useMemo(() => appearanceFromTraits(NAMED_COATS.find((c) => c.id === picked)!.traits), [picked]);
+  const appearance = LOOKS[picked];
   const [pleased, setPleased] = useState(0); // counts picks: restarts the little burst, and she's happy for a moment
   const [happy, setHappy] = useState(false);
   const [look, setLook] = useState<number | null>(null);
@@ -516,9 +534,10 @@ const CSS = `
 .lp-coats-spark.is-on path:nth-child(3) { animation-delay: 100ms; }
 @keyframes lp-spark { 0% { stroke-dashoffset: 12; opacity: 1; transform: translate(4px, 2px); } 55% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; transform: none; } }
 .lp-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; margin-top: 20px; }
-.lp-coat { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 10px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.22); font-family: ${FONTS.sansMedium}; font-size: 15px; color: ${P.ink}; white-space: nowrap; transition: box-shadow 160ms ease, background-color 160ms ease, transform 120ms ease; }
-.lp-coat:hover { box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.5); }
-.lp-coat[aria-checked="true"] { background: ${P.butter}; box-shadow: inset 0 0 0 1.5px ${P.button}; }
+.lp-coat { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 10px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.22); font-family: ${FONTS.sansMedium}; font-size: 15px; color: ${P.ink}; white-space: nowrap; transition: transform 120ms ease; }
+.lp-coat:hover { box-shadow: inset 0 0 0 1px rgba(56, 34, 25, 0.5); transition: box-shadow 160ms ease, transform 120ms ease; }
+/* Choosing changes both chips in the same frame as the cat's coat, so two never look chosen. */
+.lp-coat[aria-checked="true"] { background: ${P.butter}; box-shadow: inset 0 0 0 1.5px ${P.button}; transition: transform 120ms ease; }
 .lp-coat:active { transform: scale(0.98); }
 .lp-swatch { width: 22px; height: 22px; flex: none; border-radius: 999px; }
 
@@ -571,7 +590,7 @@ const CSS = `
   .lp-u-mark path, .lp-check svg { animation: none; }
   .lp-arrow, .lp-action svg { transition: none; }
   .lp-coats-spark.is-on path { animation: none; }
-  .lp-coat, .lp-coats-cta { transition: none; }
+  .lp-coat, .lp-coat:hover, .lp-coat[aria-checked="true"], .lp-coats-cta { transition: none; }
   .lp-coat:active, .lp-coats-cta:active { transform: none; }
   @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
 }
