@@ -108,11 +108,24 @@ function LandingPage() {
   const demoOff = demo === false;
   const canSignUp = signup !== 'closed';
 
+  // The bar stays pinned; once the page has moved off the top it gets a hairline so it reads as
+  // separate from what scrolls under it. A class on the element, so scrolling never re-renders.
+  const page = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = page.current;
+    if (!el) return;
+    const sync = () => bar.current?.classList.toggle('is-stuck', el.scrollTop > 0);
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    return () => el.removeEventListener('scroll', sync);
+  }, []);
+
   return (
-    <div className="lp">
+    <div ref={page} className="lp">
       <style>{CSS}</style>
       <div className="lp-wrap">
-        <header className="lp-nav">
+        <header ref={bar} className="lp-nav">
           <a className="lp-brand" href="/" aria-label="Mocha">
             <span className="lp-brand-cat" aria-hidden="true"><MochaFigure height={30} crop="head" still /></span>
             <span className="lp-wordmark">Mocha</span>
@@ -442,7 +455,7 @@ function CoatShowcase({ onCreate }: { onCreate: (() => void) | null }) {
 }
 
 const CSS = `
-.lp { min-height: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; background: ${P.paper}; color: ${P.ink}; font-family: ${FONTS.sans}; -webkit-font-smoothing: antialiased; }
+.lp { min-height: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; scroll-padding-top: calc(84px + env(safe-area-inset-top, 0px)); background: ${P.paper}; color: ${P.ink}; font-family: ${FONTS.sans}; -webkit-font-smoothing: antialiased; }
 .lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
 .lp :where(p, h1, h2) { margin: 0; }
 .lp :where(button) { font: inherit; color: inherit; cursor: pointer; }
@@ -455,8 +468,12 @@ const CSS = `
 /* The first screen: nav, hero and preview, centred in the window as before; the coats follow below. */
 .lp-fold { min-height: calc(100vh - 84px - clamp(32px, 4vw, 48px)); display: flex; flex-direction: column; justify-content: center; padding-bottom: clamp(0px, 3vh, 32px); }
 
-/* Navigation: transparent, on the hero's edges. */
-.lp-nav { display: flex; align-items: center; justify-content: space-between; height: 84px; }
+/* Navigation: pinned to the top, on the page's own paper (drawn edge to edge, past the column's
+   padding), with a hairline only once the page has scrolled. Sticky keeps its place in the flow,
+   so nothing moves and nothing sits under it at the top. */
+.lp-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: calc(84px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+.lp-nav::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw); background: ${P.paper}; box-shadow: 0 1px 0 rgba(56, 34, 25, 0); transition: box-shadow 160ms ease; }
+.lp-nav.is-stuck::before { box-shadow: 0 1px 0 rgba(56, 34, 25, 0.1), 0 8px 18px -14px rgba(56, 34, 25, 0.35); }
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; color: ${P.ink}; text-decoration: none; border-radius: 8px; }
 .lp-brand-cat { display: inline-flex; }
 .lp-wordmark { font-family: ${FONTS.displayMedium}; font-size: 26px; line-height: 1; letter-spacing: -0.01em; }
@@ -554,7 +571,8 @@ const CSS = `
 }
 /* Phone: a compact bar, the headline allowed to wrap. */
 @media (max-width: 520px) {
-  .lp-nav { height: 68px; }
+  .lp-nav { height: calc(68px + env(safe-area-inset-top, 0px)); }
+  .lp { scroll-padding-top: calc(68px + env(safe-area-inset-top, 0px)); }
   .lp-wordmark { font-size: 22px; }
   .lp-account { gap: 2px; }
   .lp-login { padding: 0 10px; font-size: 15px; }
@@ -579,7 +597,7 @@ const CSS = `
   .lp-followup, .lp-confirm { animation: lp-fade 200ms ease both; }
   .lp-u-mark path, .lp-check svg { animation: none; }
   .lp-arrow, .lp-action svg { transition: none; }
-  .lp-coat, .lp-coat:hover, .lp-coat[aria-checked="true"], .lp-coats-cta { transition: none; }
+  .lp-coat, .lp-coat:hover, .lp-coat[aria-checked="true"], .lp-coats-cta, .lp-nav::before { transition: none; }
   .lp-coat:active, .lp-coats-cta:active { transform: none; }
   @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
 }
