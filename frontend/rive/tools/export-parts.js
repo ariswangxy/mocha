@@ -55,6 +55,15 @@ function forelegs() {
   };
 }
 
+/**
+ * Her underside asleep, as a loaf: back feet and forelegs tucked away, a plump rounded belly
+ * resting on the cushion and a soft bulge under her chin where the folded paws are. Drawn into the
+ * body, under the head, in kitten units.
+ */
+const LOAF = '<g filter="url(#kt-fur)" fill="#2A1C17"><path d="M238 252C234 284 244 304 266 312C300 318 340 322 378 330C416 338 450 348 482 350C506 351 522 342 520 328C518 314 506 306 490 302L300 286Z"/></g>'
+  + '<g filter="url(#kt-drybrush)" fill="none" stroke="#7A665C" stroke-linecap="round" opacity="0.45"><path stroke-width="4" d="M470 336C484 340 498 340 508 334"/></g>'
+  + '<g filter="url(#kt-pencil)" fill="none" stroke="#56423A" stroke-width="1.4" stroke-linecap="round" opacity="0.9"><path d="M452 342C468 348 492 350 510 342"/><path d="M262 304C272 310 286 312 298 313"/></g>';
+
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await p.goto(URL); await p.waitForSelector('.room-kitten svg'); await p.waitForTimeout(1500);
@@ -73,6 +82,8 @@ function forelegs() {
     tail: { show: '.k-tail' },
     // her far foreleg is painted into the body; it is drawn again below as its own pieces
     body: { show: '.k-body', hide: [':scope > g:first-of-type > path:nth-of-type(2)', ':scope > g:first-of-type > ellipse'] },
+    // the same body asleep (without the back feet's toe lines, which the loaf covers)
+    bodyLoaf: { show: '.k-body', hide: [':scope > g:first-of-type > path:nth-of-type(2)', ':scope > g:first-of-type > ellipse', ':scope > g:nth-of-type(4) > path:first-child'], add: LOAF },
     head: { show: '.k-head', hide: ['.k-eyes', '.k-happy', '.k-sleep'] },
     eyes: { show: '.k-eyes', hide: ['.k-pupils'] }, pupils: { show: '.k-pupils' },
     happy: { show: '.k-happy' }, sleep: { show: '.k-sleep' }, z: { show: '.k-z' },
@@ -96,13 +107,14 @@ function forelegs() {
     meta[name] = { x0: r.x0, y0: r.y0, w: r.w, h: r.h, cx: r.x0 + r.w / 2, cy: r.y0 + r.h / 2 };
     console.log(name, meta[name]);
   };
-  for (const [name, { show, hide = [] }] of Object.entries(parts)) {
-    const inner = await p.evaluate(({ kit, show, hide }) => {
+  for (const [name, { show, hide = [], add = '' }] of Object.entries(parts)) {
+    const inner = await p.evaluate(({ kit, show, hide, add }) => {
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = kit;
       const target = g.querySelector(show); hide.forEach((h) => target.querySelectorAll(h).forEach((e) => e.remove()));
+      target.insertAdjacentHTML('beforeend', add);
       target.removeAttribute('opacity'); target.querySelectorAll('.k-eyes,.k-happy,.k-sleep,.k-z').forEach((e) => e.removeAttribute('opacity'));
       return target.outerHTML;
-    }, { kit: src.kit, show, hide });
+    }, { kit: src.kit, show, hide, add });
     await shot(name, inner);
   }
   for (const [name, inner] of Object.entries(forelegs())) await shot(name, inner);
