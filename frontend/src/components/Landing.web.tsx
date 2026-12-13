@@ -6,7 +6,7 @@ import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
 import { Fraunces_500Medium } from '@expo-google-fonts/fraunces/500Medium';
 import { AuthForm, useServerHealth, type AuthMode, type AuthTone } from '@/components/AuthForm';
 import { CatFigure, type CatMood } from '@/components/CatCharacter';
-import { KittenScene, LANDING_ART_CSS } from '@/components/LandingArt.web';
+import { Room, ROOM_CSS } from '@/components/landing/Room.web';
 import { MochaFigure } from '@/components/MochaCat';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { rememberCoat, useAuth } from '@/lib/auth';
@@ -121,6 +121,48 @@ function LandingPage() {
     return () => el.removeEventListener('scroll', sync);
   }, []);
 
+  // A phone sees the room close up under the copy, and Mocha's conversation below it.
+  const narrow = useWindowDimensions().width < 900;
+  const copy = (
+        <div className="lp-copy">
+          <h1 id="lp-title" className="lp-h1">
+            <span className="lp-line lp-in" style={{ animationDelay: '60ms' }}>Your first foster,</span>
+            <span className="lp-line lp-in" style={{ animationDelay: '160ms' }}>
+              <span className="lp-u">
+                one day
+                <svg className="lp-u-mark" viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M4 15C40 9 88 8 132 10C162 11 190 13 216 9" />
+                  <path d="M14 19C60 14 118 14 176 16" className="lp-u-second" />
+                </svg>
+              </span>{' '}
+              at a time.
+            </span>
+          </h1>
+          <p className="lp-lead lp-in" style={{ animationDelay: '280ms' }}>
+            Ask questions, keep track of care, and turn advice into daily reminders for your foster cat.
+          </p>
+          <div className="lp-cta-row lp-in" style={{ animationDelay: '360ms' }}>
+            {demoOff ? (
+              <button type="button" className="lp-cta" onClick={() => setDialog(canSignUp ? 'signup' : 'login')}>
+                {canSignUp ? 'Create your account' : 'Log in'} <span className="lp-arrow" aria-hidden="true">→</span>
+              </button>
+            ) : (
+              <>
+                <button type="button" className="lp-cta" onClick={tryDemo} disabled={demoBusy} aria-busy={demoBusy}>
+                  {demoBusy ? 'Setting up Mocha…' : <>Try the demo <span className="lp-arrow" aria-hidden="true">→</span></>}
+                </button>
+                <p className="lp-micro">Meet Mocha. No sign-up needed.</p>
+              </>
+            )}
+          </div>
+          {serverDown || demoError ? (
+            <p className="lp-error" role="alert">
+              {demoError ?? "Mocha's server isn't reachable right now. Please try again in a little while."}
+            </p>
+          ) : null}
+        </div>
+  );
+
   return (
     <div ref={page} className="lp">
       <style>{CSS}</style>
@@ -139,50 +181,8 @@ function LandingPage() {
         </header>
 
         <main>
-          <div className="lp-fold">
-          <section className="lp-hero" aria-labelledby="lp-title">
-            <div className="lp-copy">
-              <h1 id="lp-title" className="lp-h1">
-                <span className="lp-line lp-in" style={{ animationDelay: '60ms' }}>Your first foster,</span>
-                <span className="lp-line lp-in" style={{ animationDelay: '160ms' }}>
-                  <span className="lp-u">
-                    one day
-                    <svg className="lp-u-mark" viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true">
-                      <path d="M4 15C40 9 88 8 132 10C162 11 190 13 216 9" />
-                      <path d="M14 19C60 14 118 14 176 16" className="lp-u-second" />
-                    </svg>
-                  </span>{' '}
-                  at a time.
-                </span>
-              </h1>
-              <p className="lp-lead lp-in" style={{ animationDelay: '280ms' }}>
-                Ask questions, keep track of care, and turn advice into daily reminders for your foster cat.
-              </p>
-              <div className="lp-cta-row lp-in" style={{ animationDelay: '360ms' }}>
-                {demoOff ? (
-                  <button type="button" className="lp-cta" onClick={() => setDialog(canSignUp ? 'signup' : 'login')}>
-                    {canSignUp ? 'Create your account' : 'Log in'} <span className="lp-arrow" aria-hidden="true">→</span>
-                  </button>
-                ) : (
-                  <>
-                    <button type="button" className="lp-cta" onClick={tryDemo} disabled={demoBusy} aria-busy={demoBusy}>
-                      {demoBusy ? 'Setting up Mocha…' : <>Try the demo <span className="lp-arrow" aria-hidden="true">→</span></>}
-                    </button>
-                    <p className="lp-micro">Meet Mocha. No sign-up needed.</p>
-                  </>
-                )}
-              </div>
-              {serverDown || demoError ? (
-                <p className="lp-error" role="alert">
-                  {demoError ?? "Mocha's server isn't reachable right now. Please try again in a little while."}
-                </p>
-              ) : null}
-            </div>
-            <LiveArt />
-          </section>
-
-          <Preview />
-          </div>
+          <Room copy={copy} conversation={<Conversation />} narrow={narrow} />
+          {narrow ? <Preview /> : null}
 
           <CoatShowcase onCreate={canSignUp ? () => setDialog('signup') : null} />
         </main>
@@ -219,37 +219,24 @@ function AccountForm({ mode, onModeChange, signup }: { mode: AuthMode; onModeCha
 }
 
 /** The illustration, moving only while it's on screen and the tab is visible. */
-function LiveArt() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    let seen = false;
-    const sync = () => el.classList.toggle('is-live', seen && document.visibilityState === 'visible');
-    const io = new IntersectionObserver(([entry]) => {
-      seen = entry.isIntersecting;
-      sync();
-    });
-    io.observe(el);
-    document.addEventListener('visibilitychange', sync);
-    return () => {
-      io.disconnect();
-      document.removeEventListener('visibilitychange', sync);
-    };
-  }, []);
-  return (
-    <div ref={ref} className="lp-art lp-in-art">
-      <KittenScene className="lp-scene" />
-    </div>
-  );
-}
-
 /**
  * One exchange, working: the reminder button sets the reminder here on the page (nothing is
  * saved) and Mocha confirms; Undo puts it back. Focus follows the control that replaces the one
  * pressed, so a keyboard user never loses their place.
  */
 function Preview() {
+  return (
+    <section className="lp-preview-wrap" aria-labelledby="lp-preview-title">
+      <h2 id="lp-preview-title" className="lp-sr">A conversation with Mocha</h2>
+      <div className="lp-preview">
+        <Conversation />
+      </div>
+    </section>
+  );
+}
+
+/** The exchange itself: in the phone's preview card, and in the note that opens from the fridge. */
+function Conversation() {
   const [set, setSet] = useState(false);
   const action = useRef<HTMLButtonElement>(null);
   const undo = useRef<HTMLButtonElement>(null);
@@ -263,9 +250,7 @@ function Preview() {
     setSet(next);
   };
   return (
-    <section className="lp-preview-wrap lp-in" style={{ animationDelay: '460ms' }} aria-labelledby="lp-preview-title">
-      <h2 id="lp-preview-title" className="lp-sr">A conversation with Mocha</h2>
-      <div className="lp-preview">
+    <>
         <div className="lp-you">
           <span className="lp-sr">You: </span>
           <p>Mocha finally came out from under the bed!</p>
@@ -299,8 +284,7 @@ function Preview() {
             )}
           </div>
         </div>
-      </div>
-    </section>
+    </>
   );
 }
 
@@ -465,8 +449,7 @@ const CSS = `
 
 .lp-wrap { max-width: 1280px; min-height: 100%; margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px) clamp(32px, 4vw, 48px); display: flex; flex-direction: column; }
 .lp-wrap > main { flex: 1; display: flex; flex-direction: column; }
-/* The first screen: nav, hero and preview, centred in the window as before; the coats follow below. */
-.lp-fold { min-height: calc(100vh - 84px - clamp(32px, 4vw, 48px)); display: flex; flex-direction: column; justify-content: center; padding-bottom: clamp(0px, 3vh, 32px); }
+/* The first screen is the room (components/landing/Room.web.tsx); the coats follow below. */
 
 /* Navigation: pinned to the top, on the page's own paper (drawn edge to edge, past the column's
    padding), with a hairline only once the page has scrolled. Sticky keeps its place in the flow,
@@ -484,8 +467,7 @@ const CSS = `
 .lp-signup:hover { background: ${P.butter}; }
 .lp-signup:active, .lp-login:active { transform: scale(0.98); }
 
-/* Hero: 48 / 52, the copy on the left, the illustration bleeding into the paper on the right. */
-.lp-hero { display: grid; grid-template-columns: 48fr 52fr; align-items: center; column-gap: clamp(16px, 2vw, 32px); padding-top: clamp(8px, 2vh, 24px); }
+/* The copy on the room's wall: headline, lead, the main action. */
 .lp-h1 { font-family: ${FONTS.display}; font-weight: normal; font-size: clamp(48px, 5.5vw, 84px); line-height: 1.02; letter-spacing: -0.025em; color: ${P.ink}; }
 .lp-line { display: block; white-space: nowrap; }
 .lp-u { position: relative; display: inline-block; white-space: nowrap; }
@@ -503,8 +485,6 @@ const CSS = `
 .lp-micro { font-size: 16px; line-height: 1.5; color: ${P.ink3}; }
 .lp-error { margin-top: 14px; font-size: 16px; line-height: 1.5; color: ${P.danger}; max-width: 30em; }
 /* On wide screens the scene runs a little past the column into the page margin; never far enough to clip. */
-.lp-art { position: relative; margin-right: calc(-1 * clamp(0px, (100vw - 1180px) / 2, 90px)); }
-.lp-scene { display: block; width: 100%; height: auto; max-height: min(50vh, 460px); }
 
 /* The preview: one wide butter panel, the exchange set like a page from a conversation. */
 .lp-preview-wrap { margin-top: clamp(16px, 3.5vh, 40px); }
@@ -551,19 +531,14 @@ const CSS = `
 
 /* One entrance: the headline lines rise in turn, the underline draws itself, the scene settles. */
 .lp-in { animation: lp-rise 720ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.lp-in-art { animation: lp-settle 900ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both; }
 @keyframes lp-rise { from { transform: translateY(12px); } to { transform: none; } }
-@keyframes lp-settle { from { transform: translateY(8px) scale(0.985); } to { transform: none; } }
 @keyframes lp-draw { from { stroke-dashoffset: 240; } to { stroke-dashoffset: 0; } }
 @keyframes lp-draw-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 @keyframes lp-pop { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
 
 /* Tablet: one column, the scene under the copy. */
 @media (max-width: 899px) {
-  .lp-hero { grid-template-columns: 1fr; row-gap: 8px; padding-top: 8px; }
-  .lp-art { margin: 0 auto; width: min(100%, 560px); }
-  .lp-scene { max-height: none; }
-  .lp-preview-wrap { margin-top: 8px; }
+  .lp-preview-wrap { margin-top: 12px; }
   .lp-coats { grid-template-columns: 1fr; grid-template-areas: "head" "stage" "cta"; grid-template-rows: auto; justify-items: center; text-align: center; margin-top: clamp(56px, 10vh, 96px); }
   .lp-h2, .lp-coats-lead { margin-left: auto; margin-right: auto; }
   .lp-coats-stage { margin-top: 20px; width: 100%; }
@@ -584,7 +559,6 @@ const CSS = `
   .lp-you { max-width: 92%; font-size: 17px; }
   .lp-reply { font-size: 17px; }
   .lp-preview { border-radius: 22px; }
-  .lp-fold { min-height: calc(100vh - 68px - 32px); }
   .lp-h2 { font-size: clamp(34px, 9.5vw, 40px); }
   .lp-coats-lead { font-size: 17px; }
   .lp-swatches { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 8px; }
@@ -593,7 +567,7 @@ const CSS = `
   .lp-coats-cta { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lp-in, .lp-in-art { animation: none; }
+  .lp-in { animation: none; }
   .lp-followup, .lp-confirm { animation: lp-fade 200ms ease both; }
   .lp-u-mark path, .lp-check svg { animation: none; }
   .lp-arrow, .lp-action svg { transition: none; }
@@ -601,5 +575,5 @@ const CSS = `
   .lp-coat:active, .lp-coats-cta:active { transform: none; }
   @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
 }
-${LANDING_ART_CSS}
+${ROOM_CSS}
 `;
