@@ -75,18 +75,35 @@ const atLen = (pts, d) => {
 const TL = polyLen(tailAxis);
 const tailPts = [0, 1, 2, 3, 4].map((i) => atLen(tailAxis, (TL * i) / 4));
 
-const W = {
-  hips: A(268, 262), back: A(356, 268), neck: A(446, 300), headBase: A(458, 280), crown: A(472, 250),
-  shoulder: A(440, 328), elbow: A(500, 358), wrist: A(553, 388), toes: A(586, 398),
-};
+const W = { hips: A(268, 262), back: A(356, 268), neck: A(446, 300), headBase: A(458, 280), crown: A(472, 250) };
+// The forelegs were painted straight out along these joints (see export-parts.js), which is the bind
+// pose their pieces are skinned in. Her rest pose folds them: see LEG_REST.
+const legs = JSON.parse(fs.readFileSync(path.join(__dirname, 'parts.json'))).legs;
+const L = (side) => Object.fromEntries(Object.entries(legs[side]).map(([k, p]) => [k, A(...p)]));
+const near = L('near'), far = L('far');
 // chains: [name, start, end]
 const chains = {
   spine: [['Hips', W.hips, W.back], ['Chest', W.back, W.neck], ['Neck', W.neck, W.headBase], ['Head', W.headBase, W.crown]],
-  leg: [['Upper', W.shoulder, W.elbow], ['Fore', W.elbow, W.wrist], ['Paw', W.wrist, W.toes]],
+  near: [['Upper', near.S, near.E], ['Fore', near.E, near.W], ['Paw', near.W, near.T]],
+  far: [['FarUpper', far.S, far.E], ['FarFore', far.E, far.W], ['FarPaw', far.W, far.T]],
   tail: [0, 1, 2, 3].map((i) => [`Tail${i + 1}`, tailPts[i], tailPts[i + 1]]),
 };
 const bone = {};
 for (const ch of Object.values(chains)) for (const [n, s, e] of ch) bone[n] = { start: s, end: e, rot: ang(sub(e, s)), len: len(sub(e, s)) };
+
+// Her resting forelegs, as world angles: upper arms hang over the front of the bolster, forearms lie
+// along it, paws folded in under her chin. Nothing reaches past her face until she means it to.
+const deg = (d) => (d * Math.PI) / 180;
+const LEG_REST = {
+  Upper: deg(80), Fore: deg(-4), Paw: deg(12),
+  FarUpper: deg(74), FarFore: deg(-6), FarPaw: deg(8),
+};
+// where the rest pose puts each leg bone's start and end (the shoulders don't move: Chest is at bind)
+const restPts = {};
+for (const ch of [chains.near, chains.far]) {
+  let p = ch[0][1];
+  for (const [n] of ch) { const e = [p[0] + bone[n].len * Math.cos(LEG_REST[n]), p[1] + bone[n].len * Math.sin(LEG_REST[n])]; restPts[n] = { start: p, end: e }; p = e; }
+}
 
 // ---------- meshes ----------
 const varuint = (n) => { const b = []; do { let x = n & 0x7f; n >>>= 7; if (n) x |= 0x80; b.push(x); } while (n); return b; };
@@ -218,17 +235,17 @@ const spineAxis = [W.hips, W.back, W.neck];
 const spineJ = cum(spineAxis);
 const bodyRows = []; for (let t = -80; t <= spineJ[2] + 260; t += 40) bodyRows.push(t);
 const bodyMesh = stripMesh('body', spineAxis, bodyRows, 4, [{ at: spineJ[1], w: 150 }], ['Hips', 'Chest']);
-// foreleg
-const legAxis = [W.shoulder, W.elbow, W.wrist, W.toes];
-const legJ = cum(legAxis);
-const legRows = [0, 30, legJ[1] - 22, legJ[1], legJ[1] + 22, legJ[1] + 60, legJ[2] - 30, legJ[2] - 12, legJ[2], legJ[2] + 12, legJ[2] + 40];
-const legMesh = stripMesh('paw', legAxis, legRows, 3, [{ at: legJ[1], w: 60 }, { at: legJ[2], w: 46 }], ['Upper', 'Fore', 'Paw']);
-// head: rigid, one quad on its own bone
-const hm = meta.head;
-const headMesh = {
-  vxml: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => `            <ContourMeshVertex x="${f((u - 0.5) * hm.w)}" y="${f((v - 0.5) * hm.h)}" u="${u}" v="${v}"><Weight values="255" indices="1"/></ContourMeshVertex>`),
-  tri: Buffer.from([0, 1, 2, 0, 2, 3]).toString('base64'), boneNames: ['Head'],
+// rigid pieces: one quad, all on one bone (the head, and each foreleg piece, whose round ends overlap
+// at the joints so a bend never opens a gap)
+const quad = (part, boneName) => {
+  const m = meta[part];
+  return {
+    vxml: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => `            <ContourMeshVertex x="${f((u - 0.5) * m.w)}" y="${f((v - 0.5) * m.h)}" u="${u}" v="${v}"><Weight values="255" indices="1"/></ContourMeshVertex>`),
+    tri: Buffer.from([0, 1, 2, 0, 2, 3]).toString('base64'), boneNames: [boneName],
+  };
 };
+const headMesh = quad('head', 'Head');
+const LEG_PARTS = { nearUpper: 'Upper', nearFore: 'Fore', nearPaw: 'Paw', farUpper: 'FarUpper', farFore: 'FarFore', farPaw: 'FarPaw' };
 
 // ---------- the skeleton, nested, with local transforms ----------
 const local = (parent, P, r) => {
@@ -241,13 +258,22 @@ const B = bone;
 const face = (P) => sub(P, B.Head.start); // the face node is the head's start, turned back to world axes
 const em = meta.eyes, pm = meta.pupils;
 const faceImg = (part, extra = '') => `${' '.repeat(22)}<Image x="${f(face([meta[part].cx, meta[part].cy])[0])}" y="${f(face([meta[part].cx, meta[part].cy])[1])}" assetId="${id('asset:' + part)}" ${extra}name="${part}" id="${id('img:' + part)}"/>`;
-const legRoot = local('Chest', B.Upper.start, B.Upper.rot);
+const nearRoot = local('Chest', B.Upper.start, LEG_REST.Upper);
+const farRoot = local('Chest', B.FarUpper.start, LEG_REST.FarUpper);
 const tailRoot = local('Hips', B.Tail1.start, B.Tail1.rot);
 const rest = {
   Hips: B.Hips.rot, Chest: B.Chest.rot - B.Hips.rot, Neck: B.Neck.rot - B.Chest.rot, Head: B.Head.rot - B.Neck.rot,
-  Upper: legRoot.r, Fore: B.Fore.rot - B.Upper.rot, Paw: B.Paw.rot - B.Fore.rot,
+  Upper: nearRoot.r, Fore: LEG_REST.Fore - LEG_REST.Upper, Paw: LEG_REST.Paw - LEG_REST.Fore,
+  FarUpper: farRoot.r, FarFore: LEG_REST.FarFore - LEG_REST.FarUpper, FarPaw: LEG_REST.FarPaw - LEG_REST.FarFore,
   Tail1: tailRoot.r, Tail2: B.Tail2.rot - B.Tail1.rot, Tail3: B.Tail3.rot - B.Tail2.rot, Tail4: B.Tail4.rot - B.Tail3.rot,
 };
+// A foreleg: FK at rest; its IK (off at rest) takes over only to reach for something.
+const legChain = (root, [u, fo, pa], target, ik) => `            <RootBone x="${f(root.x)}" y="${f(root.y)}" rotation="${f(root.r)}" length="${f(B[u].len)}" name="${u}" id="${id(u)}">
+                <Bone length="${f(B[fo].len)}" rotation="${f(rest[fo])}" name="${fo}" id="${id(fo)}">
+                    <IKConstraint targetId="${id(target)}" parentBoneCount="1" strength="0" name="${ik}" id="${id(ik)}"/>
+                    <Bone length="${f(B[pa].len)}" rotation="${f(rest[pa])}" name="${pa}" id="${id(pa)}"/>
+                </Bone>
+            </RootBone>`;
 const eyesAt = face([em.cx, em.cy]);
 const skeleton = `    <RootBone x="${f(B.Hips.start[0])}" y="${f(B.Hips.start[1])}" rotation="${f(rest.Hips)}" length="${f(B.Hips.len)}" name="Hips" id="${id('Hips')}">
         <Bone length="${f(B.Chest.len)}" rotation="${f(rest.Chest)}" name="Chest" id="${id('Chest')}">
@@ -268,12 +294,8 @@ ${faceImg('z')}
                     </Node>
                 </Bone>
             </Bone>
-            <RootBone x="${f(legRoot.x)}" y="${f(legRoot.y)}" rotation="${f(legRoot.r)}" length="${f(B.Upper.len)}" name="Upper" id="${id('Upper')}">
-                <Bone length="${f(B.Fore.len)}" rotation="${f(rest.Fore)}" name="Fore" id="${id('Fore')}">
-                    <IKConstraint targetId="${id('Reach')}" parentBoneCount="1" name="Reach IK"/>
-                    <Bone length="${f(B.Paw.len)}" rotation="${f(rest.Paw)}" name="Paw" id="${id('Paw')}"/>
-                </Bone>
-            </RootBone>
+${legChain(nearRoot, ['Upper', 'Fore', 'Paw'], 'Reach', 'ReachIK')}
+${legChain(farRoot, ['FarUpper', 'FarFore', 'FarPaw'], 'FarReach', 'FarReachIK')}
         </Bone>
         <RootBone x="${f(tailRoot.x)}" y="${f(tailRoot.y)}" rotation="${f(tailRoot.r)}" length="${f(B.Tail1.len)}" name="Tail1" id="${id('Tail1')}">
             <Bone length="${f(B.Tail2.len)}" rotation="${f(rest.Tail2)}" name="Tail2" id="${id('Tail2')}">
@@ -290,72 +312,169 @@ const key = (frame, value, how = 'cubic') => how === 'cubic'
   ? `<KeyFrameDouble frame="${frame}" value="${f(value)}" interpolationType="cubic">${EASE}</KeyFrameDouble>`
   : `<KeyFrameDouble frame="${frame}" value="${f(value)}" interpolationType="${how}"/>`;
 const track = (obj, prop, keys) => `        <KeyedObject objectId="${id(obj)}"><KeyedProperty property="${prop}">${keys.map(([fr, v, how]) => key(fr, v, how)).join('')}</KeyedProperty></KeyedObject>`;
-// every mood timeline keys all of these, so a state never inherits a pose from the last one
+
+// Where each paw's IK target sits when nothing is reaching: on the resting wrist.
+const MOUSE = [-120, -20]; // the toy sits a little nearer than in the room, inside a pounce's reach
+const mm = { ...meta.mouse, x0: meta.mouse.x0 + MOUSE[0], y0: meta.mouse.y0 + MOUSE[1], cx: meta.mouse.cx + MOUSE[0], cy: meta.mouse.cy + MOUSE[1] };
+const wristRest = restPts.Fore.end, farWristRest = restPts.FarFore.end;
+// Every mood timeline keys all of these, so a state never inherits a pose from the last one. Moods
+// give the rest as offsets from here; ABS props are given as plain values.
 const REST = {
   'Hips.rotation': rest.Hips, 'Hips.x': B.Hips.start[0], 'Chest.rotation': rest.Chest, 'Neck.rotation': rest.Neck,
   'Tail1.rotation': rest.Tail1, 'Tail2.rotation': rest.Tail2, 'Tail3.rotation': rest.Tail3, 'Tail4.rotation': rest.Tail4,
-  'Paw.rotation': rest.Paw, 'Reach.x': B.Fore.end[0], 'Reach.y': B.Fore.end[1],
+  'Upper.rotation': rest.Upper, 'Fore.rotation': rest.Fore, 'Paw.rotation': rest.Paw,
+  'FarUpper.rotation': rest.FarUpper, 'FarFore.rotation': rest.FarFore, 'FarPaw.rotation': rest.FarPaw,
+  'Reach.x': wristRest[0], 'Reach.y': wristRest[1], 'FarReach.x': farWristRest[0], 'FarReach.y': farWristRest[1],
+  'ReachIK.strength': 0, 'FarReachIK.strength': 0,
   'Eyes.opacity': 1, 'img:happy.opacity': 0, 'img:sleep.opacity': 0, 'Zs.opacity': 0, 'Zs.y': 0,
 };
+const ABS = new Set(['ReachIK.strength', 'FarReachIK.strength', 'Eyes.opacity', 'img:happy.opacity', 'img:sleep.opacity', 'Zs.opacity', 'Zs.y']);
 const mood = (name, duration, loop, tracks) => {
-  const all = { ...Object.fromEntries(Object.entries(REST).map(([k, v]) => [k, [[0, v, 'hold']]])), ...tracks };
+  const all = Object.fromEntries(Object.entries(REST).map(([k, v]) => [k, [[0, ABS.has(k) ? v : 0, 'hold']]]));
+  for (const [k, keys] of Object.entries(tracks)) all[k] = keys;
+  const abs = (k, keys) => (ABS.has(k) ? keys : keys.map(([fr, v, how]) => [fr, REST[k] + v, how]));
   return `    <LinearAnimation ${loop ? 'loopValue="loop" ' : ''}duration="${duration}" name="${name}" id="${id('anim:' + name)}">
-${Object.entries(all).map(([k, keys]) => { const [o, p] = k.split('.'); return track(o, p, keys); }).join('\n')}
+${Object.entries(all).map(([k, keys]) => { const [o, p] = k.split('.'); return track(o, p, abs(k, keys)); }).join('\n')}
     </LinearAnimation>`;
 };
-const R = REST;
-// a looping sine on one property: four eased keys a quarter period apart, phase in frames
-const sine = (base, amp, period, phase) => {
-  const pts = [];
-  for (let q = -1; q <= 5; q++) {
-    const fr = phase + (q * period) / 4;
-    if (fr >= 0 && fr <= period) pts.push([Math.round(fr), base + amp * [0, 1, 0, -1][((q % 4) + 4) % 4]]);
-  }
+// a sine on one property's offset, over a timeline of `dur` frames: eased keys every quarter period
+const sine = (amp, period, phase = 0, dur = period, base = 0) => {
   const at = (fr) => base + amp * Math.sin((2 * Math.PI * (fr - phase)) / period);
-  if (!pts.length || pts[0][0] !== 0) pts.unshift([0, at(0)]);
-  if (pts[pts.length - 1][0] !== period) pts.push([period, at(period)]);
-  return pts.map(([fr, v]) => [fr, v, 'cubic']);
+  const frames = new Set([0, dur]);
+  for (let q = -8; q <= (4 * dur) / period + 8; q++) { const fr = Math.round(phase + (q * period) / 4); if (fr > 0 && fr < dur) frames.add(fr); }
+  return [...frames].sort((a, b) => a - b).map((fr) => [fr, at(fr), 'cubic']);
 };
+// one eased move out and back: [start, peak, hold until, back by]
+const swell = (amp, a, b, c, d, dur) => [[0, 0], [a, 0], [b, amp], [c, amp], [d, 0], [dur, 0]].filter(([fr], i, arr) => i === 0 || fr > arr[i - 1][0]);
 const T = (n) => `Tail${n}.rotation`;
+// the tail's slow wave while she's settled: each bone a little later and wider than the one before
+const tailWave = (dur, amp = 1) => ({
+  [T(1)]: sine(0.05 * amp, dur, 0, dur), [T(2)]: sine(0.07 * amp, dur, 18, dur),
+  [T(3)]: sine(0.1 * amp, dur, 36, dur), [T(4)]: sine(0.14 * amp, dur, 54, dur),
+});
+// a breath: the chest lifts and the neck takes it back, so the head barely moves
+const breath = (dur, period = 150, amp = 0.014) => ({ 'Chest.rotation': sine(-amp, period, 0, dur), 'Neck.rotation': sine(amp * 0.85, period, 0, dur) });
+// one knead: the paw lifts, curls, and presses down; `at` is when it starts
+const knead = (at, upper, fore, paw) => ({
+  [upper]: [[at, 0], [at + 10, -0.06], [at + 22, 0.04], [at + 32, 0]],
+  [fore]: [[at, 0], [at + 10, -0.26], [at + 22, 0.05], [at + 32, 0]],
+  [paw]: [[at, 0], [at + 10, 0.3], [at + 22, -0.08], [at + 32, 0]],
+});
+const kneads = (starts, side, dur) => {
+  const [u, fo, pa] = side === 'near' ? ['Upper', 'Fore', 'Paw'] : ['FarUpper', 'FarFore', 'FarPaw'];
+  const out = { [`${u}.rotation`]: [[0, 0]], [`${fo}.rotation`]: [[0, 0]], [`${pa}.rotation`]: [[0, 0]] };
+  for (const at of starts) for (const [k, keys] of Object.entries(knead(at, `${u}.rotation`, `${fo}.rotation`, `${pa}.rotation`))) out[k].push(...keys.slice(at === 0 ? 1 : 0));
+  for (const k of Object.keys(out)) out[k].push([dur, 0]);
+  return out;
+};
+const happyEyes = (on, off) => ({ 'Eyes.opacity': [[0, 1, 'hold'], [on, 0, 'hold'], [off, 1, 'hold']], 'img:happy.opacity': [[0, 0, 'hold'], [on, 1, 'hold'], [off, 0, 'hold']] });
 
-const idle = mood('idle', 240, true, {
-  [T(1)]: sine(R[T(1)], 0.05, 240, 0), [T(2)]: sine(R[T(2)], 0.07, 240, 18),
-  [T(3)]: sine(R[T(3)], 0.1, 240, 36), [T(4)]: sine(R[T(4)], 0.14, 240, 54),
+// ---------- her moods ----------
+// settled: the default. She breathes, her tail sways, her paws stay folded.
+const settle = mood('settle', 300, false, { ...breath(300), ...tailWave(300) });
+// flick: the tip of her tail snaps twice, the rest of her doesn't notice
+const flick = mood('flick', 90, false, {
+  ...breath(90, 90, 0.01),
+  [T(3)]: [[0, 0], [8, 0.16], [18, -0.06], [28, 0.12], [44, 0], [90, 0]],
+  [T(4)]: [[0, 0], [7, 0.5, 'linear'], [15, -0.16, 'linear'], [24, 0.42], [36, -0.05], [56, 0], [90, 0]],
 });
-const happy = mood('pet', 96, false, {
-  'Eyes.opacity': [[0, 1, 'hold'], [4, 0, 'hold'], [84, 1, 'hold']],
-  'img:happy.opacity': [[0, 0, 'hold'], [4, 1, 'hold'], [84, 0, 'hold']],
-  'Neck.rotation': [[0, R['Neck.rotation']], [18, R['Neck.rotation'] - 0.16], [70, R['Neck.rotation'] - 0.12], [96, R['Neck.rotation']]],
-  'Chest.rotation': [[0, R['Chest.rotation']], [18, R['Chest.rotation'] - 0.04], [80, R['Chest.rotation'] - 0.03], [96, R['Chest.rotation']]],
-  [T(1)]: [[0, R[T(1)]], [16, R[T(1)] + 0.32], [80, R[T(1)] + 0.3], [96, R[T(1)]]],
-  [T(2)]: [[0, R[T(2)]], [16, R[T(2)] - 0.18], [80, R[T(2)] - 0.16], [96, R[T(2)]]],
-  [T(3)]: [[0, R[T(3)]], [16, R[T(3)] - 0.12], [80, R[T(3)] - 0.1], [96, R[T(3)]]],
-  [T(4)]: [[0, R[T(4)]], [16, R[T(4)] + 0.2], [28, R[T(4)] + 0.05], [40, R[T(4)] + 0.22], [52, R[T(4)] + 0.06], [64, R[T(4)] + 0.2], [96, R[T(4)]]],
+// tilt: a curious head tilt, held, then back
+const tilt = mood('tilt', 150, false, {
+  'Neck.rotation': [[0, 0], [14, 0], [30, 0.2], [96, 0.18], [124, 0], [150, 0]],
+  'Chest.rotation': swell(-0.02, 10, 30, 96, 124, 150),
+  [T(4)]: [[0, 0], [30, 0.18], [96, 0.12], [130, 0], [150, 0]],
 });
-const target = A(578, 412); // the toy mouse's back, reachable once she lunges
-const W0 = B.Fore.end;
-const pounce = mood('pounce', 96, false, {
-  'Hips.rotation': [[0, R['Hips.rotation']], [14, R['Hips.rotation'] - 0.06], [26, R['Hips.rotation'] - 0.06], [36, R['Hips.rotation'] + 0.02], [70, R['Hips.rotation'] + 0.02], [96, R['Hips.rotation']]],
-  'Hips.x': [[0, R['Hips.x']], [12, R['Hips.x'] - 5, 'linear'], [16, R['Hips.x'] + 5, 'linear'], [20, R['Hips.x'] - 5, 'linear'], [24, R['Hips.x'] + 5, 'linear'], [28, R['Hips.x'] - 4], [36, R['Hips.x'] + 46], [70, R['Hips.x'] + 42], [96, R['Hips.x']]],
-  'Chest.rotation': [[0, R['Chest.rotation']], [14, R['Chest.rotation'] + 0.08], [26, R['Chest.rotation'] + 0.08], [34, R['Chest.rotation'] + 0.12], [70, R['Chest.rotation'] + 0.1], [96, R['Chest.rotation']]],
-  'Neck.rotation': [[0, R['Neck.rotation']], [14, R['Neck.rotation'] + 0.12], [70, R['Neck.rotation'] + 0.12], [96, R['Neck.rotation']]],
-  [T(1)]: [[0, R[T(1)]], [14, R[T(1)] - 0.35], [70, R[T(1)] - 0.3], [96, R[T(1)]]],
-  [T(4)]: [[0, R[T(4)]], [10, R[T(4)] + 0.3, 'linear'], [14, R[T(4)] - 0.1, 'linear'], [18, R[T(4)] + 0.3, 'linear'], [22, R[T(4)] - 0.1], [96, R[T(4)]]],
-  'Reach.x': [[0, W0[0]], [26, W0[0] - 10], [31, W0[0] + 60], [36, target[0]], [46, target[0] + 6], [56, target[0]], [70, target[0]], [96, W0[0]]],
-  'Reach.y': [[0, W0[1]], [26, W0[1] + 4], [31, W0[1] - 70], [36, target[1]], [42, target[1] - 16], [48, target[1]], [54, target[1] - 12], [60, target[1]], [70, target[1]], [96, W0[1]]],
-  'Paw.rotation': [[0, R['Paw.rotation']], [31, R['Paw.rotation'] - 0.18], [36, R['Paw.rotation'] + 0.12], [70, R['Paw.rotation'] + 0.1], [96, R['Paw.rotation']]],
+// knead: content, alternating paws, eyes squeezed shut
+const knead1 = mood('knead', 220, false, {
+  ...kneads([16, 76, 136], 'near', 220), ...kneads([46, 106, 166], 'far', 220),
+  ...happyEyes(22, 204),
+  'Chest.rotation': [[0, 0], [26, -0.012], [56, 0.006], [86, -0.012], [116, 0.006], [146, -0.012], [176, 0.006], [220, 0]],
+  ...tailWave(220, 0.6),
 });
+// tap: she lifts the near paw, considers the air in front of her, bats it twice, folds it away
+const tap = mood('tap', 190, false, {
+  'Neck.rotation': [[0, 0], [16, 0.1], [92, 0.1], [128, 0], [190, 0]],
+  'Upper.rotation': [[0, 0], [18, 0], [40, -0.42], [54, -0.38], [60, -0.2, 'linear'], [68, -0.4], [74, -0.22, 'linear'], [84, -0.38], [100, -0.34], [136, 0], [190, 0]],
+  'Fore.rotation': [[0, 0], [18, 0], [40, -0.56], [54, -0.5], [60, -0.14, 'linear'], [68, -0.52], [74, -0.16, 'linear'], [84, -0.5], [100, -0.44], [136, 0], [190, 0]],
+  'Paw.rotation': [[0, 0], [18, 0], [40, 0.55], [54, 0.5], [60, 0.05, 'linear'], [68, 0.5], [74, 0.05, 'linear'], [84, 0.5], [100, 0.4], [136, 0], [190, 0]],
+  'Chest.rotation': swell(-0.03, 18, 40, 100, 136, 190),
+  [T(4)]: [[0, 0], [60, 0.2, 'linear'], [66, -0.1, 'linear'], [74, 0.2], [100, 0], [190, 0]],
+});
+// pet: eyes squeeze happy, chin lifts into the hand, tail goes up with a curl, paws knead
+const pet = mood('pet', 150, false, {
+  ...happyEyes(4, 136),
+  'Neck.rotation': [[0, 0], [18, -0.16], [110, -0.12], [146, 0]],
+  'Chest.rotation': [[0, 0], [18, -0.04], [120, -0.03], [146, 0]],
+  ...kneads([30, 90], 'near', 150), ...kneads([60], 'far', 150),
+  [T(1)]: [[0, 0], [16, 0.32], [120, 0.3], [146, 0]],
+  [T(2)]: [[0, 0], [16, -0.18], [120, -0.16], [146, 0]],
+  [T(3)]: [[0, 0], [16, -0.12], [120, -0.1], [146, 0]],
+  [T(4)]: [[0, 0], [16, 0.2], [28, 0.05], [40, 0.22], [52, 0.06], [64, 0.2], [100, 0.08], [146, 0]],
+});
+// pounce: notice, crouch and wiggle, launch, both paws land on the mouse, pat-pat, fold back up
+const target = [mm.x0 + 46, mm.y0 + 12]; // the mouse's back, where her near wrist lands
+const farTarget = [target[0] - 34, target[1] - 6];
+const LUNGE = 60;
+const ikPath = (rest0, to, lead) => ({
+  x: [[0, rest0[0]], [40 + lead, rest0[0], 'linear'], [44 + lead, (rest0[0] + to[0]) / 2 + 20], [50 + lead, to[0]], [82, to[0]], [108, rest0[0]], [132, rest0[0]]],
+  y: [[0, rest0[1]], [40 + lead, rest0[1], 'linear'], [44 + lead, Math.min(rest0[1], to[1]) - 70], [50 + lead, to[1]], [58, to[1] - 18], [64, to[1]], [70, to[1] - 12], [76, to[1]], [82, to[1]], [108, rest0[1]], [132, rest0[1]]],
+});
+const nearPath = ikPath(wristRest, target, 0), farPath = ikPath(farWristRest, farTarget, 2);
+const pounce = mood('pounce', 132, false, {
+  'Neck.rotation': [[0, 0], [14, 0.14], [82, 0.12], [116, 0], [132, 0]],
+  'Chest.rotation': [[0, 0], [14, 0.06], [38, 0.06], [48, 0.1], [82, 0.1], [116, 0], [132, 0]],
+  'Hips.rotation': [[0, 0], [14, -0.06], [38, -0.06], [48, 0.02], [82, 0.02], [116, 0], [132, 0]],
+  'Hips.x': [[0, 0], [16, 0], [20, -5, 'linear'], [24, 5, 'linear'], [28, -5, 'linear'], [32, 5, 'linear'], [36, -4], [40, -8], [48, LUNGE], [82, LUNGE - 4], [118, 0], [132, 0]],
+  'Reach.x': nearPath.x.map(([fr, v, h]) => [fr, v - REST['Reach.x'], h]), 'Reach.y': nearPath.y.map(([fr, v, h]) => [fr, v - REST['Reach.y'], h]),
+  'FarReach.x': farPath.x.map(([fr, v, h]) => [fr, v - REST['FarReach.x'], h]), 'FarReach.y': farPath.y.map(([fr, v, h]) => [fr, v - REST['FarReach.y'], h]),
+  'ReachIK.strength': [[0, 0, 'hold'], [38, 0], [44, 1], [82, 1], [106, 0], [132, 0]],
+  'FarReachIK.strength': [[0, 0, 'hold'], [40, 0], [46, 1], [82, 1], [106, 0], [132, 0]],
+  'Paw.rotation': [[0, 0], [38, 0], [44, -0.25], [50, 0.15], [82, 0.1], [106, 0], [132, 0]],
+  'FarPaw.rotation': [[0, 0], [40, 0], [46, -0.25], [52, 0.15], [82, 0.1], [106, 0], [132, 0]],
+  'Upper.rotation': [[0, 0], [14, -0.08], [38, -0.1], [44, -0.1], [106, 0], [132, 0]],
+  [T(1)]: [[0, 0], [14, -0.35], [82, -0.3], [118, 0], [132, 0]],
+  [T(4)]: [[0, 0], [16, 0.3, 'linear'], [20, -0.1, 'linear'], [24, 0.3, 'linear'], [28, -0.1, 'linear'], [32, 0.3, 'linear'], [38, 0], [132, 0]],
+});
+const napPose = { neck: 0.26, t: [-0.45, -0.85, -0.95, -1.05] }; // tail lowered and draped over the bolster
+// drowse: nobody's here; her head grows heavy and her tail curls round. Someone coming back wakes her.
+const drowse = mood('drowse', 240, false, {
+  ...breath(240, 160, 0.016),
+  'Neck.rotation': [[0, 0], [200, 0.16], [240, 0.18]],
+  ...Object.fromEntries([1, 2, 3, 4].map((n) => [T(n), [[0, 0], [240, napPose.t[n - 1] * 0.7]]])),
+});
+// nap: asleep, slow deep breaths, z's
 const nap = mood('nap', 360, true, {
   'Eyes.opacity': [[0, 0, 'hold']], 'img:sleep.opacity': [[0, 1, 'hold']],
-  'Neck.rotation': [[0, R['Neck.rotation'] + 0.26], [180, R['Neck.rotation'] + 0.3], [360, R['Neck.rotation'] + 0.26]],
-  'Chest.rotation': [[0, R['Chest.rotation'] + 0.05], [180, R['Chest.rotation'] + 0.065], [360, R['Chest.rotation'] + 0.05]],
-  [T(1)]: [[0, R[T(1)] - 0.7], [360, R[T(1)] - 0.7]], [T(2)]: [[0, R[T(2)] - 0.35], [360, R[T(2)] - 0.35]],
-  [T(3)]: [[0, R[T(3)] - 0.2], [360, R[T(3)] - 0.2]], [T(4)]: sine(R[T(4)] - 0.1, 0.06, 360, 0),
+  'Chest.rotation': sine(-0.02, 180, 0, 360, 0.04),
+  'Neck.rotation': sine(0.018, 180, 0, 360, napPose.neck),
+  'Fore.rotation': [[0, 0.06]], 'FarFore.rotation': [[0, 0.06]],
+  [T(1)]: [[0, napPose.t[0]]], [T(2)]: [[0, napPose.t[1]]], [T(3)]: [[0, napPose.t[2]]], [T(4)]: sine(0.06, 360, 0, 360, napPose.t[3]),
   'Zs.opacity': [[0, 0], [80, 1], [220, 1], [300, 0], [360, 0]],
   'Zs.y': [[0, 14], [300, -24, 'linear'], [360, 14, 'hold']],
 });
-const blink = `    <LinearAnimation loopValue="loop" duration="300" name="blink" id="${id('anim:blink')}">
-${track('Eyes', 'scaleY', [[0, 1, 'hold'], [262, 1, 'linear'], [268, 0.08, 'linear'], [276, 1, 'hold'], [300, 1, 'hold']])}
+// wake: someone's back. Eyes open, then the big front stretch: paws out, chest down, rump up.
+const wake = mood('wake', 170, false, {
+  'Eyes.opacity': [[0, 0, 'hold'], [34, 1, 'hold']], 'img:sleep.opacity': [[0, 1, 'hold'], [34, 0, 'hold']],
+  'Neck.rotation': [[0, napPose.neck], [30, 0.1], [60, 0.14], [104, 0.12], [150, 0], [170, 0]],
+  'Chest.rotation': [[0, 0.04], [30, 0], [64, 0.12], [104, 0.12], [150, 0], [170, 0]],
+  'Hips.rotation': [[0, 0], [40, 0], [64, -0.1], [104, -0.1], [150, 0], [170, 0]],
+  'Upper.rotation': [[0, 0], [36, 0], [66, -0.62], [104, -0.6], [146, 0], [170, 0]],
+  'Fore.rotation': [[0, 0.06], [36, 0], [66, 0.42], [104, 0.4], [146, 0], [170, 0]],
+  'Paw.rotation': [[0, 0], [36, 0], [66, -0.3], [96, -0.36], [146, 0], [170, 0]],
+  'FarUpper.rotation': [[0, 0], [40, 0], [70, -0.55], [104, -0.52], [148, 0], [170, 0]],
+  'FarFore.rotation': [[0, 0.06], [40, 0], [70, 0.38], [104, 0.36], [148, 0], [170, 0]],
+  'FarPaw.rotation': [[0, 0], [40, 0], [70, -0.26], [148, 0], [170, 0]],
+  [T(1)]: [[0, napPose.t[0]], [40, -0.2], [70, 0.3], [110, 0.28], [150, 0], [170, 0]],
+  [T(2)]: [[0, napPose.t[1]], [40, -0.1], [70, -0.1], [150, 0], [170, 0]],
+  [T(3)]: [[0, napPose.t[2]], [40, 0], [70, -0.08], [150, 0], [170, 0]],
+  [T(4)]: [[0, napPose.t[3]], [40, 0], [76, 0.25], [92, 0.05], [108, 0.22], [150, 0], [170, 0]],
+});
+// blinks, on their own layer: mostly single, now and then a double
+const blink = `    <LinearAnimation duration="240" name="blink" id="${id('anim:blink')}">
+${track('Eyes', 'scaleY', [[0, 1, 'hold'], [200, 1, 'linear'], [206, 0.08, 'linear'], [214, 1, 'hold'], [240, 1, 'hold']])}
+    </LinearAnimation>`;
+const blink2 = `    <LinearAnimation duration="240" name="blink2" id="${id('anim:blink2')}">
+${track('Eyes', 'scaleY', [[0, 1, 'hold'], [150, 1, 'linear'], [156, 0.08, 'linear'], [163, 1, 'linear'], [172, 1, 'linear'], [178, 0.08, 'linear'], [186, 1, 'hold'], [240, 1, 'hold']])}
     </LinearAnimation>`;
 const pr = B.Head.rot - B.Neck.rot; // Head's rest rotation
 const pupilRest = [pm.cx - em.cx, pm.cy - em.cy];
@@ -371,9 +490,19 @@ ${track('Head', 'rotation', [[0, pr - 0.17, 'linear'], [30, pr, 'linear'], [60, 
 const vm = id('vm'), pPet = id('vm:pet'), pPounce = id('vm:pounce'), pAway = id('vm:away');
 const trig = (p) => `<TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyTrigger><DataBindContext sourcePathIds="${vm}-${p}" propertyKey="686"/></BindablePropertyTrigger></TransitionPropertyViewModelComparator><TransitionValueTriggerComparator/></TransitionViewModelCondition>`;
 const isAway = (v) => `<TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="${vm}-${pAway}" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="${v}"/></TransitionViewModelCondition>`;
-const sIdle = id('s:idle'), sPet = id('s:pet'), sPounce = id('s:pounce'), sNap = id('s:nap'), sBlink = id('s:blink');
 const fire = (p) => `<ListenerViewModelChange><BindablePropertyTrigger propertyValue="1"><DataBindContext sourcePathIds="${vm}-${p}" propertyKey="686" direction="true"/></BindablePropertyTrigger></ListenerViewModelChange>`;
 const setAway = (v) => `<ListenerViewModelChange><BindablePropertyBoolean propertyValue="${v}"><DataBindContext sourcePathIds="${vm}-${pAway}" propertyKey="634" direction="true"/></BindablePropertyBoolean></ListenerViewModelChange>`;
+const S = (n) => id('s:' + n);
+const go = (to, ms, extra = '') => `                <StateTransition stateToId="${S(to)}" duration="${ms}"${extra}/>`;
+const goIf = (to, ms, cond, extra = '') => `                <StateTransition stateToId="${S(to)}" duration="${ms}"${extra}>${cond}</StateTransition>`;
+const atEnd = (to, ms, weight) => go(to, ms, ` enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"${weight ? ` randomWeight="${weight}"` : ''}`);
+// what can interrupt her whenever she's awake and settled
+const interrupts = [goIf('pet', 160, trig(pPet)), goIf('pounce', 120, trig(pPounce)), goIf('drowse', 600, isAway('true'))];
+const state = (n, anim, x, y, attrs, transitions) => `            <AnimationState x="${x}" y="${y}" animationId="${id('anim:' + anim)}"${attrs} id="${S(n)}">
+${transitions.join('\n')}
+            </AnimationState>`;
+// From either settled state she picks at random what to do next: mostly stay settled.
+const next = (self) => [atEnd(self === 'settleA' ? 'settleB' : 'settleA', 300, 5), atEnd('flick', 200, 2), atEnd('tilt', 300, 2), atEnd('tap', 300, 2), atEnd('knead', 300, 1)];
 const machine = `    <StateMachine name="Kitten" id="${id('sm')}">
         <StateMachineListenerSingle targetId="${id('Room')}" listenerTypeValue="move" name="Watch the pointer"><ListenerAlignTarget targetId="${id('Pointer')}"/></StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="${id('Room')}" listenerTypeValue="enter" name="Someone's here">${setAway('false')}</StateMachineListenerSingle>
@@ -381,66 +510,65 @@ const machine = `    <StateMachine name="Kitten" id="${id('sm')}">
         <StateMachineListenerSingle targetId="${id('PetZone')}" listenerTypeValue="click" name="Pet her">${fire(pPet)}</StateMachineListenerSingle>
         <StateMachineListenerSingle targetId="${id('MouseZone')}" listenerTypeValue="click" name="Nudge the mouse">${fire(pPounce)}</StateMachineListenerSingle>
         <StateMachineLayer name="Mood" id="${id('layer:mood')}">
-            <AnyState x="160" y="-140"/>
-            <ExitState x="760" y="-140"/>
-            <EntryState x="0" y="0"><StateTransition stateToId="${sIdle}"/></EntryState>
-            <AnimationState x="200" y="0" animationId="${id('anim:idle')}" id="${sIdle}">
-                <StateTransition stateToId="${sPet}" duration="160">${trig(pPet)}</StateTransition>
-                <StateTransition stateToId="${sPounce}" duration="120">${trig(pPounce)}</StateTransition>
-                <StateTransition stateToId="${sNap}" duration="1400">${isAway('true')}</StateTransition>
-            </AnimationState>
-            <AnimationState x="440" y="-60" animationId="${id('anim:pet')}" reset="true" id="${sPet}">
-                <StateTransition stateToId="${sIdle}" duration="260" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
-            </AnimationState>
-            <AnimationState x="440" y="60" animationId="${id('anim:pounce')}" reset="true" id="${sPounce}">
-                <StateTransition stateToId="${sIdle}" duration="260" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
-            </AnimationState>
-            <AnimationState x="200" y="160" animationId="${id('anim:nap')}" id="${sNap}">
-                <StateTransition stateToId="${sIdle}" duration="420" enableEarlyExit="true">${isAway('false')}</StateTransition>
-                <StateTransition stateToId="${sPet}" duration="200">${trig(pPet)}</StateTransition>
-            </AnimationState>
+            <AnyState x="160" y="-200"/>
+            <ExitState x="900" y="-200"/>
+            <EntryState x="0" y="0"><StateTransition stateToId="${S('settleA')}"/></EntryState>
+${state('settleA', 'settle', 200, -60, ' random="true" reset="true"', [...interrupts, ...next('settleA')])}
+${state('settleB', 'settle', 200, 60, ' random="true" reset="true"', [...interrupts, ...next('settleB')])}
+${state('flick', 'flick', 480, -240, ' reset="true"', [...interrupts, atEnd('settleA', 200)])}
+${state('tilt', 'tilt', 480, -120, ' reset="true"', [...interrupts, atEnd('settleA', 300)])}
+${state('tap', 'tap', 480, 0, ' reset="true"', [...interrupts, atEnd('settleA', 300)])}
+${state('knead', 'knead', 480, 120, ' reset="true"', [...interrupts, atEnd('settleA', 300)])}
+${state('pet', 'pet', 760, -120, ' reset="true"', [goIf('pounce', 120, trig(pPounce)), atEnd('settleA', 260)])}
+${state('pounce', 'pounce', 760, 40, ' reset="true"', [goIf('pet', 200, trig(pPet)), atEnd('settleA', 260)])}
+${state('drowse', 'drowse', 200, 240, ' reset="true"', [goIf('settleA', 500, isAway('false'), ' enableEarlyExit="true"'), goIf('pet', 200, trig(pPet)), atEnd('nap', 900)])}
+${state('nap', 'nap', 480, 300, '', [goIf('wake', 400, isAway('false'), ' enableEarlyExit="true"'), goIf('pet', 300, trig(pPet))])}
+${state('wake', 'wake', 760, 300, ' reset="true"', [goIf('pet', 200, trig(pPet)), goIf('pounce', 160, trig(pPounce)), atEnd('settleA', 300)])}
         </StateMachineLayer>
         <StateMachineLayer name="Blink" id="${id('layer:blink')}">
             <AnyState x="160" y="-140"/>
-            <ExitState x="400" y="-140"/>
-            <EntryState x="0" y="0"><StateTransition stateToId="${sBlink}"/></EntryState>
-            <AnimationState x="200" y="0" animationId="${id('anim:blink')}" id="${sBlink}"/>
+            <ExitState x="600" y="-140"/>
+            <EntryState x="0" y="0"><StateTransition stateToId="${S('blinkA')}"/></EntryState>
+${state('blinkA', 'blink', 200, -60, ' random="true" reset="true"', [atEnd('blinkB', 0, 3), atEnd('blinkTwice', 0, 1)])}
+${state('blinkB', 'blink', 200, 60, ' random="true" reset="true"', [atEnd('blinkA', 0, 3), atEnd('blinkTwice', 0, 1)])}
+${state('blinkTwice', 'blink2', 440, 0, ' reset="true"', [atEnd('blinkA', 0)])}
         </StateMachineLayer>
     </StateMachine>`;
 
 // ---------- the scene ----------
-const plain = (part) => `    <Image x="${f(meta[part].cx)}" y="${f(meta[part].cy)}" assetId="${id('asset:' + part)}" name="${part}" id="${id('img:' + part)}"/>`;
+const plain = (part, at = meta[part]) => `    <Image x="${f(at.cx)}" y="${f(at.cy)}" assetId="${id('asset:' + part)}" name="${part}" id="${id('img:' + part)}"/>`;
 const rect = (name, x, y, w, h, color) => `    <Shape x="${f(x)}" y="${f(y)}" name="${name}" id="${id(name)}">
         <Rectangle width="${f(w)}" height="${f(h)}" originX="0" originY="0" name="Path"/>
         <Fill name="Fill"><SolidColor colorValue="${color}" name="Color"/></Fill>
     </Shape>`;
 const WALL_Y = 529;
-const mm = meta.mouse;
+const legImg = (part) => imageWithMesh(part, quad(part, LEG_PARTS[part]));
+const ASSETS = ['tail', 'body', 'head', 'nearUpper', 'nearFore', 'nearPaw', 'farUpper', 'farFore', 'farPaw', 'eyes', 'pupils', 'happy', 'sleep', 'z', 'mouse', 'cushion'];
 const scene = `<Rive version="1" kind="fragment">
 <Artboard defaultStateMachineId="${id('sm')}" viewModelId="${vm}" viewModelInstanceId="${id('vmi')}" width="1400" height="840" styleId="${id('style')}" name="Kitten" id="${id('artboard')}">
     <LayoutComponentStyle name="Artboard Style" id="${id('style')}"/>
 ${machine}
     <Node x="${f(mm.cx - 20)}" y="${f(mm.cy - 10)}" name="Pointer" id="${id('Pointer')}"/>
-    <Node x="${f(W0[0])}" y="${f(W0[1])}" name="Reach" id="${id('Reach')}"/>
+    <Node x="${f(wristRest[0])}" y="${f(wristRest[1])}" name="Reach" id="${id('Reach')}"/>
+    <Node x="${f(farWristRest[0])}" y="${f(farWristRest[1])}" name="FarReach" id="${id('FarReach')}"/>
     <Joystick posX="${f(B.Head.start[0])}" posY="${f(B.Head.start[1])}" width="1400" height="840" xId="${id('anim:lookX')}" yId="${id('anim:lookY')}" handleSourceId="${id('Pointer')}" name="Gaze"/>
 ${rect('PetZone', 420, 240, 640, 300, '00FFFFFF')}
 ${rect('MouseZone', mm.x0 - 10, mm.y0 - 10, mm.w + 20, mm.h + 20, '00FFFFFF')}
 ${skeleton}
-${imageWithMesh('paw', legMesh)}
+${legImg('nearPaw')}
+${legImg('nearFore')}
+${legImg('nearUpper')}
 ${imageWithMesh('head', headMesh)}
 ${imageWithMesh('body', bodyMesh)}
+${legImg('farPaw')}
+${legImg('farFore')}
+${legImg('farUpper')}
 ${imageWithMesh('tail', tailMesh)}
-${plain('mouse')}
+${plain('mouse', mm)}
 ${plain('cushion')}
 ${rect('Floor', 0, WALL_Y, 1400, 840 - WALL_Y, 'FFF5E6CF')}
 ${rect('Room', 0, 0, 1400, 840, 'FFFFF9F0')}
-${idle}
-${happy}
-${pounce}
-${nap}
-${blink}
-${lookX}
-${lookY}
+${[settle, flick, tilt, knead1, tap, pet, pounce, drowse, nap, wake, blink, blink2, lookX, lookY].join('\n')}
 </Artboard>
 <ViewModel defaultInstanceId="${id('vmi')}" name="Kitten" id="${vm}">
     <ViewModelPropertyTrigger name="pet" id="${pPet}"/>
@@ -452,8 +580,8 @@ ${lookY}
         <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="${pAway}"/>
     </ViewModelInstance>
 </ViewModel>
-${['tail', 'body', 'paw', 'head', 'eyes', 'pupils', 'happy', 'sleep', 'z', 'mouse', 'cushion'].map((p) => `<ImageAsset file="art/${p}.png" name="${p}" id="${id('asset:' + p)}"/>`).join('\n')}
+${ASSETS.map((p) => `<ImageAsset file="art/${p}.png" name="${p}" id="${id('asset:' + p)}"/>`).join('\n')}
 </Rive>
 `;
 fs.writeFileSync(path.join(OUT, 'scene.rml'), scene);
-console.log(`tail ${tailMesh.count}v/${tailMesh.tris}t, body ${bodyMesh.count}v/${bodyMesh.tris}t, leg ${legMesh.count}v/${legMesh.tris}t`);
+console.log(`tail ${tailMesh.count}v/${tailMesh.tris}t, body ${bodyMesh.count}v/${bodyMesh.tris}t; rest wrists near ${wristRest.map(Math.round)}, far ${farWristRest.map(Math.round)}; pounce target ${target.map(Math.round)}`);

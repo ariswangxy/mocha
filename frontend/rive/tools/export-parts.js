@@ -8,6 +8,50 @@ const path = require('path');
 const URL = process.argv[2] ?? 'http://localhost:8081/';
 const OUT = path.join(__dirname, '..', 'kitten', 'art');
 const VB = { x: 20, y: 60, w: 700, h: 420 }; const S = 2;
+/**
+ * Her forelegs' joints, in kitten units: shoulder, elbow, wrist, toe tip. Repainted at a kitten's
+ * proportions (the room's leg is a long stretched reach) and drawn straight, pointing where the
+ * room's leg reaches, so the rig can fold them.
+ */
+const along = (p, deg, l) => [+(p[0] + Math.cos((deg * Math.PI) / 180) * l).toFixed(1), +(p[1] + Math.sin((deg * Math.PI) / 180) * l).toFixed(1)];
+const LEG = (() => {
+  const S = [446, 326], E = along(S, 27, 44), W = along(E, 29, 46), T = along(W, 20, 30);
+  const fS = [430, 316], fE = along(fS, 27, 42), fW = along(fE, 29, 44), fT = along(fW, 22, 26);
+  return { near: { S, E, W, T }, far: { S: fS, E: fE, W: fW, T: fT } };
+})();
+
+/**
+ * Her forelegs as pieces so they can fold: upper arm, forearm and paw, each with a round end so a
+ * bent joint stays round. Same paint as the room: fur through kt-fur, a dry-brush highlight along
+ * the top, rose pads in gouache.
+ */
+function forelegs() {
+  const fur = '#2A1C17', far = '#1C130F', hi = '#7A665C', pad = '#C98676';
+  const seg = (a, b, w, color, light) => {
+    const d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d), u = [d[0] / l, d[1] / l], n = [u[1], -u[0]];
+    const at = (p, along, up) => `${(p[0] + u[0] * along + n[0] * up).toFixed(1)} ${(p[1] + u[1] * along + n[1] * up).toFixed(1)}`;
+    // filled, not stroked: a filter's region is the shape's bounding box, which leaves out a stroke's
+    // width, so a stroked segment comes out with its round ends sliced off
+    const r = w / 2, c = (p) => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}"/>`;
+    const stroke = `<g filter="url(#kt-fur)" fill="${color}">${c(a)}${c(b)}<path d="M${at(a, 0, r)}L${at(b, 0, r)}L${at(b, 0, -r)}L${at(a, 0, -r)}Z"/></g>`;
+    const brush = light ? `<path filter="url(#kt-drybrush)" fill="none" stroke="${hi}" stroke-width="4" stroke-linecap="round" opacity="0.55" d="M${at(a, w * 0.25, w * 0.27)}L${at(b, -w * 0.2, w * 0.24)}"/>` : '';
+    return stroke + brush;
+  };
+  const { S, E, W } = LEG.near, { S: fS, E: fE, W: fW } = LEG.far;
+  // the paw as the room paints it (an oval, three toes, rose pads), moved onto this wrist
+  const P = along(W, 20, 15), toe = (dx, dy, r) => `<circle cx="${(P[0] + dx).toFixed(1)}" cy="${(P[1] + dy).toFixed(1)}" r="${r}"/>`;
+  const fP = along(fW, 22, 13);
+  return {
+    nearUpper: seg(S, E, 31, fur, true),
+    nearFore: seg(E, W, 25, fur, true),
+    nearPaw: `<g filter="url(#kt-fur)" fill="${fur}"><circle cx="${W[0]}" cy="${W[1]}" r="12"/><ellipse cx="${P[0]}" cy="${P[1]}" rx="16" ry="11" transform="rotate(20 ${P[0]} ${P[1]})"/>${toe(12, -6, 5.5)}${toe(15, 3, 5.5)}${toe(11, 11, 5)}</g>`
+      + `<g filter="url(#kt-gouache)" fill="${pad}" opacity="0.85"><ellipse cx="${P[0] + 1}" cy="${P[1] + 4}" rx="5.5" ry="4" transform="rotate(20 ${P[0] + 1} ${P[1] + 4})"/>${toe(11, -4, 2.2)}${toe(14, 3, 2.2)}${toe(10, 9, 2)}</g>`,
+    farUpper: seg(fS, fE, 25, far, false),
+    farFore: seg(fE, fW, 21, far, false),
+    farPaw: `<g filter="url(#kt-fur)" fill="${far}"><circle cx="${fW[0]}" cy="${fW[1]}" r="10"/><ellipse cx="${fP[0]}" cy="${fP[1]}" rx="13" ry="8.5" transform="rotate(22 ${fP[0]} ${fP[1]})"/></g>`,
+  };
+}
+
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await p.goto(URL); await p.waitForSelector('.room-kitten svg'); await p.waitForTimeout(1500);
@@ -23,7 +67,9 @@ const VB = { x: 20, y: 60, w: 700, h: 420 }; const S = 2;
   });
   // the part to show, and what inside the kitten to hide for it
   const parts = {
-    tail: { show: '.k-tail' }, body: { show: '.k-body' }, paw: { show: '.k-paw' },
+    tail: { show: '.k-tail' },
+    // her far foreleg is painted into the body; it is drawn again below as its own pieces
+    body: { show: '.k-body', hide: [':scope > g:first-of-type > path:nth-of-type(2)', ':scope > g:first-of-type > ellipse'] },
     head: { show: '.k-head', hide: ['.k-eyes', '.k-happy', '.k-sleep'] },
     eyes: { show: '.k-eyes', hide: ['.k-pupils'] }, pupils: { show: '.k-pupils' },
     happy: { show: '.k-happy' }, sleep: { show: '.k-sleep' }, z: { show: '.k-z' },
@@ -56,9 +102,10 @@ const VB = { x: 20, y: 60, w: 700, h: 420 }; const S = 2;
     }, { kit: src.kit, show, hide });
     await shot(name, inner);
   }
+  for (const [name, inner] of Object.entries(forelegs())) await shot(name, inner);
   await shot('cushion', src.cushion);
   // the toy mouse, placed where it sits by her paw (its home rect in kitten units: 560,400 136x58)
   await shot('mouse', `<svg x="560" y="400" width="136" height="58" viewBox="${src.mouseVb}" overflow="visible">${src.mouse}</svg>`);
-  fs.writeFileSync(path.join(__dirname, 'parts.json'), JSON.stringify({ vb: VB, scale: S, parts: meta }, null, 1));
+  fs.writeFileSync(path.join(__dirname, 'parts.json'), JSON.stringify({ vb: VB, scale: S, legs: LEG, parts: meta }, null, 1));
   await b.close();
 })();
