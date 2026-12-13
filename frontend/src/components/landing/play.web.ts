@@ -7,13 +7,17 @@
  * leap (in the air), away (landed somewhere else; she goes home after a moment), box (in the box,
  * her head over the rim), nap (eyes shut, a few z's). Anything she does can be interrupted.
  *
+ * At home her paws stay tucked under her chin. She breathes, and now and then, at random, her
+ * tail flicks, she tilts her head, she bats the air with a paw or kneads. Her paws only reach out
+ * to land on something, and fold back after.
+ *
  * Reduced motion: no idle loops, no leaps or wiggles (she changes state in place: looks, smiles,
  * sleeps), toys move only as far as the hand moves them, and her eyes don't follow the pointer.
  */
 import { gsap } from 'gsap';
 import { Draggable } from 'gsap/Draggable';
 import { InertiaPlugin } from 'gsap/InertiaPlugin';
-import { FLOOR, KITTEN, SILL } from './roomArt.web';
+import { FLOOR, KITTEN, LEGS, SILL } from './roomArt.web';
 
 gsap.registerPlugin(Draggable, InertiaPlugin);
 
@@ -35,6 +39,16 @@ export type RoomRefs = {
 
 type Pt = { x: number; y: number };
 type Mode = 'home' | 'stalk' | 'leap' | 'away' | 'box' | 'nap';
+/** Foreleg joint rotations, degrees from the folded rest: near upper, fore, paw; far upper, fore, paw. */
+type Pose = [number, number, number, number, number, number];
+const REST: Pose = [0, 0, 0, 0, 0, 0];
+// Unfolding a leg back to how it's painted: the reach she lands on a toy with.
+const unfold = (t: [number, number, number]) => [-t[0], t[0] - t[1], t[1] - t[2]];
+const REACH = [...unfold(LEGS.near.turn), ...unfold(LEGS.far.turn)] as Pose;
+const STRETCH: Pose = [-35, 24, -17, -31, 22, -15];
+const LIFT: Pose = [-24, -32, 30, 0, 0, 0];
+const TAP: Pose = [-11, -8, 3, 0, 0, 0];
+const CROUCH: Pose = [9, 0, 0, 8, 0, 0];
 
 const S = KITTEN.s;
 const KW = KITTEN.vb.w * S;
@@ -60,11 +74,12 @@ export function startRoom(r: RoomRefs): () => void {
   const pupils = q<SVGGElement>('.k-pupils');
   const happyEyes = q<SVGGElement>('.k-happy');
   const sleepEyes = q<SVGGElement>('.k-sleep');
-  const paw = q<SVGGElement>('.k-paw');
+  const near = q<SVGGElement>('.k-near');
+  const far = q<SVGGElement>('.k-far');
+  const joints = [near, q<SVGGElement>('.k-near-fore'), q<SVGGElement>('.k-near-paw'), far, q<SVGGElement>('.k-far-fore'), q<SVGGElement>('.k-far-paw')];
   const zs = q<SVGGElement>('.k-z');
   const branch = backdrop.querySelector('.room-branch') as SVGGElement;
   const yarnBody = yarn.querySelector('.toy-body') as SVGGElement;
-  const mouseBody = mouse.querySelector('.toy-body') as SVGGElement;
   const tuft = wand?.querySelector('.wand-tuft') as SVGGElement | undefined;
 
   let mode: Mode = 'home';
@@ -100,15 +115,19 @@ export function startRoom(r: RoomRefs): () => void {
   };
 
   const ctx = gsap.context(() => {
-    gsap.set(kitten, { transformOrigin: '50% 50%' });
+    gsap.set(kitten, { transformOrigin: '50% 86%' });
     gsap.set(head, { svgOrigin: '446 300' });
     gsap.set(pupils, { svgOrigin: '472 277' });
     gsap.set(eyes, { svgOrigin: '471 272' });
-    gsap.set(paw, { svgOrigin: '446 318' });
+    const pt = (p: number[]) => `${p[0]} ${p[1]}`;
+    [LEGS.near, LEGS.far].forEach((g, i) => {
+      gsap.set(joints[i * 3], { svgOrigin: pt(g.S) });
+      gsap.set(joints[i * 3 + 1], { svgOrigin: pt(g.restE) });
+      gsap.set(joints[i * 3 + 2], { svgOrigin: pt(g.restW) });
+    });
     gsap.set(tail, { svgOrigin: '244 214' });
     gsap.set(art, { transformOrigin: '50% 86%', force3D: true });
     gsap.set(yarnBody, { svgOrigin: '452 742' });
-    gsap.set(mouseBody, { svgOrigin: '612 446' });
     if (tuft) gsap.set(tuft, { svgOrigin: '470 848' });
     gsap.set(mug, { transformOrigin: '50% 50%' });
   }, stage);
@@ -132,6 +151,8 @@ export function startRoom(r: RoomRefs): () => void {
   };
   const atHome = () => Math.abs(kPos().x) < 1 && Math.abs(kPos().y) < 1;
 
+  // A curious head tilt, on top of wherever she's looking.
+  const tilt = { v: 0 };
   // Her eyes and head follow what she's interested in.
   const pupilX = gsap.quickTo(pupils, 'x', { duration: 0.25, ease: 'power3' });
   const pupilY = gsap.quickTo(pupils, 'y', { duration: 0.25, ease: 'power3' });
@@ -148,16 +169,16 @@ export function startRoom(r: RoomRefs): () => void {
     gaze = { x, y, r: Math.abs(r - gaze.r) > 0.4 ? r : gaze.r };
   };
   const look = (t: Pt | null) => {
-    if (calm || !t) return aim(0, 0, mode === 'nap' ? 9 : 0);
+    if (calm || !t) return aim(0, 0, mode === 'nap' ? 9 : Math.round(tilt.v));
     const h = headAt();
     const dx = (t.x - h.x) * face;
     const dy = t.y - h.y;
     const d = Math.hypot(dx, dy) || 1;
-    const near = Math.min(1, d / 90);
-    aim(clamp((dx / d) * 4.6 * near, -4.6, 4.6), clamp((dy / d) * 3.6 * near, -3.6, 3.6), Math.round(clamp(dy / 38, -10, 10) * (dx > -40 ? 1 : 0.45)));
+    const close = Math.min(1, d / 90);
+    aim(clamp((dx / d) * 4.6 * close, -4.6, 4.6), clamp((dy / d) * 3.6 * close, -3.6, 3.6), Math.round(clamp(dy / 38, -10, 10) * (dx > -40 ? 1 : 0.45) + tilt.v));
   };
 
-  // Idle life: tail, blinks, and her paw reaching for the mouse while it's in reach.
+  // Idle life: breathing, tail, blinks, and now and then something to do with her paws.
   let sway: gsap.core.Tween | null = null;
   const tailSway = (on: boolean, range = 7, period = 2.4) => {
     sway?.kill();
@@ -166,31 +187,85 @@ export function startRoom(r: RoomRefs): () => void {
     gsap.set(tail, { rotation: 3 });
     sway = gsap.to(tail, { rotation: -range, duration: period, ease: 'sine.inOut', yoyo: true, repeat: -1 });
   };
+  // A breath: the whole layer (composited, so the paint isn't redone) swells a little from her belly.
+  const breath = calm ? null : gsap.to(kitten, { scaleY: 1.012, duration: 1.5, ease: 'sine.inOut', yoyo: true, repeat: -1 });
   let blinkCall: gsap.core.Tween | null = null;
   const blink = () => {
     blinkCall = gsap.delayedCall(3 + Math.random() * 3.5, () => {
-      if (mode !== 'nap' && !calm) gsap.fromTo(eyes, { scaleY: 1 }, { scaleY: 0.1, duration: 0.08, yoyo: true, repeat: 1, ease: 'power2.in' });
+      if (mode !== 'nap' && !calm) {
+        const twice = Math.random() < 0.22;
+        gsap.fromTo(eyes, { scaleY: 1 }, { scaleY: 0.1, duration: 0.08, yoyo: true, repeat: twice ? 3 : 1, repeatDelay: twice ? 0.06 : 0, ease: 'power2.in' });
+      }
       blink();
     });
   };
-  const mouseHome = () => Math.abs(gsap.getProperty(mouse, 'x') as number) < 2 && Math.abs(gsap.getProperty(mouse, 'y') as number) < 2;
-  const reach = calm
-    ? null
-    : gsap
-        .timeline({ repeat: -1, repeatDelay: 3.2, paused: true })
-        .to(paw, { rotation: -2.5, x: 6, y: -3, duration: 0.42, ease: 'power2.out' })
-        .to(mouseBody, { x: 5, rotation: 3, duration: 0.3, ease: 'power2.out' }, '-=0.12')
-        .to(paw, { rotation: 0.5, x: 1, y: 0, duration: 0.32, ease: 'power2.inOut' })
-        .to(mouseBody, { x: 0, rotation: 0, duration: 0.5, ease: 'power2.inOut' }, '<')
-        .to(paw, { rotation: 0, x: 0, duration: 0.4, ease: 'power2.out' });
-  const syncReach = () => {
-    if (!reach) return;
-    if (mode === 'home' && mouseHome() && !dragging) reach.play();
-    else {
-      reach.pause();
-      gsap.to(paw, { rotation: 0, x: 0, y: 0, duration: 0.2 });
-      gsap.set(mouseBody, { x: 0, rotation: 0 });
-    }
+  // Her forelegs: tween every joint to a pose, in a timeline.
+  const toPose = (tl: gsap.core.Timeline, p: Pose, vars: gsap.TweenVars, at?: gsap.Position) => {
+    joints.forEach((j, i) => tl.to(j, { rotation: p[i], ...vars }, i === 0 ? at : '<'));
+    return tl;
+  };
+  // One knead: the paw lifts and curls, presses down, settles.
+  const knead = (tl: gsap.core.Timeline, side: 0 | 1, at: number) => {
+    const [u, f, p] = joints.slice(side * 3, side * 3 + 3);
+    return tl
+      .to(u, { rotation: -3.5, duration: 0.17, ease: 'sine.out' }, at)
+      .to(f, { rotation: -15, duration: 0.17, ease: 'sine.out' }, at)
+      .to(p, { rotation: 17, duration: 0.17, ease: 'sine.out' }, at)
+      .to(u, { rotation: 2.3, duration: 0.2, ease: 'power2.in' }, at + 0.17)
+      .to(f, { rotation: 3, duration: 0.2, ease: 'power2.in' }, at + 0.17)
+      .to(p, { rotation: -4.6, duration: 0.2, ease: 'power2.in' }, at + 0.17)
+      .to([u, f, p], { rotation: 0, duration: 0.18, ease: 'sine.inOut' }, at + 0.37);
+  };
+  const kneading = (presses: number) => {
+    const tl = gsap.timeline();
+    for (let i = 0; i < presses; i++) knead(tl, (i % 2) as 0 | 1, i * 0.5);
+    return tl;
+  };
+  // What she does with herself at home, picked at random every few seconds.
+  let fidget: gsap.core.Timeline | null = null;
+  const fidgets: [number, () => gsap.core.Timeline][] = [
+    [2, () => gsap.timeline().call(() => tailSway(true, 13, 0.16)).call(() => tailSway(true), [], 0.7)],
+    [2, () => gsap.timeline().to(tilt, { v: 12, duration: 0.45, ease: 'back.out(2)' }).to(tilt, { v: 0, duration: 0.5, ease: 'power2.inOut' }, '+=1.1')],
+    [
+      2,
+      () => {
+        const tl = toPose(gsap.timeline(), LIFT, { duration: 0.35, ease: 'power2.out' }, 0.2);
+        toPose(tl, TAP, { duration: 0.1, ease: 'power2.in' }, '+=0.2');
+        toPose(tl, LIFT, { duration: 0.14, ease: 'power2.out' });
+        toPose(tl, TAP, { duration: 0.1, ease: 'power2.in' });
+        toPose(tl, LIFT.map((v) => v * 0.85) as Pose, { duration: 0.2, ease: 'power2.out' });
+        return toPose(tl, REST, { duration: 0.6, ease: 'power2.inOut' }, '+=0.3');
+      },
+    ],
+    [
+      1,
+      () => {
+        happy(3);
+        return kneading(6);
+      },
+    ],
+  ];
+  const stopFidget = (fold = true) => {
+    fidget?.kill();
+    fidget = null;
+    gsap.killTweensOf([...joints, tilt]);
+    if (fold) gsap.to(joints, { rotation: 0, duration: 0.3, ease: 'power2.out' });
+    gsap.to(tilt, { v: 0, duration: 0.3 });
+  };
+  let fidgetCall: gsap.core.Tween | null = null;
+  const fidgetLater = () => {
+    fidgetCall = gsap.delayedCall(4.5 + Math.random() * 5, () => {
+      if (mode === 'home' && !dragging && !fidget?.isActive()) {
+        let r = Math.random() * fidgets.reduce((n, [w]) => n + w, 0);
+        const pick = fidgets.find(([w]) => (r -= w) < 0) ?? fidgets[0];
+        fidget = pick[1]();
+      }
+      fidgetLater();
+    });
+  };
+  // Whenever she leaves home (or a toy is in the hand), whatever she was doing with her paws stops.
+  const settle = () => {
+    if (mode !== 'home' || dragging) stopFidget();
   };
 
   // Moods.
@@ -220,17 +295,18 @@ export function startRoom(r: RoomRefs): () => void {
   const stalk = (on: boolean) => {
     if (calm) return;
     if (on && !wiggle) {
-      reach?.pause();
+      stopFidget(false);
       wiggle = gsap.fromTo(art, { x: -2 }, { x: 2.5, duration: 0.09, yoyo: true, repeat: -1, ease: 'sine.inOut' });
       gsap.to(pupils, { scale: 1.3, duration: 0.3 });
-      gsap.to(paw, { rotation: 7, x: -4, duration: 0.3 });
+      // paws gathered under her
+      joints.forEach((j, i) => gsap.to(j, { rotation: CROUCH[i], duration: 0.3 }));
       tailSway(true, 4, 0.5);
     } else if (!on && wiggle) {
       wiggle.kill();
       wiggle = null;
       gsap.to(art, { x: 0, duration: 0.2 });
       gsap.to(pupils, { scale: 1, duration: 0.3 });
-      gsap.to(paw, { rotation: 0, x: 0, duration: 0.3 });
+      gsap.to(joints, { rotation: 0, duration: 0.3 });
       tailSway(true);
     }
   };
@@ -240,7 +316,7 @@ export function startRoom(r: RoomRefs): () => void {
     stalk(false);
     mode = 'nap';
     napSince = now();
-    syncReach();
+    settle();
     showEyes('sleep', calm ? 0 : 0.4);
     aim(0, 0, 9);
     tailSway(true, 3, 4);
@@ -260,9 +336,15 @@ export function startRoom(r: RoomRefs): () => void {
     zLoop = null;
     gsap.to(zs, { autoAlpha: 0, duration: 0.2 });
     aim(0, 0, 0);
-    if (!calm) gsap.fromTo(art, { scaleX: 1 }, { scaleX: 1.05, duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+    if (!calm) {
+      // the big front stretch: paws out, then folded away again
+      gsap.fromTo(art, { scaleX: 1 }, { scaleX: 1.05, duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+      stopFidget(false);
+      fidget = toPose(gsap.timeline(), STRETCH, { duration: 0.45, ease: 'sine.out' });
+      toPose(fidget, REST, { duration: 0.6, ease: 'sine.inOut' }, '+=0.45');
+    }
     happy(0.8);
-    syncReach();
+    settle();
   };
 
   // Leaps: to a point (her paw lands on it), into the box, or home to her cushion.
@@ -272,7 +354,7 @@ export function startRoom(r: RoomRefs): () => void {
     stalk(false);
     const fromBox = mode === 'box';
     mode = 'leap';
-    syncReach();
+    settle();
     const p = kPos();
     const centreX = KITTEN.left + p.x + KW / 2;
     const nextFace = how === 'home' ? 1 : how === 'box' ? -1 : to!.x < centreX - 30 ? -1 : 1;
@@ -282,10 +364,12 @@ export function startRoom(r: RoomRefs): () => void {
       nx = BOX_HEAD.x - KITTEN.left - (nextFace > 0 ? lx(472) : KW - lx(472));
       ny = BOX_HEAD.y - KITTEN.top - ly(272);
     } else if (how === 'toy') {
-      nx = to!.x - KITTEN.left - (nextFace > 0 ? lx(584) : KW - lx(584));
-      ny = clamp(to!.y - KITTEN.top - ly(398), -30, 150);
+      // her near paw's toes, reaching, land on it
+      const [tx, ty] = LEGS.near.T;
+      nx = to!.x - KITTEN.left - (nextFace > 0 ? lx(tx) : KW - lx(tx));
+      ny = clamp(to!.y - KITTEN.top - ly(ty), -30, 150);
     }
-    const parts = [tail, body, paw];
+    const parts = [tail, body, near, far];
     if (calm) {
       face = nextFace;
       gsap.set(kitten, { x: nx, y: ny, scaleX: nextFace });
@@ -295,8 +379,9 @@ export function startRoom(r: RoomRefs): () => void {
     const dist = Math.hypot(nx - p.x, ny - p.y);
     const dur = clamp(0.36 + dist / 1500, 0.42, 0.85);
     const peak = Math.min(p.y, ny) - clamp(dist * 0.22, 50, 150);
+    stopFidget(false);
     return new Promise((done) => {
-      act = gsap.timeline({ onComplete: done });
+      act = gsap.timeline();
       act.to(art, { scaleY: 0.92, scaleX: 1.04, duration: 0.14, ease: 'power2.out' });
       if (fromBox) act.set(parts, { autoAlpha: 1 });
       act
@@ -307,13 +392,19 @@ export function startRoom(r: RoomRefs): () => void {
         .addLabel('air')
         .to(kitten, { x: nx, duration: dur, ease: 'power1.inOut' }, 'air')
         .to(kitten, { keyframes: [{ y: peak, duration: dur * 0.5, ease: 'power2.out' }, { y: ny, duration: dur * 0.5, ease: 'power2.in' }] }, 'air')
-        .to(art, { scaleY: 1.03, scaleX: 1.06, duration: dur * 0.45, ease: 'power1.out' }, 'air')
-        .to(paw, { rotation: -10, duration: dur * 0.5, ease: 'power2.out' }, 'air');
+        .to(art, { scaleY: 1.03, scaleX: 1.06, duration: dur * 0.45, ease: 'power1.out' }, 'air');
+      // paws unfold in the air, out in front of her
+      toPose(act, REACH, { duration: dur * 0.5, ease: 'power2.out' }, 'air');
       if (how === 'box') act.set(parts, { autoAlpha: 0 }, `air+=${dur * 0.8}`);
       act
         .to(art, { scaleY: 0.94, scaleX: 1.03, duration: 0.09, ease: 'power2.out' })
-        .to(art, { scaleY: 1, scaleX: 1, duration: 0.26, ease: 'power3.out' })
-        .to(paw, { rotation: 0, duration: 0.3 }, '<');
+        .call(done)
+        .to(art, { scaleY: 1, scaleX: 1, duration: 0.26, ease: 'power3.out' });
+      // on a toy: pat pat, then fold the paws back; anywhere else they fold as she lands
+      if (how === 'toy') {
+        act.to(joints[1], { rotation: REACH[1] - 9, duration: 0.09, yoyo: true, repeat: 3, ease: 'power1.inOut' }, '<');
+        toPose(act, REST, { duration: 0.5, ease: 'power2.inOut' }, '+=0.2');
+      } else toPose(act, REST, { duration: 0.35, ease: 'power2.out' }, '<');
     });
   };
   // A box tap that came mid-leap is kept and acted on when she lands.
@@ -326,7 +417,7 @@ export function startRoom(r: RoomRefs): () => void {
     if (mode !== 'away') return;
     leap(null, 'home').then(() => {
       mode = 'home';
-      syncReach();
+      settle();
       landed();
     });
   };
@@ -391,7 +482,7 @@ export function startRoom(r: RoomRefs): () => void {
     leap(null, 'home').then(() => {
       mode = 'home';
       tailSway(true);
-      syncReach();
+      settle();
     });
   };
 
@@ -412,7 +503,7 @@ export function startRoom(r: RoomRefs): () => void {
     rolling = false;
     if (mode === 'stalk') mode = atHome() ? 'home' : 'away';
     stalk(false);
-    syncReach();
+    settle();
     if (inRange(centre(el)) && now() - lastPounce > 700) gsap.delayedCall(calm ? 0 : 0.25, () => pounce(el));
   };
   const toyTap = (el: HTMLElement) => {
@@ -463,7 +554,7 @@ export function startRoom(r: RoomRefs): () => void {
       },
       onDragStart() {
         dragging = el;
-        syncReach();
+        settle();
       },
       onDrag() {
         lastMove = now();
@@ -581,6 +672,8 @@ export function startRoom(r: RoomRefs): () => void {
       return;
     }
     happy(0.9);
+    // a couple of kneads, if her paws are free
+    if (!calm && mode === 'home' && !fidget?.isActive()) fidget = kneading(2);
   };
   listen(kitten, 'click', pet);
   keyAct(kitten, pet);
@@ -641,7 +734,7 @@ export function startRoom(r: RoomRefs): () => void {
       homeTimer?.kill();
       face = 1;
       gsap.set(kitten, { x: 0, y: 0, scaleX: 1 });
-      gsap.set([tail, body, paw], { autoAlpha: 1 });
+      gsap.set([tail, body, near, far], { autoAlpha: 1 });
       mode = 'home';
       nap();
     }
@@ -688,8 +781,11 @@ export function startRoom(r: RoomRefs): () => void {
 
   // Start.
   tailSway(true);
-  if (!calm) blink();
-  syncReach();
+  if (!calm) {
+    blink();
+    fidgetLater();
+  }
+  settle();
   if (night) nap();
 
   return () => {
@@ -697,7 +793,7 @@ export function startRoom(r: RoomRefs): () => void {
     io.disconnect();
     off.forEach((f) => f());
     drags.forEach((d) => d.kill());
-    [act, wiggle, homeTimer, boxTimer, happyTimer, zLoop, sway, reach, blinkCall].forEach((a) => a?.kill());
+    [act, wiggle, homeTimer, boxTimer, happyTimer, zLoop, sway, breath, blinkCall, fidget, fidgetCall].forEach((a) => a?.kill());
     gsap.globalTimeline.resume();
     ctx.revert();
     gsap.set([kitten, mouse, yarn, wand, mug].filter(Boolean), { clearProps: 'transform' });

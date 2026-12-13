@@ -5,7 +5,7 @@
  * a hand (the kitten, her toys, the mug, the box's front, Mocha's note) is its own small SVG whose
  * viewBox is its rectangle on that board, so it can be painted in board coordinates and placed
  * as a layer of its own. The kitten keeps her own coordinates (the original drawing's) and is a
- * puppet: tail, body, head (eyes, pupils, shut eyes), paw.
+ * puppet: tail, body, head (eyes, pupils, shut eyes), jointed forelegs.
  */
 
 /** The board, and where each layer sits on it. */
@@ -300,9 +300,105 @@ function Layer({ vb, children }: { vb: string; children: React.ReactNode }) {
 }
 
 
+type P2 = [number, number];
+const along = (p: P2, deg: number, l: number): P2 => [p[0] + Math.cos((deg * Math.PI) / 180) * l, p[1] + Math.sin((deg * Math.PI) / 180) * l];
+/**
+ * One foreleg: shoulder S, elbow E, wrist W, toe tip T, painted straight out at `drawn` (world
+ * angles, degrees: the reach she lands on a toy with) and folded at rest to `rest`. `turn` is what
+ * each piece is turned by to fold it; `restE`/`restW` are where the folded joints sit (the pivots
+ * for animating them).
+ */
+const leg = (S: P2, drawn: [number, number, number], lens: [number, number, number], rest: [number, number, number]) => {
+  const E = along(S, drawn[0], lens[0]);
+  const W = along(E, drawn[1], lens[1]);
+  const T = along(W, drawn[2], lens[2]);
+  const restE = along(S, rest[0], lens[0]);
+  const restW = along(restE, rest[1], lens[1]);
+  return { S, E, W, T, drawn, restE, restW, turn: rest.map((r, i) => r - drawn[i]) as [number, number, number] };
+};
+/**
+ * Her forelegs, at a kitten's proportions. At rest the upper arms hang over the front of the
+ * cushion, the forearms lie along it and the paws are tucked under her chin: nothing reaches out
+ * until she means it to.
+ */
+export const LEGS = {
+  near: leg([446, 326], [27, 29, 20], [44, 46, 30], [80, -4, 12]),
+  far: leg([430, 316], [27, 29, 22], [42, 44, 26], [74, -6, 8]),
+};
+
+/** A limb segment: a capsule through kt-fur (filled, so the filter region keeps its round ends). */
+function Seg({ a, b, w, color, light }: { a: P2; b: P2; w: number; color: string; light?: boolean }) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  const n = [u[1], -u[0]];
+  const at = (p: P2, al: number, up: number) => `${(p[0] + u[0] * al + n[0] * up).toFixed(1)} ${(p[1] + u[1] * al + n[1] * up).toFixed(1)}`;
+  const r = w / 2;
+  return (
+    <>
+      <g filter="url(#kt-fur)" fill={color}>
+        <circle cx={a[0]} cy={a[1]} r={r} />
+        <circle cx={b[0]} cy={b[1]} r={r} />
+        <path d={`M${at(a, 0, r)}L${at(b, 0, r)}L${at(b, 0, -r)}L${at(a, 0, -r)}Z`} />
+      </g>
+      {light && <path filter="url(#kt-drybrush)" fill="none" stroke={C.furHighlight} strokeWidth="4" strokeLinecap="round" opacity="0.55" d={`M${at(a, w * 0.25, w * 0.27)}L${at(b, -w * 0.2, w * 0.24)}`} />}
+    </>
+  );
+}
+
+/**
+ * A foreleg as three jointed groups, `k-{side}` (upper arm, pivots at the shoulder) holding
+ * `k-{side}-fore` (pivots at the folded elbow) holding `k-{side}-paw` (pivots at the folded wrist).
+ * The animated groups carry no transform of their own; the fold is on the static group inside each.
+ */
+function Foreleg({ side }: { side: 'near' | 'far' }) {
+  const g = LEGS[side];
+  const isNear = side === 'near';
+  const color = isNear ? C.fur : C.furFar;
+  const [tu, tf, tp] = g.turn;
+  const p = (a: P2) => `${a[0].toFixed(2)} ${a[1].toFixed(2)}`;
+  const P = along(g.W, g.drawn[2], isNear ? 15 : 13);
+  const toe = (dx: number, dy: number, r: number) => <circle cx={(P[0] + dx).toFixed(1)} cy={(P[1] + dy).toFixed(1)} r={r} />;
+  return (
+    <g className={`k-${side}`}>
+      <g transform={`rotate(${tu.toFixed(3)} ${p(g.S)})`}>
+        <Seg a={g.S} b={g.E} w={isNear ? 31 : 25} color={color} light={isNear} />
+      </g>
+      <g className={`k-${side}-fore`}>
+        <g transform={`translate(${(g.restE[0] - g.E[0]).toFixed(2)} ${(g.restE[1] - g.E[1]).toFixed(2)}) rotate(${tf.toFixed(3)} ${p(g.E)})`}>
+          <Seg a={g.E} b={g.W} w={isNear ? 25 : 21} color={color} light={isNear} />
+        </g>
+        <g className={`k-${side}-paw`}>
+          <g transform={`translate(${(g.restW[0] - g.W[0]).toFixed(2)} ${(g.restW[1] - g.W[1]).toFixed(2)}) rotate(${tp.toFixed(3)} ${p(g.W)})`}>
+            <g filter="url(#kt-fur)" fill={color}>
+              <circle cx={g.W[0].toFixed(1)} cy={g.W[1].toFixed(1)} r={isNear ? 12 : 10} />
+              <ellipse cx={P[0].toFixed(1)} cy={P[1].toFixed(1)} rx={isNear ? 16 : 13} ry={isNear ? 11 : 8.5} transform={`rotate(${g.drawn[2]} ${p(P)})`} />
+              {isNear && (
+                <>
+                  {toe(12, -6, 5.5)}
+                  {toe(15, 3, 5.5)}
+                  {toe(11, 11, 5)}
+                </>
+              )}
+            </g>
+            {isNear && (
+              <g filter="url(#kt-gouache)" fill={C.rosePad} opacity="0.85">
+                <ellipse cx={(P[0] + 1).toFixed(1)} cy={(P[1] + 4).toFixed(1)} rx="5.5" ry="4" transform={`rotate(${g.drawn[2]} ${p([P[0] + 1, P[1] + 4])})`} />
+                {toe(11, -4, 2.2)}
+                {toe(14, 3, 2.2)}
+                {toe(10, 9, 2)}
+              </g>
+            )}
+          </g>
+        </g>
+      </g>
+    </g>
+  );
+}
+
 /**
  * The kitten, as a puppet: `k-all` (the whole of her, for crouching, stretching and flipping),
- * `k-tail`, `k-body`, `k-head` (with `k-eyes`, `k-pupils`, `k-happy`, `k-sleep`), `k-paw`, `k-z`.
+ * `k-tail`, `k-body`, `k-head` (with `k-eyes`, `k-pupils`, `k-happy`, `k-sleep`), the forelegs
+ * (`k-near` and `k-far`, see Foreleg), `k-z`.
  */
 export function Kitten() {
   const { x, y, w, h } = KITTEN.vb;
@@ -313,11 +409,10 @@ export function Kitten() {
           <path filter="url(#kt-fur)" fill="none" stroke={C.fur} strokeWidth="17" strokeLinecap="round" d="M240 214C210 196 196 164 206 134C214 110 240 104 250 122" />
           <path filter="url(#kt-drybrush)" fill="none" stroke={C.furHighlight} strokeWidth="4" strokeLinecap="round" opacity="0.6" d="M212 150C210 132 220 118 236 116" />
         </g>
+        <Foreleg side="far" />
         <g className="k-body">
           <g filter="url(#kt-fur)" fill={C.furFar}>
             <path d="M252 236C248 258 246 280 248 298C250 306 262 307 266 302C268 290 270 270 270 250Z" />
-            <path d="M426 304C468 318 506 340 538 364C548 372 552 380 546 386C540 390 532 386 526 380C496 360 462 342 424 330Z" />
-            <ellipse cx="548" cy="382" rx="13" ry="8.5" transform="rotate(32 548 382)" />
           </g>
           <g filter="url(#kt-fur)" fill={C.fur}>
             <path d="M236 252C228 218 248 196 276 198C300 199 318 212 330 224C360 236 392 250 414 258C430 263 440 266 448 268L458 322C436 330 404 322 372 310C344 300 322 296 306 300L296 296C280 290 262 288 252 280C242 272 238 262 236 252Z" />
@@ -374,22 +469,7 @@ export function Kitten() {
           </g>
           <path filter="url(#kt-drybrush)" fill="none" stroke={C.furHighlight} strokeWidth="5" strokeLinecap="round" opacity="0.6" d="M444 242C458 236 476 236 492 242" />
         </g>
-        <g className="k-paw">
-          <g filter="url(#kt-fur)" fill={C.fur}>
-            <path d="M444 312C486 326 526 352 558 376L552 402C520 384 486 366 442 348Z" />
-            <ellipse cx="568" cy="394" rx="16" ry="11" transform="rotate(28 568 394)" />
-            <circle cx="580" cy="387" r="5.5" />
-            <circle cx="584" cy="396" r="5.5" />
-            <circle cx="580" cy="405" r="5" />
-          </g>
-          <g filter="url(#kt-gouache)" fill={C.rosePad} opacity="0.85">
-            <ellipse cx="569" cy="399" rx="5.5" ry="4" transform="rotate(28 569 399)" />
-            <circle cx="579" cy="389" r="2.2" />
-            <circle cx="582" cy="397" r="2.2" />
-            <circle cx="578" cy="404" r="2" />
-          </g>
-          <path filter="url(#kt-drybrush)" fill="none" stroke={C.furHighlight} strokeWidth="4" strokeLinecap="round" opacity="0.6" d="M454 320C490 334 522 354 548 374" />
-        </g>
+        <Foreleg side="near" />
         <g className="k-z" opacity="0" fill={C.cocoa} fontFamily="Fraunces_400Regular, Georgia, serif">
           <text x="530" y="214" fontSize="22">z</text>
           <text x="552" y="190" fontSize="27">z</text>
