@@ -349,6 +349,7 @@ function Seg({ a, b, w, color, light }: { a: P2; b: P2; w: number; color: string
  * A foreleg as three jointed groups, `k-{side}` (upper arm, pivots at the shoulder) holding
  * `k-{side}-fore` (pivots at the folded elbow) holding `k-{side}-paw` (pivots at the folded wrist).
  * The animated groups carry no transform of their own; the fold is on the static group inside each.
+ * The near paw's pads are `k-pads`, so they can go when the paw folds back under her to sleep.
  */
 function Foreleg({ side }: { side: 'near' | 'far' }) {
   const g = LEGS[side];
@@ -359,7 +360,7 @@ function Foreleg({ side }: { side: 'near' | 'far' }) {
   const P = along(g.W, g.drawn[2], isNear ? 15 : 13);
   const toe = (dx: number, dy: number, r: number) => <circle cx={(P[0] + dx).toFixed(1)} cy={(P[1] + dy).toFixed(1)} r={r} />;
   return (
-    <g className={`k-${side}`}>
+    <g className={`k-${side}`} opacity="0">
       <g transform={`rotate(${tu.toFixed(3)} ${p(g.S)})`}>
         <Seg a={g.S} b={g.E} w={isNear ? 31 : 25} color={color} light={isNear} />
       </g>
@@ -381,7 +382,7 @@ function Foreleg({ side }: { side: 'near' | 'far' }) {
               )}
             </g>
             {isNear && (
-              <g filter="url(#kt-gouache)" fill={C.rosePad} opacity="0.85">
+              <g className="k-pads" filter="url(#kt-gouache)" fill={C.rosePad} opacity="0.85">
                 <ellipse cx={(P[0] + 1).toFixed(1)} cy={(P[1] + 4).toFixed(1)} rx="5.5" ry="4" transform={`rotate(${g.drawn[2]} ${p([P[0] + 1, P[1] + 4])})`} />
                 {toe(11, -4, 2.2)}
                 {toe(14, 3, 2.2)}
@@ -399,12 +400,15 @@ function Foreleg({ side }: { side: 'near' | 'far' }) {
  * The kitten, as a puppet: `k-all` (the whole of her, for crouching, stretching and flipping),
  * `k-tail`, `k-body`, `k-head` (with `k-eyes`, `k-pupils`, `k-happy`, `k-sleep`), the forelegs
  * (`k-near` and `k-far`, see Foreleg), `k-z`.
+ *
+ * Painted as she is when you arrive: asleep, a flat loaf (tipped back 12° to lie level, head
+ * drooped, eyes shut, legs tucked out of sight, z's). The room's play wakes her.
  */
 export function Kitten() {
   const { x, y, w, h } = KITTEN.vb;
   return (
     <Layer vb={`${x} ${y} ${w} ${h}`}>
-      <g className="k-all">
+      <g className="k-all" transform="rotate(-12 375 330)">
         <g className="k-tail">
           <path filter="url(#kt-fur)" fill="none" stroke={C.fur} strokeWidth="17" strokeLinecap="round" d="M240 214C210 196 196 164 206 134C214 110 240 104 250 122" />
           <path filter="url(#kt-drybrush)" fill="none" stroke={C.furHighlight} strokeWidth="4" strokeLinecap="round" opacity="0.6" d="M212 150C210 132 220 118 236 116" />
@@ -428,8 +432,15 @@ export function Kitten() {
             <path d="M262 268C262 282 262 292 264 300" />
             <path d="M440 300C446 312 452 320 460 326M432 286C436 298 440 306 446 314" />
           </g>
+          {/* Asleep she's a loaf: back feet and forelegs tucked away, a plump belly resting on the
+              cushion, a soft bulge under her chin where the folded paws are. Shown when she naps. */}
+          <g className="k-loaf">
+            <path filter="url(#kt-fur)" fill={C.fur} d="M238 252C234 284 244 304 266 312C300 318 340 322 378 330C416 338 450 348 482 350C506 351 522 342 520 328C518 314 506 306 490 302L300 286Z" />
+            <path filter="url(#kt-drybrush)" fill="none" stroke={C.furHighlight} strokeWidth="4" strokeLinecap="round" opacity="0.45" d="M470 336C484 340 498 340 508 334" />
+            <path filter="url(#kt-pencil)" fill="none" stroke={C.furLight} strokeWidth="1.4" strokeLinecap="round" opacity="0.9" d="M452 342C468 348 492 350 510 342M262 304C272 310 286 312 298 313" />
+          </g>
         </g>
-        <g className="k-head">
+        <g className="k-head" transform="rotate(9 446 300)">
           <g filter="url(#kt-fur)" fill={C.fur}>
             <path d="M424 254C416 228 414 206 420 186C438 196 454 212 468 232Z" />
             <path d="M482 230C496 214 514 202 532 196C532 218 528 242 520 262Z" />
@@ -443,7 +454,7 @@ export function Kitten() {
             <path d="M436 238L429 220M442 236L439 216M448 234L449 220" />
             <path d="M500 238L511 222M506 242L518 230M510 248L520 240" />
           </g>
-          <g className="k-eyes">
+          <g className="k-eyes" opacity="0">
             <ellipse cx="450" cy="268" rx="11" ry="12.5" transform="rotate(12 450 268)" fill={C.eye} />
             <ellipse cx="492" cy="277" rx="11" ry="12.5" transform="rotate(12 492 277)" fill={C.eye} />
             <g className="k-pupils">
@@ -457,7 +468,7 @@ export function Kitten() {
             <path d="M440 272C444 263 456 262 461 271" />
             <path d="M482 281C486 272 498 271 503 280" />
           </g>
-          <g className="k-sleep" opacity="0" fill="none" stroke={C.furHighlight} strokeWidth="3" strokeLinecap="round">
+          <g className="k-sleep" fill="none" stroke={C.furHighlight} strokeWidth="3" strokeLinecap="round">
             <path d="M440 268C444 275 456 276 461 269" />
             <path d="M482 277C486 284 498 285 503 278" />
           </g>
@@ -470,10 +481,11 @@ export function Kitten() {
           <path filter="url(#kt-drybrush)" fill="none" stroke={C.furHighlight} strokeWidth="5" strokeLinecap="round" opacity="0.6" d="M444 242C458 236 476 236 492 242" />
         </g>
         <Foreleg side="near" />
-        <g className="k-z" opacity="0" fill={C.cocoa} fontFamily="Fraunces_400Regular, Georgia, serif">
-          <text x="530" y="214" fontSize="22">z</text>
-          <text x="552" y="190" fontSize="27">z</text>
-          <text x="578" y="162" fontSize="33">z</text>
+        {/* placed for her level sleeping pose (k-all tipped back 12°), so they rise just right of her ear */}
+        <g className="k-z" fill={C.cocoa} fontFamily="Fraunces_400Regular, Georgia, serif">
+          <text x="562" y="251" fontSize="22">z</text>
+          <text x="589" y="232" fontSize="27">z</text>
+          <text x="620" y="210" fontSize="33">z</text>
         </g>
       </g>
     </Layer>
