@@ -322,7 +322,7 @@ const wristRest = restPts.Fore.end, farWristRest = restPts.FarFore.end;
 // Every mood timeline keys all of these, so a state never inherits a pose from the last one. Moods
 // give the rest as offsets from here; ABS props are given as plain values.
 const REST = {
-  'Hips.rotation': rest.Hips, 'Hips.x': B.Hips.start[0], 'Chest.rotation': rest.Chest, 'Neck.rotation': rest.Neck,
+  'Hips.rotation': rest.Hips, 'Hips.x': B.Hips.start[0], 'Hips.y': B.Hips.start[1], 'Chest.rotation': rest.Chest, 'Neck.rotation': rest.Neck,
   'Tail1.rotation': rest.Tail1, 'Tail2.rotation': rest.Tail2, 'Tail3.rotation': rest.Tail3, 'Tail4.rotation': rest.Tail4,
   'Upper.rotation': rest.Upper, 'Fore.rotation': rest.Fore, 'Paw.rotation': rest.Paw,
   'FarUpper.rotation': rest.FarUpper, 'FarFore.rotation': rest.FarFore, 'FarPaw.rotation': rest.FarPaw,
@@ -440,6 +440,20 @@ const pounce = mood('pounce', 132, false, {
   [T(4)]: [[0, 0], [16, 0.3, 'linear'], [20, -0.1, 'linear'], [24, 0.3, 'linear'], [28, -0.1, 'linear'], [32, 0.3, 'linear'], [38, 0], [132, 0]],
 });
 const napPose = { neck: 0.26, t: [-0.45, -0.85, -0.95, -1.05] }; // tail lowered and draped over the bolster
+// Her body is painted in a forward crouch, rump high and chest low; asleep that reads as sliding
+// down the cushion. So she lies level: the whole of her tips back by LEVEL about the middle of her
+// belly (rump down, chest up). Hips is the root, so that's its rotation plus the move that keeps
+// the pivot still. `levelKeys` gives Hips' three tracks easing from one tip (0..1) to another.
+const LEVEL = deg(-12), PIVOT = A(375, 330);
+const tipAt = (k) => {
+  const a = LEVEL * k, v = sub(PIVOT, B.Hips.start), r = rot(v, a);
+  return { rotation: a, x: v[0] - r[0], y: v[1] - r[1] };
+};
+const levelKeys = (from, to, f0, f1, extra = {}) => Object.fromEntries(['rotation', 'x', 'y'].map((p) => [`Hips.${p}`, [
+  [0, tipAt(from)[p]], ...(f0 > 0 ? [[f0, tipAt(from)[p]]] : []),
+  ...[0.25, 0.5, 0.75].map((t) => [Math.round(f0 + (f1 - f0) * t), tipAt(from + (to - from) * (t * t * (3 - 2 * t)))[p], 'linear']),
+  [f1, tipAt(to)[p]], ...(extra[p] ?? []),
+]]));
 // Asleep, her forelegs fold under her like a loaf: elbows forward under her chin, forearms back
 // along her chest, paws tucked beneath it, toes pointing back. World angles, degrees.
 const NAP_LEGS = { Upper: 22, Fore: 188, Paw: 168, FarUpper: 28, FarFore: 192, FarPaw: 172 };
@@ -481,6 +495,7 @@ const outOfLoaf = {
 // Someone coming back wakes her.
 const drowse = mood('drowse', 240, false, {
   ...breath(240, 160, 0.016),
+  ...levelKeys(0, 1, 60, 220),
   'Neck.rotation': [[0, 0], [200, 0.16], [240, 0.18]],
   ...Object.fromEntries([1, 2, 3, 4].map((n) => [T(n), [[0, 0], [240, napPose.t[n - 1] * 0.7]]])),
   // the near paw first, then the far one
@@ -492,6 +507,7 @@ const nap = mood('nap', 360, true, {
   'Eyes.opacity': [[0, 0, 'hold']], 'img:sleep.opacity': [[0, 1, 'hold']],
   'Chest.rotation': sine(-0.02, 180, 0, 360, 0.04),
   'Neck.rotation': sine(0.018, 180, 0, 360, napPose.neck),
+  ...levelKeys(1, 1, 0, 360),
   ...folded, ...loaf,
   [T(1)]: [[0, napPose.t[0]]], [T(2)]: [[0, napPose.t[1]]], [T(3)]: [[0, napPose.t[2]]], [T(4)]: sine(0.06, 360, 0, 360, napPose.t[3]),
   'Zs.opacity': [[0, 0], [80, 1], [220, 1], [300, 0], [360, 0]],
@@ -502,7 +518,8 @@ const wake = mood('wake', 170, false, {
   'Eyes.opacity': [[0, 0, 'hold'], [34, 1, 'hold']], 'img:sleep.opacity': [[0, 1, 'hold'], [34, 0, 'hold']],
   'Neck.rotation': [[0, napPose.neck], [30, 0.1], [60, 0.14], [104, 0.12], [150, 0], [170, 0]],
   'Chest.rotation': [[0, 0.04], [30, 0], [64, 0.12], [104, 0.12], [150, 0], [170, 0]],
-  'Hips.rotation': [[0, 0], [40, 0], [64, -0.1], [104, -0.1], [150, 0], [170, 0]],
+  // level again first, then the stretch tips her rump up
+  ...levelKeys(1, 0, 0, 36, { rotation: [[64, -0.1], [104, -0.1], [150, 0], [170, 0]], x: [[170, 0]], y: [[170, 0]] }),
   // the paws come out from under her straight into the stretch
   'Upper.rotation': [[0, fold.Upper], [24, fold.Upper], [66, -0.62], [104, -0.6], [146, 0], [170, 0]],
   'Fore.rotation': [[0, fold.Fore], [24, fold.Fore], [66, 0.42], [104, 0.4], [146, 0], [170, 0]],
@@ -559,7 +576,7 @@ const machine = `    <StateMachine name="Kitten" id="${id('sm')}">
         <StateMachineLayer name="Mood" id="${id('layer:mood')}">
             <AnyState x="160" y="-200"/>
             <ExitState x="900" y="-200"/>
-            <EntryState x="0" y="0"><StateTransition stateToId="${S('settleA')}"/></EntryState>
+            <EntryState x="0" y="0"><StateTransition stateToId="${S('nap')}"/></EntryState>
 ${state('settleA', 'settle', 200, -60, ' random="true" reset="true"', [...interrupts, ...next('settleA')])}
 ${state('settleB', 'settle', 200, 60, ' random="true" reset="true"', [...interrupts, ...next('settleB')])}
 ${state('flick', 'flick', 480, -240, ' reset="true"', [...interrupts, atEnd('settleA', 200)])}
@@ -626,7 +643,7 @@ ${[settle, flick, tilt, knead1, tap, pet, pounce, drowse, nap, wake, blink, blin
     <ViewModelInstance exports="true" name="Default" id="${id('vmi')}">
         <ViewModelInstanceTrigger viewModelPropertyId="${pPet}"/>
         <ViewModelInstanceTrigger viewModelPropertyId="${pPounce}"/>
-        <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="${pAway}"/>
+        <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="${pAway}"/>
     </ViewModelInstance>
 </ViewModel>
 ${ASSETS.map((p) => `<ImageAsset file="art/${p}.png" name="${p}" id="${id('asset:' + p)}"/>`).join('\n')}
