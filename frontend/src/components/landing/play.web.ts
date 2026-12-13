@@ -49,6 +49,16 @@ const STRETCH: Pose = [-35, 24, -17, -31, 22, -15];
 const LIFT: Pose = [-24, -32, 30, 0, 0, 0];
 const TAP: Pose = [-11, -8, 3, 0, 0, 0];
 const CROUCH: Pose = [9, 0, 0, 8, 0, 0];
+// Asleep, her forelegs fold under her like a loaf: elbows forward under her chin, forearms back
+// along her chest, paws tucked beneath it, toes pointing back (world angles, degrees).
+const folded = (g: typeof LEGS.near, nap: [number, number, number]) => {
+  const local = (w: number[]) => [w[0], w[1] - w[0], w[2] - w[1]];
+  const a = local(nap);
+  const b = local(g.drawn.map((d, i) => d + g.turn[i]));
+  // each joint the short way round, so the elbows close rather than open
+  return a.map((v, i) => ((((v - b[i] + 180) % 360) + 360) % 360) - 180);
+};
+const FOLD = [...folded(LEGS.near, [22, 188, 168]), ...folded(LEGS.far, [28, 192, 172])] as Pose;
 
 const S = KITTEN.s;
 const KW = KITTEN.vb.w * S;
@@ -76,6 +86,7 @@ export function startRoom(r: RoomRefs): () => void {
   const sleepEyes = q<SVGGElement>('.k-sleep');
   const near = q<SVGGElement>('.k-near');
   const far = q<SVGGElement>('.k-far');
+  const pads = q<SVGGElement>('.k-pads');
   const joints = [near, q<SVGGElement>('.k-near-fore'), q<SVGGElement>('.k-near-paw'), far, q<SVGGElement>('.k-far-fore'), q<SVGGElement>('.k-far-paw')];
   const zs = q<SVGGElement>('.k-z');
   const branch = backdrop.querySelector('.room-branch') as SVGGElement;
@@ -249,7 +260,10 @@ export function startRoom(r: RoomRefs): () => void {
     fidget?.kill();
     fidget = null;
     gsap.killTweensOf([...joints, tilt]);
-    if (fold) gsap.to(joints, { rotation: 0, duration: 0.3, ease: 'power2.out' });
+    if (fold) {
+      gsap.to(joints, { rotation: 0, duration: 0.3, ease: 'power2.out' });
+      gsap.to(pads, { opacity: 0.85, duration: 0.2 });
+    }
     gsap.to(tilt, { v: 0, duration: 0.3 });
   };
   let fidgetCall: gsap.core.Tween | null = null;
@@ -317,6 +331,17 @@ export function startRoom(r: RoomRefs): () => void {
     mode = 'nap';
     napSince = now();
     settle();
+    // paws folded under her: the near one first; its pads go as it turns under
+    gsap.killTweensOf(joints);
+    if (calm) {
+      joints.forEach((j, i) => gsap.set(j, { rotation: FOLD[i] }));
+      gsap.set(pads, { opacity: 0 });
+    } else {
+      const tl = gsap.timeline();
+      joints.forEach((j, i) => tl.to(j, { rotation: FOLD[i], duration: 1, ease: 'sine.inOut' }, i < 3 ? 0.3 : 0.8));
+      fidget = tl;
+      gsap.to(pads, { opacity: 0, duration: 0.3, delay: 0.75 });
+    }
     showEyes('sleep', calm ? 0 : 0.4);
     aim(0, 0, 9);
     tailSway(true, 3, 4);
@@ -340,9 +365,10 @@ export function startRoom(r: RoomRefs): () => void {
       // the big front stretch: paws out, then folded away again
       gsap.fromTo(art, { scaleX: 1 }, { scaleX: 1.05, duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut' });
       stopFidget(false);
-      fidget = toPose(gsap.timeline(), STRETCH, { duration: 0.45, ease: 'sine.out' });
+      fidget = toPose(gsap.timeline(), STRETCH, { duration: 0.55, ease: 'sine.out' });
       toPose(fidget, REST, { duration: 0.6, ease: 'sine.inOut' }, '+=0.45');
-    }
+    } else joints.forEach((j) => gsap.set(j, { rotation: 0 }));
+    gsap.to(pads, { opacity: 0.85, duration: calm ? 0 : 0.3, delay: calm ? 0 : 0.2 });
     happy(0.8);
     settle();
   };
@@ -380,6 +406,7 @@ export function startRoom(r: RoomRefs): () => void {
     const dur = clamp(0.36 + dist / 1500, 0.42, 0.85);
     const peak = Math.min(p.y, ny) - clamp(dist * 0.22, 50, 150);
     stopFidget(false);
+    gsap.to(pads, { opacity: 0.85, duration: 0.2 });
     return new Promise((done) => {
       act = gsap.timeline();
       act.to(art, { scaleY: 0.92, scaleX: 1.04, duration: 0.14, ease: 'power2.out' });
