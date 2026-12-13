@@ -429,6 +429,13 @@ export function Kitten() {
             <path d="M262 268C262 282 262 292 264 300" />
             <path d="M440 300C446 312 452 320 460 326M432 286C436 298 440 306 446 314" />
           </g>
+          {/* Asleep she's a loaf: back feet and forelegs tucked away, a plump belly resting on the
+              cushion, a soft bulge under her chin where the folded paws are. Shown when she naps. */}
+          <g className="k-loaf" opacity="0">
+            <path filter="url(#kt-fur)" fill={C.fur} d="M238 252C234 284 244 304 266 312C300 318 340 322 378 330C416 338 450 348 482 350C506 351 522 342 520 328C518 314 506 306 490 302L300 286Z" />
+            <path filter="url(#kt-drybrush)" fill="none" stroke={C.furHighlight} strokeWidth="4" strokeLinecap="round" opacity="0.45" d="M470 336C484 340 498 340 508 334" />
+            <path filter="url(#kt-pencil)" fill="none" stroke={C.furLight} strokeWidth="1.4" strokeLinecap="round" opacity="0.9" d="M452 342C468 348 492 350 510 342M262 304C272 310 286 312 298 313" />
+          </g>
         </g>
         <g className="k-head">
           <g filter="url(#kt-fur)" fill={C.fur}>

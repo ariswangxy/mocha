@@ -87,6 +87,7 @@ export function startRoom(r: RoomRefs): () => void {
   const near = q<SVGGElement>('.k-near');
   const far = q<SVGGElement>('.k-far');
   const pads = q<SVGGElement>('.k-pads');
+  const loaf = q<SVGGElement>('.k-loaf');
   const joints = [near, q<SVGGElement>('.k-near-fore'), q<SVGGElement>('.k-near-paw'), far, q<SVGGElement>('.k-far-fore'), q<SVGGElement>('.k-far-paw')];
   const zs = q<SVGGElement>('.k-z');
   const branch = backdrop.querySelector('.room-branch') as SVGGElement;
@@ -263,6 +264,8 @@ export function startRoom(r: RoomRefs): () => void {
     if (fold) {
       gsap.to(joints, { rotation: 0, duration: 0.3, ease: 'power2.out' });
       gsap.to(pads, { opacity: 0.85, duration: 0.2 });
+      gsap.to([near, far], { autoAlpha: 1, duration: 0.2 });
+      gsap.to(loaf, { opacity: 0, duration: 0.2 });
     }
     gsap.to(tilt, { v: 0, duration: 0.3 });
   };
@@ -331,16 +334,22 @@ export function startRoom(r: RoomRefs): () => void {
     mode = 'nap';
     napSince = now();
     settle();
-    // paws folded under her: the near one first; its pads go as it turns under
+    // She settles into a loaf: paws fold under her (the near one first; its pads go as it turns
+    // under), then the legs go out of sight beneath her and her underside rounds into the loaf.
     gsap.killTweensOf(joints);
     if (calm) {
       joints.forEach((j, i) => gsap.set(j, { rotation: FOLD[i] }));
       gsap.set(pads, { opacity: 0 });
+      gsap.set([near, far], { autoAlpha: 0 });
+      gsap.set(loaf, { opacity: 1 });
     } else {
       const tl = gsap.timeline();
       joints.forEach((j, i) => tl.to(j, { rotation: FOLD[i], duration: 1, ease: 'sine.inOut' }, i < 3 ? 0.3 : 0.8));
+      tl.to(pads, { opacity: 0, duration: 0.3 }, 0.75)
+        .to(loaf, { opacity: 1, duration: 0.5, ease: 'sine.inOut' }, 1.05)
+        .to(near, { autoAlpha: 0, duration: 0.45, ease: 'sine.in' }, 1.15)
+        .to(far, { autoAlpha: 0, duration: 0.45, ease: 'sine.in' }, 1.5);
       fidget = tl;
-      gsap.to(pads, { opacity: 0, duration: 0.3, delay: 0.75 });
     }
     showEyes('sleep', calm ? 0 : 0.4);
     aim(0, 0, 9);
@@ -365,10 +374,19 @@ export function startRoom(r: RoomRefs): () => void {
       // the big front stretch: paws out, then folded away again
       gsap.fromTo(art, { scaleX: 1 }, { scaleX: 1.05, duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut' });
       stopFidget(false);
-      fidget = toPose(gsap.timeline(), STRETCH, { duration: 0.55, ease: 'sine.out' });
+      // out of the loaf: her legs come back from under her, still folded, then stretch out
+      fidget = gsap
+        .timeline()
+        .to(loaf, { opacity: 0, duration: 0.35, ease: 'sine.inOut' }, 0)
+        .to([near, far], { autoAlpha: 1, duration: 0.3 }, 0);
+      toPose(fidget, STRETCH, { duration: 0.55, ease: 'sine.out' }, 0.25);
       toPose(fidget, REST, { duration: 0.6, ease: 'sine.inOut' }, '+=0.45');
-    } else joints.forEach((j) => gsap.set(j, { rotation: 0 }));
-    gsap.to(pads, { opacity: 0.85, duration: calm ? 0 : 0.3, delay: calm ? 0 : 0.2 });
+    } else {
+      joints.forEach((j) => gsap.set(j, { rotation: 0 }));
+      gsap.set([near, far], { autoAlpha: 1 });
+      gsap.set(loaf, { opacity: 0 });
+    }
+    gsap.to(pads, { opacity: 0.85, duration: calm ? 0 : 0.3, delay: calm ? 0 : 0.5 });
     happy(0.8);
     settle();
   };
@@ -406,7 +424,10 @@ export function startRoom(r: RoomRefs): () => void {
     const dur = clamp(0.36 + dist / 1500, 0.42, 0.85);
     const peak = Math.min(p.y, ny) - clamp(dist * 0.22, 50, 150);
     stopFidget(false);
+    // straight out of a nap: legs out from under her, no loaf
     gsap.to(pads, { opacity: 0.85, duration: 0.2 });
+    gsap.to(loaf, { opacity: 0, duration: 0.2 });
+    if (!fromBox) gsap.to([near, far], { autoAlpha: 1, duration: 0.2 });
     return new Promise((done) => {
       act = gsap.timeline();
       act.to(art, { scaleY: 0.92, scaleX: 1.04, duration: 0.14, ease: 'power2.out' });
