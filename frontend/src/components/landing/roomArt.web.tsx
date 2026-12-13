@@ -349,6 +349,7 @@ function Seg({ a, b, w, color, light }: { a: P2; b: P2; w: number; color: string
  * A foreleg as three jointed groups, `k-{side}` (upper arm, pivots at the shoulder) holding
  * `k-{side}-fore` (pivots at the folded elbow) holding `k-{side}-paw` (pivots at the folded wrist).
  * The animated groups carry no transform of their own; the fold is on the static group inside each.
+ * The near paw's pads are `k-pads`, so they can go when the paw folds back under her to sleep.
  */
 function Foreleg({ side }: { side: 'near' | 'far' }) {
   const g = LEGS[side];
@@ -381,7 +382,7 @@ function Foreleg({ side }: { side: 'near' | 'far' }) {
               )}
             </g>
             {isNear && (
-              <g filter="url(#kt-gouache)" fill={C.rosePad} opacity="0.85">
+              <g className="k-pads" filter="url(#kt-gouache)" fill={C.rosePad} opacity="0.85">
                 <ellipse cx={(P[0] + 1).toFixed(1)} cy={(P[1] + 4).toFixed(1)} rx="5.5" ry="4" transform={`rotate(${g.drawn[2]} ${p([P[0] + 1, P[1] + 4])})`} />
                 {toe(11, -4, 2.2)}
                 {toe(14, 3, 2.2)}
