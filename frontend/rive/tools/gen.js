@@ -245,7 +245,7 @@ const quad = (part, boneName) => {
   };
 };
 const headMesh = quad('head', 'Head');
-const LEG_PARTS = { nearUpper: 'Upper', nearFore: 'Fore', nearPaw: 'Paw', farUpper: 'FarUpper', farFore: 'FarFore', farPaw: 'FarPaw' };
+const LEG_PARTS = { nearUpper: 'Upper', nearFore: 'Fore', nearPaw: 'Paw', nearPawTop: 'Paw', farUpper: 'FarUpper', farFore: 'FarFore', farPaw: 'FarPaw' };
 
 // ---------- the skeleton, nested, with local transforms ----------
 const local = (parent, P, r) => {
@@ -327,8 +327,9 @@ const REST = {
   'Reach.x': wristRest[0], 'Reach.y': wristRest[1], 'FarReach.x': farWristRest[0], 'FarReach.y': farWristRest[1],
   'ReachIK.strength': 0, 'FarReachIK.strength': 0,
   'Eyes.opacity': 1, 'img:happy.opacity': 0, 'img:sleep.opacity': 0, 'Zs.opacity': 0, 'Zs.y': 0,
+  'img:nearPaw.opacity': 1, 'img:nearPawTop.opacity': 0,
 };
-const ABS = new Set(['ReachIK.strength', 'FarReachIK.strength', 'Eyes.opacity', 'img:happy.opacity', 'img:sleep.opacity', 'Zs.opacity', 'Zs.y']);
+const ABS = new Set(['ReachIK.strength', 'FarReachIK.strength', 'Eyes.opacity', 'img:happy.opacity', 'img:sleep.opacity', 'Zs.opacity', 'Zs.y', 'img:nearPaw.opacity', 'img:nearPawTop.opacity']);
 const mood = (name, duration, loop, tracks) => {
   const all = Object.fromEntries(Object.entries(REST).map(([k, v]) => [k, [[0, ABS.has(k) ? v : 0, 'hold']]]));
   for (const [k, keys] of Object.entries(tracks)) all[k] = keys;
@@ -436,18 +437,37 @@ const pounce = mood('pounce', 132, false, {
   [T(4)]: [[0, 0], [16, 0.3, 'linear'], [20, -0.1, 'linear'], [24, 0.3, 'linear'], [28, -0.1, 'linear'], [32, 0.3, 'linear'], [38, 0], [132, 0]],
 });
 const napPose = { neck: 0.26, t: [-0.45, -0.85, -0.95, -1.05] }; // tail lowered and draped over the bolster
-// drowse: nobody's here; her head grows heavy and her tail curls round. Someone coming back wakes her.
+// Asleep, her forelegs fold under her like a loaf: elbows forward under her chin, forearms back
+// along her chest, paws tucked beneath it, toes pointing back. World angles, degrees.
+const NAP_LEGS = { Upper: 22, Fore: 188, Paw: 168, FarUpper: 28, FarFore: 192, FarPaw: 172 };
+// ...as offsets from the rest pose (each joint the short way round: the elbows close, not open)
+const fold = {};
+for (const ch of [['Upper', 'Fore', 'Paw'], ['FarUpper', 'FarFore', 'FarPaw']]) {
+  const local = (w) => ch.map((n, i) => (i ? w[n] - w[ch[i - 1]] : w[n]));
+  const nap0 = local(Object.fromEntries(ch.map((n) => [n, deg(NAP_LEGS[n])]))), rest0 = local(LEG_REST);
+  ch.forEach((n, i) => { let d = nap0[i] - rest0[i]; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; fold[n] = d; });
+}
+const LEGS6 = ['Upper', 'Fore', 'Paw', 'FarUpper', 'FarFore', 'FarPaw'];
+const folded = Object.fromEntries(LEGS6.map((n) => [`${n}.rotation`, [[0, fold[n]]]]));
+// Folded back, the near paw would show its pads on top: the padless paw (beneath it) takes over.
+const padsOff = (at, len) => ({ 'img:nearPawTop.opacity': [[0, 0, 'hold'], [at, 1, 'hold']], 'img:nearPaw.opacity': [[0, 1, 'hold'], [at, 1], [at + len, 0]] });
+const padsOn = (at, len) => ({ 'img:nearPawTop.opacity': [[0, 1, 'hold'], [at + len, 0, 'hold']], 'img:nearPaw.opacity': [[0, 0, 'hold'], [at, 0], [at + len, 1]] });
+// drowse: nobody's here; her head grows heavy, her tail curls round, her paws fold under her.
+// Someone coming back wakes her.
 const drowse = mood('drowse', 240, false, {
   ...breath(240, 160, 0.016),
   'Neck.rotation': [[0, 0], [200, 0.16], [240, 0.18]],
   ...Object.fromEntries([1, 2, 3, 4].map((n) => [T(n), [[0, 0], [240, napPose.t[n - 1] * 0.7]]])),
+  // the near paw first, then the far one
+  ...Object.fromEntries(LEGS6.map((n, i) => [`${n}.rotation`, [[0, 0], [i < 3 ? 110 : 140, 0], [i < 3 ? 200 : 228, fold[n]], [240, fold[n]]]])),
+  ...padsOff(140, 26),
 });
 // nap: asleep, slow deep breaths, z's
 const nap = mood('nap', 360, true, {
   'Eyes.opacity': [[0, 0, 'hold']], 'img:sleep.opacity': [[0, 1, 'hold']],
   'Chest.rotation': sine(-0.02, 180, 0, 360, 0.04),
   'Neck.rotation': sine(0.018, 180, 0, 360, napPose.neck),
-  'Fore.rotation': [[0, 0.06]], 'FarFore.rotation': [[0, 0.06]],
+  ...folded, ...padsOff(0, 0),
   [T(1)]: [[0, napPose.t[0]]], [T(2)]: [[0, napPose.t[1]]], [T(3)]: [[0, napPose.t[2]]], [T(4)]: sine(0.06, 360, 0, 360, napPose.t[3]),
   'Zs.opacity': [[0, 0], [80, 1], [220, 1], [300, 0], [360, 0]],
   'Zs.y': [[0, 14], [300, -24, 'linear'], [360, 14, 'hold']],
@@ -458,12 +478,14 @@ const wake = mood('wake', 170, false, {
   'Neck.rotation': [[0, napPose.neck], [30, 0.1], [60, 0.14], [104, 0.12], [150, 0], [170, 0]],
   'Chest.rotation': [[0, 0.04], [30, 0], [64, 0.12], [104, 0.12], [150, 0], [170, 0]],
   'Hips.rotation': [[0, 0], [40, 0], [64, -0.1], [104, -0.1], [150, 0], [170, 0]],
-  'Upper.rotation': [[0, 0], [36, 0], [66, -0.62], [104, -0.6], [146, 0], [170, 0]],
-  'Fore.rotation': [[0, 0.06], [36, 0], [66, 0.42], [104, 0.4], [146, 0], [170, 0]],
-  'Paw.rotation': [[0, 0], [36, 0], [66, -0.3], [96, -0.36], [146, 0], [170, 0]],
-  'FarUpper.rotation': [[0, 0], [40, 0], [70, -0.55], [104, -0.52], [148, 0], [170, 0]],
-  'FarFore.rotation': [[0, 0.06], [40, 0], [70, 0.38], [104, 0.36], [148, 0], [170, 0]],
-  'FarPaw.rotation': [[0, 0], [40, 0], [70, -0.26], [148, 0], [170, 0]],
+  // the paws come out from under her straight into the stretch
+  'Upper.rotation': [[0, fold.Upper], [24, fold.Upper], [66, -0.62], [104, -0.6], [146, 0], [170, 0]],
+  'Fore.rotation': [[0, fold.Fore], [24, fold.Fore], [66, 0.42], [104, 0.4], [146, 0], [170, 0]],
+  'Paw.rotation': [[0, fold.Paw], [24, fold.Paw], [66, -0.3], [96, -0.36], [146, 0], [170, 0]],
+  'FarUpper.rotation': [[0, fold.FarUpper], [30, fold.FarUpper], [70, -0.55], [104, -0.52], [148, 0], [170, 0]],
+  'FarFore.rotation': [[0, fold.FarFore], [30, fold.FarFore], [70, 0.38], [104, 0.36], [148, 0], [170, 0]],
+  'FarPaw.rotation': [[0, fold.FarPaw], [30, fold.FarPaw], [70, -0.26], [148, 0], [170, 0]],
+  ...padsOn(40, 22),
   [T(1)]: [[0, napPose.t[0]], [40, -0.2], [70, 0.3], [110, 0.28], [150, 0], [170, 0]],
   [T(2)]: [[0, napPose.t[1]], [40, -0.1], [70, -0.1], [150, 0], [170, 0]],
   [T(3)]: [[0, napPose.t[2]], [40, 0], [70, -0.08], [150, 0], [170, 0]],
@@ -543,7 +565,7 @@ const rect = (name, x, y, w, h, color) => `    <Shape x="${f(x)}" y="${f(y)}" na
     </Shape>`;
 const WALL_Y = 529;
 const legImg = (part) => imageWithMesh(part, quad(part, LEG_PARTS[part]));
-const ASSETS = ['tail', 'body', 'head', 'nearUpper', 'nearFore', 'nearPaw', 'farUpper', 'farFore', 'farPaw', 'eyes', 'pupils', 'happy', 'sleep', 'z', 'mouse', 'cushion'];
+const ASSETS = ['tail', 'body', 'head', 'nearUpper', 'nearFore', 'nearPaw', 'nearPawTop', 'farUpper', 'farFore', 'farPaw', 'eyes', 'pupils', 'happy', 'sleep', 'z', 'mouse', 'cushion'];
 const scene = `<Rive version="1" kind="fragment">
 <Artboard defaultStateMachineId="${id('sm')}" viewModelId="${vm}" viewModelInstanceId="${id('vmi')}" width="1400" height="840" styleId="${id('style')}" name="Kitten" id="${id('artboard')}">
     <LayoutComponentStyle name="Artboard Style" id="${id('style')}"/>
@@ -556,6 +578,7 @@ ${rect('PetZone', 420, 240, 640, 300, '00FFFFFF')}
 ${rect('MouseZone', mm.x0 - 10, mm.y0 - 10, mm.w + 20, mm.h + 20, '00FFFFFF')}
 ${skeleton}
 ${legImg('nearPaw')}
+${legImg('nearPawTop')}
 ${legImg('nearFore')}
 ${legImg('nearUpper')}
 ${imageWithMesh('head', headMesh)}

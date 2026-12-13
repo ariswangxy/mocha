@@ -41,11 +41,14 @@ function forelegs() {
   // the paw as the room paints it (an oval, three toes, rose pads), moved onto this wrist
   const P = along(W, 20, 15), toe = (dx, dy, r) => `<circle cx="${(P[0] + dx).toFixed(1)}" cy="${(P[1] + dy).toFixed(1)}" r="${r}"/>`;
   const fP = along(fW, 22, 13);
+  const pawFur = `<g filter="url(#kt-fur)" fill="${fur}"><circle cx="${W[0]}" cy="${W[1]}" r="12"/><ellipse cx="${P[0]}" cy="${P[1]}" rx="16" ry="11" transform="rotate(20 ${P[0]} ${P[1]})"/>${toe(12, -6, 5.5)}${toe(15, 3, 5.5)}${toe(11, 11, 5)}</g>`;
   return {
     nearUpper: seg(S, E, 31, fur, true),
     nearFore: seg(E, W, 25, fur, true),
-    nearPaw: `<g filter="url(#kt-fur)" fill="${fur}"><circle cx="${W[0]}" cy="${W[1]}" r="12"/><ellipse cx="${P[0]}" cy="${P[1]}" rx="16" ry="11" transform="rotate(20 ${P[0]} ${P[1]})"/>${toe(12, -6, 5.5)}${toe(15, 3, 5.5)}${toe(11, 11, 5)}</g>`
+    nearPaw: pawFur
       + `<g filter="url(#kt-gouache)" fill="${pad}" opacity="0.85"><ellipse cx="${P[0] + 1}" cy="${P[1] + 4}" rx="5.5" ry="4" transform="rotate(20 ${P[0] + 1} ${P[1] + 4})"/>${toe(11, -4, 2.2)}${toe(14, 3, 2.2)}${toe(10, 9, 2)}</g>`,
+    // the same paw from above, no pads: what shows once it's folded back under her to sleep
+    nearPawTop: pawFur,
     farUpper: seg(fS, fE, 25, far, false),
     farFore: seg(fE, fW, 21, far, false),
     farPaw: `<g filter="url(#kt-fur)" fill="${far}"><circle cx="${fW[0]}" cy="${fW[1]}" r="10"/><ellipse cx="${fP[0]}" cy="${fP[1]}" rx="13" ry="8.5" transform="rotate(22 ${fP[0]} ${fP[1]})"/></g>`,
