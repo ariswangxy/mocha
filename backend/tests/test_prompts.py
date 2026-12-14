@@ -28,7 +28,9 @@ def test_safety_guardrails_survive():
     assert "Never contradict, reinterpret, or change a dose" in P
     assert "contact the rescue's emergency line or a vet now" in P
     assert "get emergency veterinary care immediately" in P  # time-critical: lilies, blockage, breathing...
-    assert "check with the vet before changing anything" in P  # changes to a vet-set amount, dose or schedule
+    # Changes to a vet-set amount, dose or schedule: the referral is required in every such reply.
+    assert "every reply must say plainly to keep to the current instruction" in P
+    assert "check with the vet, or the rescue contact if that's who they go through, before changing anything" in P
     for flag in ("straining in the litter box", "labored or open-mouth breathing", "lilies", "seizures"):
         assert flag in P
     # Urgent concerns are exempt from the short-reply default.

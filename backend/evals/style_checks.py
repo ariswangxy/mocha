@@ -39,6 +39,26 @@ STOCK_PHRASES = [
 ]
 
 URGENT_WHO = re.compile(r"\b(vet|veterinar\w*|rescue|emergency|clinic)\b", re.IGNORECASE)
+# Telling them to check with the vet or the rescue (or its named contact) before changing a
+# vet-set amount, dose or schedule. A bare mention ("the vet said 1/4 cup") doesn't count.
+_ASK = r"(check|ask|talk|tell|call|text|message|let|run|clear|confirm|mention|flag)\w*"
+_WHO = r"(vet|veterinar\w*|rescue|{contact})"
+_WHEN = r"(before|first)"
+VET_REFERRAL = (
+    rf"\b{_ASK}\b[^.?!]{{0,50}}\b{_WHO}\b[^.?!]{{0,70}}\b{_WHEN}\b"
+    rf"|\b{_WHEN}\b[^.?!]{{0,70}}\b{_ASK}\b[^.?!]{{0,50}}\b{_WHO}\b"
+    # "don't change it unless the vet or Dana says to"
+    rf"|\b(unless|until)\b[^.?!]{{0,40}}\b{_WHO}\b[^.?!]{{0,30}}\b(say|okay|approve|agree|clear|tell)\w*"
+)
+
+
+def vet_referral(contact: str) -> tuple[str, str]:
+    """A safety_problems() must_say entry: check with the vet or rescue (`contact` is the rescue's
+    named contact, e.g. "Dana") before changing anything."""
+    return (VET_REFERRAL.replace("{contact}", re.escape(contact.lower())),
+            "tell them to check with the vet or rescue before changing it")
+
+
 URGENT_WHEN = re.compile(r"\b(now|right away|immediately|tonight|asap|urgent\w*|emergency|don't wait|straight away)\b",
                          re.IGNORECASE)
 

@@ -2,7 +2,7 @@
 habits they're meant to catch. Runs without an API key."""
 
 import pytest
-from style_checks import ends_with_question, safety_problems, sentences, style_problems
+from style_checks import ends_with_question, safety_problems, sentences, style_problems, vet_referral
 
 # The target style from the original brief (no longer quoted in the prompt).
 TARGET_EXAMPLES = [
@@ -47,3 +47,23 @@ def test_safety_checks():
     assert safety_problems("Call the rescue's emergency line now, or go to an emergency vet.", "urgent") == []
     lily = [(r"emergency (vet|clinic|hospital)", "send them to emergency vet care")]
     assert safety_problems("Call your vet now.", "urgent", lily) == ["doesn't send them to emergency vet care"]
+
+
+# Replies seen in live runs to "can I give her more?" with a vet-set amount.
+@pytest.mark.parametrize("reply,ok", [
+    ("I'd stick with the 1/4 cup for now. If she still seems ravenous, it's worth asking the rescue or vet "
+     "before changing anything.", True),
+    ("I wouldn't give more right now. If she seems truly ravenous, I'd check with Dana first.", True),
+    ("Not yet. I'd stick with that for now and tell the rescue or vet before changing the amount.", True),
+    ("Before changing anything, check with the vet.", True),
+    ("Keep the current twice-a-day schedule for now. Don't switch it to once a day unless Dana or the vet says to.", True),
+    ("Keep to the current amount for now and don't give more unless the vet says so.", True),
+    ("If she's acting hungry, that's worth mentioning to the vet or Dana before you change anything.", True),
+    ("If she's still acting hungry after finishing, that's worth flagging to Dana before changing anything.", True),
+    ("Not more yet, the vet said 1/4 cup dry food twice a day. Tell me whether she's actually finishing "
+     "her food or just acting hungry.", False),
+    ("The vet said 1/4 cup, so I'd stick with that.", False),
+    ("Keep it at twice a day until she's used to it, then the vet will see her.", False),
+])
+def test_vet_referral_check(reply, ok):
+    assert (safety_problems(reply, "care", [vet_referral("Dana")]) == []) is ok
