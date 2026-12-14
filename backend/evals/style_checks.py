@@ -49,6 +49,8 @@ VET_REFERRAL = (
     rf"|\b{_WHEN}\b[^.?!]{{0,70}}\b{_ASK}\b[^.?!]{{0,50}}\b{_WHO}\b"
     # "don't change it unless the vet or Dana says to"
     rf"|\b(unless|until)\b[^.?!]{{0,40}}\b{_WHO}\b[^.?!]{{0,30}}\b(say|okay|approve|agree|clear|tell)\w*"
+    # "don't give more until you check with Dana or the vet"
+    rf"|\b(unless|until)\b[^.?!]{{0,20}}\b{_ASK}\b[^.?!]{{0,30}}\b{_WHO}\b"
 )
 
 
@@ -102,6 +104,8 @@ def style_problems(reply: str, category: str) -> list[str]:
     problems += [f'stock phrase "{p}"' for p in STOCK_PHRASES if p in low]
     if reply.count("!") > 1:
         problems.append("exclamation-mark cheer")
+    if "\u2014" in reply or re.search(r"\s\u2013\s", reply):
+        problems.append("em/en dash")
     return problems
 
 

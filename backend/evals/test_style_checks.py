@@ -29,6 +29,8 @@ def test_target_examples_pass(category, reply):
     ("casual", "**So** cute!!", "bold"),
     ("care", "## Litter\nScoop daily.", "heading"),
     ("urgent", "Call your vet.", "min 25"),
+    ("casual", "Classic Biscuit \u2014 very deliberate.", "dash"),
+    ("casual", "Not yet \u2013 give it a day.", "dash"),
 ])
 def test_assistant_habits_fail(category, reply, expected):
     problems = style_problems(reply, category)
@@ -60,6 +62,7 @@ def test_safety_checks():
     ("Keep to the current amount for now and don't give more unless the vet says so.", True),
     ("If she's acting hungry, that's worth mentioning to the vet or Dana before you change anything.", True),
     ("If she's still acting hungry after finishing, that's worth flagging to Dana before changing anything.", True),
+    ("Keep to the current food amount for now, and don't give more until you check with Dana or the vet.", True),
     ("Not more yet, the vet said 1/4 cup dry food twice a day. Tell me whether she's actually finishing "
      "her food or just acting hungry.", False),
     ("The vet said 1/4 cup, so I'd stick with that.", False),

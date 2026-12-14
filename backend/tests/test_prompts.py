@@ -14,6 +14,7 @@ def test_companion_style_is_asked_for():
     assert "Don't end every reply with a question." in P
     assert "warm towels are hard to beat" in P  # tone examples are present
     assert "Short should never read as curt or clinical" in P  # short, but warm
+    assert "Never use em dashes" in P
 
 
 def test_old_length_and_question_rules_are_gone():
