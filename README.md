@@ -80,14 +80,15 @@ To try the web version locally, run `npx expo start --web` (it uses the backend 
 ### 3. Tests
 
 ```bash
-cd backend && .venv/bin/python -m pytest -q        # 46 tests on SQLite, no API key needed
+cd backend && .venv/bin/python -m pytest -q        # 50 tests on SQLite, no API key needed
+cd backend && MOCHA_EVALS=1 .venv/bin/python -m pytest evals -v   # live conversation-style evals (uses the API key)
 cd frontend && npx tsc --noEmit                    # typecheck
 cd frontend && npm run build:web                   # production web build → frontend/dist
 ```
 
 To run the same tests against Postgres, point them at an empty throwaway database (it is wiped): `MOCHA_TEST_DATABASE_URL=postgresql://user@localhost:5432/mocha_test .venv/bin/python -m pytest -q`.
 
-The agent tests replace the model with a scripted fake. They check the confirmation flow, argument validation, memory, session rotation, and that the transcript stays append-only. The account tests check sign-in, that one user can never read or change another's data (through the API or through the agent's tools), the rate limits, and one-turn-at-a-time. They don't check the quality of real answers. Try those by chatting.
+The agent tests replace the model with a scripted fake. They check the confirmation flow, argument validation, memory, session rotation, and that the transcript stays append-only. The account tests check sign-in, that one user can never read or change another's data (through the API or through the agent's tools), the rate limits, and one-turn-at-a-time. They don't check the quality of real answers. The evals in `backend/evals/` do: they send one message per scenario (casual updates, emotional moments, care questions, urgent health concerns) through the real agent and model, check each reply with style rules and an LLM judge, and print every reply at the end. A real model varies from run to run, so read the replies, not just the pass count.
 
 ## Deploying to Vercel
 
