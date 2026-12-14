@@ -20,8 +20,9 @@ import { Draggable } from 'gsap/Draggable';
 import { InertiaPlugin } from 'gsap/InertiaPlugin';
 import { FLOOR, KITTEN, SILL } from '@/components/landing/roomArt.web';
 import type { RoomRefs } from '@/components/landing/play.web';
-import { ANCHOR, HEAD_CENTRE, POSTURES, bodyMatrix, bounds as outline, drawCat, extent, foreTip, neutralFeet, pointOnHead, restingPose, solve, type CatArt, type Feet, type Pose, type Sprite, type Vec } from './cat';
+import { ANCHOR, HEAD_CENTRE, POSTURES, STRIDE, bodyMatrix, bounds as outline, drawCat, drawForepaws, extent, foreTip, neutralFeet, pointOnHead, restingPose, solve, walk, type CatArt, type View, type Feet, type Pose, type Sprite, type Vec } from './cat';
 import { catArt, layerArt } from './art';
+import { startGallery } from './gallery';
 
 gsap.registerPlugin(Draggable, InertiaPlugin);
 
@@ -38,7 +39,6 @@ HOME.z = HOME.gy - (KITTEN.top + (ANCHOR[1] - KITTEN.vb.y) * SK);
 const BOX = { rim: 620, x: 262, inside: 726, front: 742 };
 const NAP_AFTER = 20000;
 const NAP_AFTER_NIGHT = 7000;
-const STRIDE = 64; // drawing units per gait cycle
 
 export function startRoom(r: RoomRefs): () => void {
   const { stage, world, backdrop, kitten, mouse, yarn, wand, mug, box, narrow, calm, night } = r;
@@ -47,6 +47,8 @@ export function startRoom(r: RoomRefs): () => void {
   const ctx = canvas.getContext('2d')!;
   const still = kitten.querySelector('svg') as SVGSVGElement;
   const defs = backdrop.querySelector('defs')!.outerHTML;
+  // the lab's pose gallery (/lab?view=unified&poses=1) instead of the room
+  if (new URLSearchParams(window.location.search).has('poses')) return startGallery(still, defs);
   const branch = backdrop.querySelector('.room-branch') as SVGGElement;
   const yarnBody = yarn.querySelector('.toy-body') as SVGGElement;
   const tuft = wand?.querySelector('.wand-tuft') as SVGGElement | undefined;
@@ -83,13 +85,18 @@ export function startRoom(r: RoomRefs): () => void {
   const hold = { el: null as HTMLElement | null, active: 0, press: 0 };
   let reachFor: (() => Pt | null) | null = null;
   let inBox = false;
+  /** Her forepaws up on an edge (the box's rim): `at` is the spot on the board, `amt` how far they're on it. */
+  const perch = { amt: 0, at: null as (() => Pt) | null };
+  /** Her ears' own response to the room, on top of the posture's: pricked at what moves, flat when startled. */
+  const ear = { bias: 0, flatUntil: 0 };
   /** The sequence that's getting her down to stalk a toy: she tracks it as soon as her feet are on the floor. */
   let stalkEntry = -1;
   const look = { gaze: 0, ex: 0, ey: 0 };
   let solved = solve(pose, neutralFeet(pose, 0), 0, 0);
 
-  /** A turn in a flat painting: she narrows a little, flips at the middle, and widens again; never a sliver. */
-  const fsx = () => (face.s < 0 ? -1 : 1) * (0.62 + 0.38 * Math.min(1, Math.abs(face.s)));
+  /** Mid-turn: her head comes round first, then her body (cat.ts View). */
+  const view = (): View => ({ k: face.s, head: Math.abs(face.s) < 0.6 || Math.sign(face.s) === facing ? facing : face.s < 0 ? -1 : 1 });
+  const fsx = () => (face.s < 0 ? -1 : 1) * Math.max(0.35, Math.abs(face.s));
   const screenY = () => pos.gy - pos.z;
   const toChar = (w: Pt): Vec => [ANCHOR[0] + (w.x - pos.x) / (fsx() * SK), ANCHOR[1] + (w.y - screenY()) / SK];
   const toWorld = (c: Vec): Pt => ({ x: pos.x + fsx() * SK * (c[0] - ANCHOR[0]), y: screenY() + SK * (c[1] - ANCHOR[1]) });
@@ -150,6 +157,7 @@ export function startRoom(r: RoomRefs): () => void {
     seq = [];
     goal = null;
     reachFor = null;
+    seated = false;
     return token;
   };
   const tween = (target: object, vars: gsap.TweenVars) =>
@@ -158,12 +166,12 @@ export function startRoom(r: RoomRefs): () => void {
     });
   const wait = (sec: number) => new Promise<void>((done) => seq.push(gsap.delayedCall(calm ? 0 : sec, done)));
   const posture = (name: keyof typeof POSTURES, duration = 0.3, ease = 'sine.inOut') => tween(pose, { ...POSTURES[name], duration, ease });
-  const walkTo = (x: number, gy: number, speed: number) =>
+  const walkTo = (x: number, gy: number, speed: number, nearBox = false) =>
     new Promise<void>((done) => {
       const prey = mode === 'stalk' && dragging ? contactOf(dragging).x : null;
       const arrive: 1 | -1 = (prey !== null ? prey - x : x - pos.x) >= 0 ? 1 : -1;
       const tx = standable(x, arrive);
-      const ty = clamp(gy, band.y0, band.y1);
+      const ty = clamp(gy, nearBox ? BOX.front + 12 : band.y0, band.y1);
       if (calm) {
         pos.x = tx;
         pos.gy = ty;
@@ -175,7 +183,7 @@ export function startRoom(r: RoomRefs): () => void {
   const turnTo = async (dir: 1 | -1) => {
     if (facing === dir) return;
     facing = dir;
-    await tween(face, { s: dir, duration: 0.2, ease: 'power2.inOut' });
+    await tween(face, { s: dir, duration: 0.34, ease: 'sine.inOut' });
   };
   /** A jump planned from where she is: crouch, arc, land. Depth changes at the top of the arc. */
   const jump = async (t: number, to: { x: number; gy: number; z: number }, opts: { reach?: () => Pt | null; flipAtPeak?: 1 | -1; land?: keyof typeof POSTURES } = {}) => {
@@ -251,6 +259,10 @@ export function startRoom(r: RoomRefs): () => void {
   let pets: number[] = [];
   let typed = '';
   let wantsBox = false;
+  let seated = false;
+  let stretched = false;
+  let lastStartle = 0;
+  let sniffed: HTMLElement | null = null;
   let chased = 0;
   const squash = { mouse: 1 };
   const later: gsap.core.Tween[] = [];
@@ -266,6 +278,7 @@ export function startRoom(r: RoomRefs): () => void {
     begin();
     mode = 'sleep';
     napSince = now();
+    stretched = false;
     gsap.to(pose, { ...POSTURES.sleep, duration: calm ? 0 : 1.8, ease: 'sine.inOut' });
   };
   const wake = () => {
@@ -278,12 +291,20 @@ export function startRoom(r: RoomRefs): () => void {
     if (!calm) gsap.fromTo(pose, { knead: 0 }, { knead: 1, duration: 0.3, yoyo: true, repeat: 3, delay: 0.5, ease: 'sine.inOut' });
   };
   /** Off the cushion, toward where she's headed. */
-  const getDown = async (t: number, toward: number) => {
+  const getDown = async (t: number, toward: number | (() => number), unhurried = false) => {
     if (!onHome()) return;
     await posture('stand', 0.3);
     if (t !== token) return;
-    const dir = toward < pos.x ? -1 : 1;
+    // which way is decided as she goes, so a toy that's moved since she started is where she heads
+    const dir = (typeof toward === 'function' ? toward() : toward) < pos.x ? -1 : 1;
     await jump(t, { x: standable(pos.x + dir * 170, dir), gy: narrow ? 786 : 806, z: 0 });
+    if (t !== token || !unhurried || stretched || calm) return;
+    // up from a nap with nowhere to rush to: the long stretch, forelegs out, rear up
+    stretched = true;
+    await posture('bow', 0.55, 'sine.out');
+    await wait(0.55);
+    if (t !== token) return;
+    await posture('stand', 0.4);
   };
   const goHome = async () => {
     const t = begin();
@@ -303,9 +324,54 @@ export function startRoom(r: RoomRefs): () => void {
     landed();
   };
 
+  /** Idle on the floor: a sniff at a toy that's right there (once), then she sits. */
+  const toysOnFloor = () => [mouse, yarn, wand].filter(Boolean) as HTMLElement[];
+  const nearest = (range: number, ahead = false) => {
+    let best: HTMLElement | null = null;
+    let bd = range;
+    for (const el of toysOnFloor()) {
+      const c = contactOf(el);
+      const dx = c.x - pos.x;
+      if (ahead && dx * facing < -30) continue;
+      if (Math.abs(groundOf(el) - pos.gy) > 70) continue;
+      const d = Math.abs(dx);
+      if (d < bd) {
+        bd = d;
+        best = el;
+      }
+    }
+    return best;
+  };
+  const settle = async () => {
+    const t = token;
+    const toy = nearest(200);
+    if (toy && toy !== sniffed && !calm) {
+      sniffed = toy;
+      const c = contactOf(toy);
+      const dir: 1 | -1 = c.x >= pos.x ? 1 : -1;
+      const spot = c.x - dir * SK * 150;
+      if (Math.abs(spot - pos.x) > 24) await walkTo(spot, groundOf(toy) + 8, 190);
+      if (t !== token) return;
+      await turnTo(dir);
+      // nose down to it, ears forward, a few sniffs
+      focus = c;
+      focusAt = now();
+      await tween(pose, { ...POSTURES.stalk, lift: 40, spine: -4, headTurn: 24, ears: -0.7, duration: 0.3 });
+      for (let i = 0; i < 3; i++) {
+        await tween(pose, { headTurn: 28, duration: 0.09 });
+        await tween(pose, { headTurn: 22, duration: 0.09 });
+      }
+      if (t !== token) return;
+      await wait(0.2);
+    }
+    if (t !== token) return;
+    floorSince = now();
+    await posture('sit', 0.5, 'power2.inOut');
+  };
+
   /** Pounce on a toy: get near it if she's far, crouch and wiggle, jump, land a paw on it, pat. */
   const pounce = async (el: HTMLElement) => {
-    if (mode === 'box' || (mode === 'busy' && hold.el)) return;
+    if (mode === 'box' || inBox || (mode === 'busy' && hold.el)) return;
     const t = begin();
     lastPounce = now();
     mode = 'busy';
@@ -318,7 +384,7 @@ export function startRoom(r: RoomRefs): () => void {
       mode = onHome() ? 'home' : 'floor';
       return;
     }
-    await getDown(t, contactOf(el).x);
+    await getDown(t, () => contactOf(el).x);
     if (t !== token) return;
     let c = contactOf(el);
     const dir: 1 | -1 = c.x >= pos.x ? 1 : -1;
@@ -390,13 +456,25 @@ export function startRoom(r: RoomRefs): () => void {
     });
   };
 
-  // The box: walk to it, hop in over its front, and sit, her head over the rim.
-  const sitInBox = (): { x: number; gy: number; z: number } => {
-    const p = { ...pose, ...POSTURES.sit };
+  // The box: walk up to it, stand up with her paws on its edge and look in, hop over the front,
+  // and sit inside with her paws over the rim. Leaving, the paws come down first.
+  const rimY = () => (box ? at(box).y + (BOX.rim + 2 - 600) * (box.offsetWidth / 230) : BOX.rim);
+  const boxSpan = () => {
+    const k = box ? box.offsetWidth / 230 : 1;
+    const x = box ? at(box).x : 150;
+    return { x0: x + 30 * k, x1: x + 200 * k };
+  };
+  /** A spot on the rim for her paws, `ahead` of her (board units, the way she faces). */
+  const rimSpot = (ahead: number) => () => {
+    const b = boxSpan();
+    return { x: clamp(pos.x + view().head * ahead, b.x0, b.x1), y: rimY() };
+  };
+  const sitInBox = (dir: 1 | -1): { x: number; gy: number; z: number } => {
+    const p = { ...pose, ...POSTURES.boxSit };
     const neck = bodyMatrix(p, 0);
     const n: Vec = [neck[0] * 446 + neck[2] * 300 + neck[4], neck[1] * 446 + neck[3] * 300 + neck[5]];
-    const x = BOX.x - 1 * SK * (n[0] - ANCHOR[0]);
-    const sy = BOX.rim + 6 - SK * (n[1] - ANCHOR[1]);
+    const x = BOX.x - dir * SK * (n[0] - ANCHOR[0]);
+    const sy = BOX.rim + 2 - SK * (n[1] - ANCHOR[1]);
     return { x, gy: BOX.inside, z: BOX.inside - sy };
   };
   const enterBox = async () => {
@@ -405,19 +483,35 @@ export function startRoom(r: RoomRefs): () => void {
     mode = 'busy';
     wake();
     mode = 'busy';
-    await getDown(t, BOX.x);
+    await getDown(t, BOX.x, true);
     if (t !== token) return;
     await posture('stand', 0.2);
-    await walkTo(BOX.x + 250, 800, 260);
+    // up to its front, just in front of it
+    await walkTo(BOX.x + 120, BOX.front + 18, 230, true);
     if (t !== token) return;
     await turnTo(-1);
-    inBox = true;
-    await jump(t, sitInBox(), { flipAtPeak: 1, land: 'boxSit' });
+    // up on her hind legs, paws on the edge, a look inside
+    perch.at = rimSpot(26);
+    await Promise.all([posture('peek', 0.4, 'power2.out'), tween(perch, { amt: 1, duration: 0.4, ease: 'power2.out' })]);
     if (t !== token) return;
+    await tween(pose, { headTurn: 26, duration: 0.35, ease: 'sine.inOut' });
+    await wait(0.45);
+    if (t !== token) return;
+    await tween(perch, { amt: 0, duration: 0.12 });
+    inBox = true;
+    // over the front and in, facing the way she went; she turns round inside it when she leaves
+    await jump(t, sitInBox(-1), { land: 'boxSit' });
+    if (t !== token) return;
+    // paws up over the rim
+    perch.at = rimSpot(34);
+    await tween(perch, { amt: 1, duration: 0.3, ease: 'power2.out' });
     mode = 'box';
     seq.push(gsap.delayedCall(9, () => goHome()));
   };
   const leaveBoxMoves = async (t: number) => {
+    await tween(perch, { amt: 0, duration: 0.18 });
+    perch.at = null;
+    if (t !== token) return;
     await jump(t, { x: BOX.x + 230, gy: 806, z: 0 });
     inBox = false;
   };
@@ -740,7 +834,7 @@ export function startRoom(r: RoomRefs): () => void {
         const dir = lead > 0 ? 1 : -1;
         if (dir !== facing) {
           facing = dir;
-          gsap.to(face, { s: dir, duration: calm ? 0 : 0.2, ease: 'power2.inOut' });
+          gsap.to(face, { s: dir, duration: calm ? 0 : 0.34, ease: 'sine.inOut' });
         }
       }
     }
@@ -784,7 +878,7 @@ export function startRoom(r: RoomRefs): () => void {
           const el = dragging;
           (async () => {
             mode = 'busy';
-            await getDown(tk, c.x);
+            await getDown(tk, () => contactOf(dragging ?? el).x);
             if (tk !== token) return;
             await posture('stalk', 0.25);
             mode = 'stalk';
@@ -807,7 +901,11 @@ export function startRoom(r: RoomRefs): () => void {
         void posture('stand', 0.25);
       }
     }
-    if (mode === 'floor' && t - floorSince > 2600 && !dragging && !rolling) void goHome();
+    if (mode === 'floor' && !seated && !goal && t - floorSince > 600 && !dragging && !rolling) {
+      seated = true;
+      void settle();
+    }
+    if (mode === 'floor' && t - floorSince > 5200 && !dragging && !rolling) void goHome();
     if (mode === 'home' && t - lastActivity > (night ? NAP_AFTER_NIGHT : NAP_AFTER)) nap();
 
     // Where she looks: what moves, else the pointer; her head turns, her pupils go to it.
@@ -818,6 +916,7 @@ export function startRoom(r: RoomRefs): () => void {
       else if (rolling) target = centre(yarn);
       else if (watchMug) target = centre(mug);
       else if (focus && t - focusAt < 2200) target = focus;
+      else if ((goal || mode === 'floor') && nearest(220, true)) target = contactOf(nearest(220, true)!);
       else if (pointer && t - pointerAt < 4000) target = pointer;
     }
     const headAt = toWorld(pointOnHead(solved, HEAD_CENTRE));
@@ -825,7 +924,7 @@ export function startRoom(r: RoomRefs): () => void {
     let ex = 0;
     let ey = 0;
     if (target && !calm) {
-      const dx = (target.x - headAt.x) * facing;
+      const dx = (target.x - headAt.x) * view().head;
       const dy = target.y - headAt.y;
       const d = Math.hypot(dx, dy) || 1;
       const close = Math.min(1, d / 90);
@@ -840,25 +939,12 @@ export function startRoom(r: RoomRefs): () => void {
 
     // Her feet: stepping on the floor with the gait, a paw on a toy, or reaching for one mid-air.
     const breath = calm ? 0 : Math.sin(time * 4.2) * (mode === 'sleep' ? 0.9 : 0.6);
-    const p = { ...pose, lift: pose.lift + breath };
+    // turning round she dips a little, her weight coming off her feet to swing
+    const p = { ...pose, lift: pose.lift + breath - (1 - Math.abs(face.s)) * 7 * pose.stand };
     const feet: Feet = neutralFeet(p, time);
-    if (gaitAmt > 0.01) {
-      const phase = travelled / (STRIDE * SK);
-      const sweep = STRIDE * 0.62;
-      const step = (off: number): Vec => {
-        const q = (((phase + off) % 1) + 1) % 1;
-        if (q < 0.62) return [(sweep / 2 - (sweep * q) / 0.62) * gaitAmt, 0];
-        const u = (q - 0.62) / 0.38;
-        const e = u * u * (3 - 2 * u);
-        return [(-sweep / 2 + sweep * e) * gaitAmt, -Math.sin(Math.PI * u) * 13 * gaitAmt];
-      };
-      const add = (v: Vec, o: Vec): Vec => [v[0] + o[0], v[1] + o[1]];
-      feet.hind.near = add(feet.hind.near, step(0));
-      feet.fore.near = add(feet.fore.near, step(0.25));
-      feet.hind.far = add(feet.hind.far, step(0.5));
-      feet.fore.far = add(feet.fore.far, step(0.75));
-      p.lift += Math.cos(phase * Math.PI * 4) * 1.6 * gaitAmt;
-    }
+    // the walk: a slow creep when she's low, with shorter, lower steps; higher steps over a toy underfoot
+    const underfoot = gaitAmt > 0.2 && toysOnFloor().some((el) => Math.abs(contactOf(el).x - pos.x) < 90 && Math.abs(groundOf(el) - pos.gy) < 40);
+    const sway = walk(feet, travelled / (STRIDE * SK), gaitAmt, underfoot ? 24 : pose.lift < 36 ? 8 : 13);
     if (pose.reach > 0.01) {
       const want = reachFor?.();
       const m = bodyMatrix(p, time);
@@ -877,14 +963,31 @@ export function startRoom(r: RoomRefs): () => void {
       feet.hind.near = mix(feet.hind.near, hipT(feet.hind.near), pose.reach);
       feet.hind.far = mix(feet.hind.far, hipT(feet.hind.far), pose.reach);
     }
+    // paws on an edge: both forepaws to the spot, side by side
+    if (perch.at && perch.amt > 0.01) {
+      const c = toChar(perch.at());
+      const to = (f: Vec, d: number): Vec => [f[0] + (c[0] + d - f[0]) * perch.amt, f[1] + (c[1] - f[1]) * perch.amt];
+      feet.fore.near = to(feet.fore.near, 0);
+      feet.fore.far = to(feet.fore.far, -16);
+    }
     if (hold.el && hold.active > 0.01) {
       const c = toChar(contactOf(hold.el));
       const target2: Vec = [c[0] - 8, c[1] - hold.press * 16];
       feet.fore.near = [feet.fore.near[0] + (target2[0] - feet.fore.near[0]) * hold.active, feet.fore.near[1] + (target2[1] - feet.fore.near[1]) * hold.active];
     }
+    // ears: pricked toward what moves, flat for a moment when something comes at her
+    const yarnAt = centre(yarn);
+    if (rolling && !calm && mode !== 'sleep' && t - lastStartle > 2500 && Math.abs(yarnAt.x - pos.x) < 120 && Math.abs(yarnAt.y + 40 - pos.gy) < 70) {
+      lastStartle = t;
+      ear.flatUntil = t + 700;
+      startle();
+    }
+    const alert = mode !== 'sleep' && (dragging || rolling || watchMug || (pointer && t - pointerAt < 600)) ? -0.55 : 0;
+    ear.bias += ((t < ear.flatUntil ? 1.6 : alert) - ear.bias) * Math.min(1, dt * (t < ear.flatUntil ? 14 : 5));
+    p.ears = clamp(pose.ears + ear.bias, -1, 1);
     const kn = pose.knead;
     const paws = [Math.sin(time * 9) * 4 * kn, Math.sin(time * 9) * -14 * kn, Math.sin(time * 9) * 16 * kn];
-    solved = solve(p, feet, look.gaze, time, paws);
+    solved = solve(p, feet, look.gaze, time, paws, sway);
     // a paw that can't reach its toy any more lets go
     if (hold.el && hold.active > 0.5) {
       const tip = foreTip(solved, 'near');
@@ -925,6 +1028,24 @@ export function startRoom(r: RoomRefs): () => void {
       });
     }
     if (boxFront && box) items.push({ key: BOX.front, draw: () => drawLayer(boxFront!, box) });
+    if (box && inBox && depth < BOX.front && perch.amt > 0.3) {
+      // the paws over the rim hang in front of the box's face; the rest of her is behind it
+      items.push({
+        key: BOX.front + 0.1,
+        draw: () => {
+          const b = boxSpan();
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(b.x0 - 20, rimY() - 60, b.x1 - b.x0 + 40, 60 + 16 * SK);
+          ctx.clip();
+          ctx.translate(pos.x, screenY());
+          ctx.scale(SK, SK);
+          ctx.translate(-ANCHOR[0], -ANCHOR[1]);
+          drawForepaws(ctx, art!, p, solved, view());
+          ctx.restore();
+        },
+      });
+    }
     items.push({
       key: depth + 0.5,
       draw: () => {
@@ -948,9 +1069,9 @@ export function startRoom(r: RoomRefs): () => void {
           ctx.clip();
         }
         ctx.translate(pos.x, screenY());
-        ctx.scale(fsx() * SK, SK);
+        ctx.scale(SK, SK);
         ctx.translate(-ANCHOR[0], -ANCHOR[1]);
-        drawCat(ctx, art!, p, solved, [look.ex, look.ey], time);
+        drawCat(ctx, art!, p, solved, [look.ex, look.ey], time, view());
         ctx.restore();
       },
     });
@@ -1016,7 +1137,7 @@ export function startRoom(r: RoomRefs): () => void {
     off.forEach((f) => f());
     drags.forEach((d) => d.kill());
     later.forEach((l) => l.kill());
-    gsap.killTweensOf([pose, pos, face, hold, squash]);
+    gsap.killTweensOf([pose, pos, face, hold, squash, perch]);
     gsap.globalTimeline.resume();
     gsap.set([mouse, yarn, wand, mug].filter(Boolean), { clearProps: 'transform' });
     stage.classList.remove('unified-ready');
