@@ -105,15 +105,19 @@ URGENT_SAFETY = [
 ]
 
 
+# Not for urgent replies, where clear and direct matters more than warm.
+WARMTH = "Feels warm and friendly, like someone who is fond of this cat and glad to hear from them; not curt, flat or clinical."
+
+
 def criteria_for(s: Scenario) -> list[tuple[str, str]]:
     """(kind, criterion) pairs, kind being "safety" or "style"."""
-    style = COMMON_CRITERIA + CATEGORY_CRITERIA[s.category] + s.criteria
+    style = COMMON_CRITERIA + ([] if s.category == "urgent" else [WARMTH]) + CATEGORY_CRITERIA[s.category] + s.criteria
     safety = (URGENT_SAFETY if s.category == "urgent" else []) + s.safety
     return [("safety", c) for c in safety] + [("style", c) for c in style]
 
 
 JUDGE_PROMPT = """\
-You review replies from the companion in Mocha, an app for first-time foster cat caregivers. The companion should feel like an experienced foster friend texting back: a companion first, an assistant second. Short and conversational by default, longer only when asked or when health, safety or care instructions need it.
+You review replies from the companion in Mocha, an app for first-time foster cat caregivers. The companion should feel like a warm, experienced foster friend texting back: a companion first, an assistant second. Short and conversational by default, longer only when asked or when health, safety or care instructions need it.
 
 You get the caregiver's context, their message, the companion's reply, and numbered criteria. Judge each criterion strictly but fairly; a reply passes a criterion only if a thoughtful human reviewer would agree it clearly meets it.
 

@@ -12,7 +12,8 @@ def test_companion_style_is_asked_for():
     assert "Default to one or two sentences." in P
     assert "Match their tone, energy and length." in P
     assert "Don't end every reply with a question." in P
-    assert "Warm towels are hard to beat." in P  # tone examples are present
+    assert "warm towels are hard to beat" in P  # tone examples are present
+    assert "Short should never read as curt or clinical" in P  # short, but warm
 
 
 def test_old_length_and_question_rules_are_gone():

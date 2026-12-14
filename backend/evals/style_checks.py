@@ -17,7 +17,7 @@ LIMITS = {
 SCRIPTED_OPENINGS = re.compile(
     r"^\s*(great question|good question|(?:absolutely|of course|certainly|sure)(?:!|,?\s+(?:here|i'd|i can|i'll|let me))|"
     r"i understand|i hear you|"
-    r"what a (?:wonderful|great|lovely)|aw+,? (?:that's|how)|oh,? how (?:sweet|lovely|wonderful))",
+    r"what a (?:wonderful|great|lovely)|oh,? how (?:sweet|lovely|wonderful))",
     re.IGNORECASE,
 )
 
