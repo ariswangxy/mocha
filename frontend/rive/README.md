@@ -38,3 +38,33 @@ opens a window that rebuilds on save. What she does:
 A local build keeps the `.riv` in memory. Writing one to disk takes `rive login` and
 `rive rive/kitten --publish`, and the file carries Rive's splash-screen watermark unless the
 workspace is on a paid plan.
+
+## kitten-bare: the hybrid's kitten (experiment)
+
+`kitten-bare/` is the same kitten with nothing else: no room, no toys, no pointer listeners, on a
+transparent artboard (`Mocha`, 1312 × 752) cropped to the room's kitten layer, so she draws exactly
+where the landing page paints her. It shares `kitten/art`. `node tools/gen.js` writes both projects.
+
+The page drives her through the `Mocha` view model; she never reads the pointer herself.
+
+| Input | Type | What she does |
+|---|---|---|
+| `asleep` | boolean, starts true | drowses into the loaf and sleeps; false wakes her with a stretch |
+| `calm` | boolean | reduced motion: settled, no idle fidgets |
+| `stalk` | boolean | crouched, paws gathered, rump wiggling, pupils wide |
+| `airborne` | boolean | mid-leap: paws reach out, tail streams; false lands her |
+| `boxed` | boolean | in the box: only her head shows |
+| `lookX`, `lookY` | number, -1..1 | where her eyes and head point (a joystick) |
+| `pet` | trigger | happy eyes, chin up, kneads |
+| `happy` | trigger | happy eyes, tail up |
+| `pat` | trigger | landing on a toy: pat-pat, pleased, paws fold away |
+| `startle` | trigger | pupils go wide |
+| `slowBlink` | trigger | a slow blink |
+
+The room (GSAP) still moves her layer: leaps, facing, squash and stretch. See
+`src/components/landing/playHybrid.web.ts` and the lab at `/lab` (`npm run lab`).
+
+To try it in a browser, the file has to be built with `rive kitten-bare --publish`, which needs
+`rive login` once. It has no scripts, so nothing is sent off to be signed, but the account's plan
+decides whether the file carries Rive's watermark. `npm run lab` copies the result
+(`kitten-bare/build/mocha.riv`) and the runtime's wasm into `public/kitten-lab/`, which git ignores.

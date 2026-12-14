@@ -10,6 +10,10 @@
  * the floor kept at the bottom; a phone sees the window and the kitten, square, under the copy.
  * The time of day (the visitor's own clock) sets the window: day, golden hour, or night, when
  * she's asleep.
+ *
+ * `engine` is for the kitten lab (/lab) only: 'hybrid' draws her with Rive (playHybrid.web.ts)
+ * and leaves the room to GSAP; 'unified' draws her, her toys and the box in one canvas in the
+ * room's own coordinates (lab/unified). The landing page uses the default, the GSAP room.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useReduceMotion } from '@/lib/reduceMotion';
@@ -25,7 +29,19 @@ function phaseNow(): Phase {
 
 const NOTE = { when: 'Tonight, 7 PM', what: 'Sit with her by the bed again' };
 
-export function Room({ copy, conversation, narrow }: { copy: ReactNode; conversation: ReactNode; narrow: boolean }) {
+export function Room({
+  copy,
+  conversation,
+  narrow,
+  engine = 'gsap',
+  onStart,
+}: {
+  copy: ReactNode;
+  conversation: ReactNode;
+  narrow: boolean;
+  engine?: 'gsap' | 'hybrid' | 'unified';
+  onStart?: () => void;
+}) {
   const calm = useReduceMotion();
   const [phase] = useState(phaseNow);
   const stage = useRef<HTMLElement>(null);
@@ -77,7 +93,7 @@ export function Room({ copy, conversation, narrow }: { copy: ReactNode; conversa
     let alive = true;
     let stop: (() => void) | undefined;
     const frame = requestAnimationFrame(() => {
-      import('./play.web')
+      (engine === 'hybrid' ? import('./playHybrid.web') : engine === 'unified' ? import('@/components/lab/unified/play.web') : import('./play.web'))
         .then(({ startRoom }) => {
           const backdrop = world.current?.querySelector('.room-backdrop') as SVGSVGElement | null;
           if (!alive || !stage.current || !world.current || !backdrop || !kitten.current || !mouse.current || !yarn.current || !mug.current || !win.current) return;
@@ -96,6 +112,7 @@ export function Room({ copy, conversation, narrow }: { copy: ReactNode; conversa
             calm,
             night: phase === 'night',
           });
+          onStart?.();
         })
         .catch((e) => console.warn("The room couldn't start; it stays a still picture.", e));
     });
@@ -104,7 +121,9 @@ export function Room({ copy, conversation, narrow }: { copy: ReactNode; conversa
       cancelAnimationFrame(frame);
       stop?.();
     };
-  }, [narrow, calm, phase]);
+    // onStart is a report, not an input: a new callback doesn't restart the room
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [narrow, calm, phase, engine]);
 
   // Mocha's note opens beside the fridge; Escape or a click elsewhere closes it.
   const toggleNote = () => {
@@ -139,7 +158,7 @@ export function Room({ copy, conversation, narrow }: { copy: ReactNode; conversa
   const at = (k: string) => ({ left: home[k].x, top: home[k].y, width: home[k].w, height: home[k].h });
 
   return (
-    <section ref={stage} className={`lp-room is-${phase}`} aria-labelledby="lp-title">
+    <section ref={stage} className={`lp-room is-${phase}${engine === 'unified' ? ' engine-unified' : ''}`} aria-labelledby="lp-title">
       <div className="lp-room-copy">{copy}</div>
       <div ref={view} className="room-view">
         <div ref={world} className="room-world">
@@ -162,11 +181,13 @@ export function Room({ copy, conversation, narrow }: { copy: ReactNode; conversa
           <button ref={mug} type="button" className="room-thing room-toy" style={at('mug')} aria-label="A mug on the windowsill. Slide it to the edge">
             <Mug />
           </button>
+          {engine === 'unified' ? <canvas className="room-canvas" aria-hidden="true" /> : null}
           <button ref={mouse} type="button" className="room-thing room-toy" style={at('mouse')} aria-label="A toy mouse. Drag it, or press to nudge it">
             <Mouse />
           </button>
           <button ref={kitten} type="button" className="room-thing room-kitten" style={at('kitten')} aria-label="The kitten. Pet her">
             <Kitten />
+            {engine === 'hybrid' ? <canvas className="room-rive" aria-hidden="true" /> : null}
           </button>
           {!narrow ? (
             <button ref={box} type="button" className="room-thing room-box" style={at('box')} aria-label="A cardboard box. Invite her in">
@@ -209,6 +230,12 @@ export const ROOM_CSS = `
 .room-kitten, .room-box, .room-note { cursor: pointer; }
 .room-toy { cursor: grab; will-change: transform; }
 .room-kitten, .room-kitten > svg { will-change: transform; }
+.room-rive { position: absolute; left: 0; top: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; will-change: transform; }
+.room-kitten.is-boxed :is(.k-tail, .k-body, .k-near, .k-far, .k-loaf) { visibility: hidden; }
+.room-canvas { position: absolute; display: block; pointer-events: none; }
+.engine-unified.unified-ready .room-kitten { pointer-events: auto; border-radius: 40%; will-change: auto; }
+.engine-unified.unified-ready .room-kitten > svg { visibility: hidden; }
+.engine-unified.unified-ready .room-world > .room-toy:not([aria-label^="A mug"]) > svg, .engine-unified.unified-ready .room-box > svg { opacity: 0; }
 .room-window { pointer-events: auto; cursor: pointer; border-radius: 12px; }
 .room-note-text { display: flex; flex-direction: column; gap: 6px; font-family: DMSans_400Regular, system-ui, sans-serif; color: #382219; text-align: left; }
 .room-note-time { font-family: DMSans_500Medium, system-ui, sans-serif; font-size: 13px; color: #95561F; letter-spacing: 0.01em; }

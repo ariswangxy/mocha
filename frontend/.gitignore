@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# The kitten lab's generated assets (rive/tools/lab-assets.js)
+public/kitten-lab/

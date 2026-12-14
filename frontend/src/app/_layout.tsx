@@ -1,7 +1,7 @@
 import '../../global.css';
 import { ReactNode, useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Slot, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PortalHost } from '@rn-primitives/portal';
 // Per-weight imports keep unused font files out of the bundle.
@@ -38,6 +38,12 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 
 /** Anything that fails to render below here gets a calm retry screen, not a blank page. */
 export const ErrorBoundary = RouteError;
+
+/**
+ * The kitten lab (/lab): an experiment, on the web only, and only in a build made with
+ * EXPO_PUBLIC_LAB=1. It needs no account. Every other build never shows it (see app/lab.tsx).
+ */
+const LAB = process.env.EXPO_PUBLIC_LAB === '1' && Platform.OS === 'web';
 
 /** The app's own faces. The public web landing page has its own (Landing.web.tsx) and loads only those. */
 const APP_FONTS = {
@@ -78,12 +84,14 @@ export default function RootLayout() {
 function Frame({ children }: { children: ReactNode }) {
   const wide = useWide();
   const { state } = useAuth();
+  const path = usePathname();
+  const lab = LAB && path === '/lab';
   if (Platform.OS !== 'web') return <>{children}</>;
   // Same views either way (only styles change), so resizing never remounts the screen and loses input.
   // The public landing page lays out its own width at every size.
   return (
     <View style={frame.backdrop}>
-      <View style={wide || state.status === 'signedOut' ? frame.full : frame.column}>{children}</View>
+      <View style={wide || lab || state.status === 'signedOut' ? frame.full : frame.column}>{children}</View>
     </View>
   );
 }
@@ -106,6 +114,8 @@ const frame = StyleSheet.create({
 /** The app itself, once someone is signed in. Each account gets fresh client state. */
 function Gate() {
   const { state } = useAuth();
+  const path = usePathname();
+  if (LAB && path === '/lab') return <Slot />;
   // Sheets lay out their own header and body (ScreenHeader, PageFit), the same as every other screen.
   const sheet = { backgroundColor: colors.bg };
   if (state.status === 'loading') return <View style={{ flex: 1, backgroundColor: colors.bg }} />;

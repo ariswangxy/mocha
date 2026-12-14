@@ -10,6 +10,7 @@
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",
+    "@rive-app/canvas-lite": "2.59.0",
     "@rn-primitives/avatar": "^1.5.2",
     "@rn-primitives/checkbox": "^1.5.2",
     "@rn-primitives/dialog": "^1.5.2",
@@ -62,7 +63,8 @@
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web",
     "lint": "expo lint",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "lab": "node rive/tools/lab-assets.js && EXPO_PUBLIC_LAB=1 expo start --web"
   },
   "private": true
 }

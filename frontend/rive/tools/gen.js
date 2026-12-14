@@ -331,8 +331,9 @@ const REST = {
   'Eyes.opacity': 1, 'img:happy.opacity': 0, 'img:sleep.opacity': 0, 'Zs.opacity': 0, 'Zs.y': 0,
   'img:nearPaw.opacity': 1, 'img:nearPawTop.opacity': 0, 'img:body.opacity': 1, 'img:bodyLoaf.opacity': 0,
   'img:nearUpper.opacity': 1, 'img:nearFore.opacity': 1, 'img:farUpper.opacity': 1, 'img:farFore.opacity': 1, 'img:farPaw.opacity': 1,
+  'img:tail.opacity': 1, 'Pupils.scaleX': 1, 'Pupils.scaleY': 1,
 };
-const ABS = new Set(['ReachIK.strength', 'FarReachIK.strength', 'Eyes.opacity', 'img:happy.opacity', 'img:sleep.opacity', 'Zs.opacity', 'Zs.y', 'img:nearPaw.opacity', 'img:nearPawTop.opacity', 'img:body.opacity', 'img:bodyLoaf.opacity', 'img:nearUpper.opacity', 'img:nearFore.opacity', 'img:farUpper.opacity', 'img:farFore.opacity', 'img:farPaw.opacity']);
+const ABS = new Set(['ReachIK.strength', 'FarReachIK.strength', 'Eyes.opacity', 'img:happy.opacity', 'img:sleep.opacity', 'Zs.opacity', 'Zs.y', 'img:nearPaw.opacity', 'img:nearPawTop.opacity', 'img:body.opacity', 'img:bodyLoaf.opacity', 'img:nearUpper.opacity', 'img:nearFore.opacity', 'img:farUpper.opacity', 'img:farFore.opacity', 'img:farPaw.opacity', 'img:tail.opacity', 'Pupils.scaleX', 'Pupils.scaleY']);
 const mood = (name, duration, loop, tracks) => {
   const all = Object.fromEntries(Object.entries(REST).map(([k, v]) => [k, [[0, ABS.has(k) ? v : 0, 'hold']]]));
   for (const [k, keys] of Object.entries(tracks)) all[k] = keys;
@@ -650,4 +651,184 @@ ${ASSETS.map((p) => `<ImageAsset file="art/${p}.png" name="${p}" id="${id('asset
 </Rive>
 `;
 fs.writeFileSync(path.join(OUT, 'scene.rml'), scene);
+
+// ---------- the bare kitten, for the room's hybrid (../kitten-bare) ----------
+// Only her: no room, no toys, no pointer listeners, on a transparent artboard cropped to the room's
+// kitten layer (its viewBox, 40 88 656 376 in kitten units, is this box). The page tells her what's
+// happening through the view model, and GSAP still moves the layer she's drawn in: leaps, which
+// way she faces, squash and stretch. Everything her body does is here.
+const BARE = { x: 40, y: 56, w: 1312, h: 752 };
+const bvm = id('bvm');
+const BOOLS = ['asleep', 'calm', 'stalk', 'airborne', 'boxed'], NUMS = ['lookX', 'lookY'], TRIGS = ['pet', 'happy', 'pat', 'startle', 'slowBlink'];
+const P = Object.fromEntries([...BOOLS, ...NUMS, ...TRIGS].map((n) => [n, id('bvm:' + n)]));
+const bTrig = (n) => `<TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyTrigger><DataBindContext sourcePathIds="${bvm}-${P[n]}" propertyKey="686"/></BindablePropertyTrigger></TransitionPropertyViewModelComparator><TransitionValueTriggerComparator/></TransitionViewModelCondition>`;
+const bIs = (n, v) => `<TransitionViewModelCondition><TransitionPropertyViewModelComparator><BindablePropertyBoolean><DataBindContext sourcePathIds="${bvm}-${P[n]}" propertyKey="634"/></BindablePropertyBoolean></TransitionPropertyViewModelComparator><TransitionValueBooleanComparator value="${v}"/></TransitionViewModelCondition>`;
+
+// Her forelegs as she paints them, straight out: the reach she lands on things with (offsets from rest).
+const wrap = (d) => { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+const reach = {};
+for (const ch of [['Upper', 'Fore', 'Paw'], ['FarUpper', 'FarFore', 'FarPaw']]) {
+  const bind = ch.map((n, i) => (i ? B[n].rot - B[ch[i - 1]].rot : B[n].rot));
+  const rest0 = ch.map((n, i) => (i ? LEG_REST[n] - LEG_REST[ch[i - 1]] : LEG_REST[n]));
+  ch.forEach((n, i) => { reach[n] = wrap(bind[i] - rest0[i]); });
+}
+const crouch = { Upper: deg(9), FarUpper: deg(8) };
+// every leg joint through a list of [frame, pose, ease] (a pose is a map of offsets; missing = rest)
+const legPose = (frames) => Object.fromEntries(LEGS6.map((n) => [`${n}.rotation`, frames.map(([fr, pose, how]) => [fr, (pose ?? {})[n] ?? 0, how])]));
+const pupils = (keys) => ({ 'Pupils.scaleX': keys, 'Pupils.scaleY': keys });
+
+// still: reduced motion. Settled, and nothing moves.
+const still = mood('still', 60, false, {});
+// happy: eyes squeezed, tail up with a curl (she caught it; she's glad you're here)
+const happyM = mood('happy', 80, false, {
+  ...happyEyes(3, 66), ...breath(80, 80, 0.01),
+  'Neck.rotation': [[0, 0], [14, -0.08], [62, -0.06], [80, 0]],
+  [T(1)]: [[0, 0], [14, 0.3], [62, 0.28], [80, 0]], [T(2)]: [[0, 0], [14, -0.16], [62, -0.14], [80, 0]],
+  [T(4)]: [[0, 0], [14, 0.2], [28, 0.05], [40, 0.2], [80, 0]],
+});
+// stalk: a toy is moving near her. Crouched, paws gathered under her, rump wiggling, pupils wide.
+const wig = (a, b) => [[0, a, 'linear'], [6, b, 'linear'], [12, a, 'linear'], [18, b, 'linear'], [24, a]];
+const stalkM = mood('stalk', 24, true, {
+  ...legPose([[0, crouch]]),
+  'Hips.x': wig(-4, 4), 'Hips.rotation': [[0, -0.06]], 'Chest.rotation': [[0, 0.06]], 'Neck.rotation': [[0, 0.12]],
+  ...pupils([[0, 1.3]]),
+  [T(1)]: [[0, -0.2]], [T(4)]: wig(0.25, -0.1),
+});
+// air: mid-leap. Her paws unfold out in front of her, her tail streams behind.
+const air = mood('air', 30, false, {
+  ...legPose([[0, null], [14, reach]]),
+  'Chest.rotation': [[0, 0], [14, -0.05]], 'Hips.rotation': [[0, 0], [14, 0.03]], 'Neck.rotation': [[0, 0], [14, -0.04]],
+  ...pupils([[0, 1], [10, 1.25]]),
+  [T(1)]: [[0, 0], [14, -0.3]], [T(2)]: [[0, 0], [14, -0.12]], [T(3)]: [[0, 0], [14, 0.1]], [T(4)]: [[0, 0], [16, 0.2]],
+});
+// land: down on nothing in particular; the paws fold back as she lands
+const land = mood('land', 26, false, {
+  ...legPose([[0, reach], [20, null]]),
+  'Chest.rotation': [[0, -0.05], [6, 0.04], [20, 0]], 'Hips.rotation': [[0, 0.03], [20, 0]],
+  ...pupils([[0, 1.25], [16, 1]]),
+  [T(1)]: [[0, -0.3], [22, 0]], [T(2)]: [[0, -0.12], [22, 0]], [T(3)]: [[0, 0.1], [22, 0]], [T(4)]: [[0, 0.2], [24, 0]],
+});
+// pat: down on a toy. Pat-pat with the near paw, pleased with herself, then the paws fold away.
+const PAT = deg(-9);
+const pat = mood('pat', 96, false, {
+  ...legPose([[0, reach], [34, reach], [64, null]]),
+  'Fore.rotation': [[0, reach.Fore], [5, reach.Fore + PAT, 'linear'], [11, reach.Fore], [16, reach.Fore + PAT, 'linear'], [22, reach.Fore], [34, reach.Fore], [64, 0]],
+  'Chest.rotation': [[0, 0.04], [24, 0.02], [64, 0]],
+  ...pupils([[0, 1.25], [24, 1]]),
+  ...happyEyes(26, 84),
+  [T(1)]: [[0, -0.1], [26, 0.28], [80, 0.24], [96, 0]], [T(4)]: [[0, 0.1], [26, 0.2], [40, 0.05], [52, 0.2], [96, 0]],
+});
+// on her own layers: a startle (pupils go wide), a slow blink (she likes you), the box (only her
+// head shows over the rim), and nothing (a layer at rest leaves the others alone)
+const plainAnim = (name, dur, tracks) => `    <LinearAnimation duration="${dur}" name="${name}" id="${id('anim:' + name)}">
+${tracks.join('\n')}
+    </LinearAnimation>`;
+const startle = plainAnim('startle', 72, ['scaleX', 'scaleY'].map((p) => track('Pupils', p, [[0, 1], [9, 1.45], [63, 1.45], [72, 1]])));
+const slowBlink = plainAnim('slowBlink', 84, [track('Eyes', 'scaleY', [[0, 1], [27, 0.12], [57, 0.12], [84, 1]])]);
+const IN_BOX = ['body', 'bodyLoaf', 'tail', 'nearUpper', 'nearFore', 'nearPaw', 'nearPawTop', 'farUpper', 'farFore', 'farPaw'];
+const boxIn = plainAnim('boxIn', 1, IN_BOX.map((n) => track('img:' + n, 'opacity', [[0, 0, 'hold']])));
+const none = `    <LinearAnimation duration="1" name="none" id="${id('anim:none')}"/>`;
+
+const BS = (n) => id('bs:' + n);
+const bGo = (to, ms, conds = [], extra = '') => `                <StateTransition stateToId="${BS(to)}" duration="${ms}"${extra}>${conds.join('')}</StateTransition>`;
+const bEnd = (to, ms, conds = [], weight) => bGo(to, ms, conds, ` enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"${weight ? ` randomWeight="${weight}"` : ''}`);
+const bState = (n, anim, x, y, attrs, transitions) => `            <AnimationState x="${x}" y="${y}" animationId="${id('anim:' + anim)}"${attrs} id="${BS(n)}">
+${transitions.join('\n')}
+            </AnimationState>`;
+const EARLY = ' enableEarlyExit="true"';
+const toAir = bGo('air', 100, [bIs('airborne', true)]);
+const toPet = bGo('pet', 160, [bTrig('pet')]);
+const toHappy = bGo('happy', 160, [bTrig('happy')]);
+const toStalk = bGo('stalk', 200, [bIs('stalk', true)]);
+const toDrowse = bGo('drowse', 600, [bIs('asleep', true)]);
+const awake = [toAir, toPet, toHappy, toStalk, toDrowse];
+// settled, she picks at random what to do next (mostly: stay settled); with reduced motion, nothing
+const moving = bIs('calm', false);
+const bNext = (self) => [
+  bEnd(self === 'settleA' ? 'settleB' : 'settleA', 300, [moving], 5), bEnd('flick', 200, [moving], 2), bEnd('tilt', 300, [moving], 2),
+  bEnd('tap', 300, [moving], 2), bEnd('knead', 300, [moving], 1), bEnd('still', 300, [bIs('calm', true)], 1),
+];
+const bareMachine = `    <StateMachine name="Mocha" id="${id('bsm')}">
+        <StateMachineLayer name="Mood" id="${id('blayer:mood')}">
+            <AnyState x="160" y="-200"/>
+            <ExitState x="1000" y="-200"/>
+            <EntryState x="0" y="0"><StateTransition stateToId="${BS('nap')}"/></EntryState>
+${bState('settleA', 'settle', 200, -60, ' random="true" reset="true"', [...awake, ...bNext('settleA')])}
+${bState('settleB', 'settle', 200, 60, ' random="true" reset="true"', [...awake, ...bNext('settleB')])}
+${bState('still', 'still', 200, -200, ' reset="true"', [...awake, bGo('settleA', 300, [moving])])}
+${['flick', 'tilt', 'tap', 'knead'].map((n, i) => bState(n, n, 480, -240 + i * 120, ' reset="true"', [...awake, bEnd('settleA', n === 'flick' ? 200 : 300)])).join('\n')}
+${bState('happy', 'happy', 760, -240, ' reset="true"', [toAir, toPet, toStalk, toDrowse, bEnd('settleA', 260)])}
+${bState('pet', 'pet', 760, -120, ' reset="true"', [toAir, toStalk, toDrowse, bEnd('settleA', 260)])}
+${bState('stalk', 'stalk', 760, 0, '', [toAir, toPet, bGo('settleA', 250, [bIs('stalk', false)])])}
+${bState('air', 'air', 1000, 0, ' reset="true"', [bGo('pat', 80, [bTrig('pat')]), bGo('land', 80, [bIs('airborne', false)])])}
+${bState('land', 'land', 1000, 120, ' reset="true"', [...awake, bEnd('settleA', 200)])}
+${bState('pat', 'pat', 1000, -120, ' reset="true"', [toAir, toStalk, bEnd('settleA', 260)])}
+${bState('drowse', 'drowse', 200, 240, ' reset="true"', [bGo('settleA', 500, [bIs('asleep', false)], EARLY), toAir, toPet, bEnd('nap', 900)])}
+${bState('nap', 'nap', 480, 300, '', [toAir, bGo('pet', 300, [bTrig('pet')]), bGo('wake', 400, [bIs('asleep', false)], EARLY)])}
+${bState('wake', 'wake', 760, 300, ' reset="true"', [...awake, bEnd('settleA', 300)])}
+        </StateMachineLayer>
+        <StateMachineLayer name="Blink" id="${id('blayer:blink')}">
+            <AnyState x="160" y="-140"/>
+            <ExitState x="600" y="-140"/>
+            <EntryState x="0" y="0"><StateTransition stateToId="${BS('blinkA')}"/></EntryState>
+${bState('blinkA', 'blink', 200, -60, ' random="true" reset="true"', [bGo('slowBlink', 0, [bTrig('slowBlink')]), bEnd('blinkB', 0, [], 3), bEnd('blinkTwice', 0, [], 1)])}
+${bState('blinkB', 'blink', 200, 60, ' random="true" reset="true"', [bGo('slowBlink', 0, [bTrig('slowBlink')]), bEnd('blinkA', 0, [], 3), bEnd('blinkTwice', 0, [], 1)])}
+${bState('blinkTwice', 'blink2', 440, 0, ' reset="true"', [bGo('slowBlink', 0, [bTrig('slowBlink')]), bEnd('blinkA', 0)])}
+${bState('slowBlink', 'slowBlink', 440, 120, ' reset="true"', [bEnd('blinkA', 0)])}
+        </StateMachineLayer>
+        <StateMachineLayer name="Face" id="${id('blayer:face')}">
+            <AnyState x="160" y="-140"/>
+            <ExitState x="600" y="-140"/>
+            <EntryState x="0" y="0"><StateTransition stateToId="${BS('faceIdle')}"/></EntryState>
+${bState('faceIdle', 'none', 200, 0, '', [bGo('startle', 0, [bTrig('startle')])])}
+${bState('startle', 'startle', 440, 0, ' reset="true"', [bGo('startle', 0, [bTrig('startle')]), bEnd('faceIdle', 0)])}
+        </StateMachineLayer>
+        <StateMachineLayer name="Box" id="${id('blayer:box')}">
+            <AnyState x="160" y="-140"/>
+            <ExitState x="600" y="-140"/>
+            <EntryState x="0" y="0"><StateTransition stateToId="${BS('outOfBox')}"/></EntryState>
+${bState('outOfBox', 'none', 200, 0, '', [bGo('inBox', 0, [bIs('boxed', true)])])}
+${bState('inBox', 'boxIn', 440, 0, '', [bGo('outOfBox', 0, [bIs('boxed', false)])])}
+        </StateMachineLayer>
+    </StateMachine>`;
+const gazeBind = (n, key) => `<DataBindContext sourcePathIds="${bvm}-${P[n]}" propertyKey="${key}"/>`;
+const BARE_ASSETS = ASSETS.filter((p) => p !== 'mouse' && p !== 'cushion');
+const bareScene = `<Rive version="1" kind="fragment">
+<Artboard defaultStateMachineId="${id('bsm')}" viewModelId="${bvm}" viewModelInstanceId="${id('bvmi')}" width="${BARE.w}" height="${BARE.h}" originX="${f(-BARE.x / BARE.w)}" originY="${f(-BARE.y / BARE.h)}" styleId="${id('bstyle')}" name="Mocha" id="${id('bartboard')}">
+    <LayoutComponentStyle name="Artboard Style" id="${id('bstyle')}"/>
+${bareMachine}
+    <Node x="${f(wristRest[0])}" y="${f(wristRest[1])}" name="Reach" id="${id('Reach')}"/>
+    <Node x="${f(farWristRest[0])}" y="${f(farWristRest[1])}" name="FarReach" id="${id('FarReach')}"/>
+    <Joystick posX="0" posY="0" width="2" height="2" xId="${id('anim:lookX')}" yId="${id('anim:lookY')}" name="Gaze" id="${id('Gaze')}">${gazeBind('lookX', 299)}${gazeBind('lookY', 300)}</Joystick>
+${skeleton}
+${legImg('nearPaw')}
+${legImg('nearPawTop')}
+${legImg('nearFore')}
+${legImg('nearUpper')}
+${imageWithMesh('head', headMesh)}
+${imageWithMesh('body', bodyMesh)}
+${imageWithMesh('bodyLoaf', loafMesh)}
+${legImg('farPaw')}
+${legImg('farFore')}
+${legImg('farUpper')}
+${imageWithMesh('tail', tailMesh)}
+${[settle, flick, tilt, knead1, tap, pet, drowse, nap, wake, still, happyM, stalkM, air, land, pat, blink, blink2, slowBlink, startle, boxIn, none, lookX, lookY].join('\n')}
+</Artboard>
+<ViewModel defaultInstanceId="${id('bvmi')}" name="Mocha" id="${bvm}">
+${BOOLS.map((n) => `    <ViewModelPropertyBoolean name="${n}" id="${P[n]}"/>`).join('\n')}
+${NUMS.map((n) => `    <ViewModelPropertyNumber name="${n}" id="${P[n]}"/>`).join('\n')}
+${TRIGS.map((n) => `    <ViewModelPropertyTrigger name="${n}" id="${P[n]}"/>`).join('\n')}
+    <ViewModelInstance exports="true" name="Default" id="${id('bvmi')}">
+${BOOLS.map((n) => `        <ViewModelInstanceBoolean${n === 'asleep' ? ' propertyValue="true"' : ''} viewModelPropertyId="${P[n]}"/>`).join('\n')}
+${NUMS.map((n) => `        <ViewModelInstanceNumber viewModelPropertyId="${P[n]}"/>`).join('\n')}
+${TRIGS.map((n) => `        <ViewModelInstanceTrigger viewModelPropertyId="${P[n]}"/>`).join('\n')}
+    </ViewModelInstance>
+</ViewModel>
+${BARE_ASSETS.map((p) => `<ImageAsset file="../kitten/art/${p}.png" name="${p}" id="${id('asset:' + p)}"/>`).join('\n')}
+</Rive>
+`;
+const BARE_OUT = path.join(OUT, '..', 'kitten-bare');
+fs.mkdirSync(BARE_OUT, { recursive: true });
+if (!fs.existsSync(path.join(BARE_OUT, 'rive.yaml'))) fs.writeFileSync(path.join(BARE_OUT, 'rive.yaml'), 'name: mocha\nlogs:\n  file: build/rive.log\n  problems: build/problems.log\n');
+fs.writeFileSync(path.join(BARE_OUT, 'scene.rml'), bareScene);
 console.log(`tail ${tailMesh.count}v/${tailMesh.tris}t, body ${bodyMesh.count}v/${bodyMesh.tris}t; rest wrists near ${wristRest.map(Math.round)}, far ${farWristRest.map(Math.round)}; pounce target ${target.map(Math.round)}`);
