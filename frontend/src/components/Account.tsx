@@ -82,7 +82,7 @@ export function AccountControl({ current, onAccount }: { current: boolean; onAcc
               <Skeleton className="bg-well h-3 w-3/5 rounded-full" />
             </View>
           )}
-          <Text className="text-meta text-on-rail-2" numberOfLines={1}>{account.demo ? 'Demo account' : 'My account'}</Text>
+          {account.demo ? null : <Text className="text-meta text-on-rail-2" numberOfLines={1}>My account</Text>}
         </View>
         <Icon as={ChevronsUpDown} size={16} strokeWidth={1.75} className="text-on-rail-2" />
       </DropdownMenuTrigger>
@@ -93,7 +93,7 @@ export function AccountControl({ current, onAccount }: { current: boolean; onAcc
       >
         <DropdownMenuLabel>
           <Text className="text-body-sm text-ink font-semibold" numberOfLines={1}>{account.name ?? account.username}</Text>
-          <Text className="text-meta text-ink-2" numberOfLines={1}>{account.detail}</Text>
+          {account.demo ? null : <Text className="text-meta text-ink-2" numberOfLines={1}>{account.detail}</Text>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onPress={onAccount}>
